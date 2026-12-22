@@ -44,6 +44,21 @@ async def test_search_only_shows_dishes_the_user_can_eat(new_user, run):
     assert "R904" not in ids(result)  # nothing there is safe for them
 
 
+async def test_dish_names_win_over_restaurant_names(new_user, run):
+    user = await new_user()
+    # R902 is called Dosa Junction, but its Onion Uttapam is not a dosa.
+    dosas = await run(catalog.search, user, query="dosa")
+    assert ids(dosas) == ["R901", "R902"]
+    assert [d.name for d in dosas.restaurants[1].matching_dishes] == ["Plain Dosa"]
+    # Naming the place still works, alone or with a dish.
+    assert ids(await run(catalog.search, user, query="Dosa Junction")) == ["R902"]
+    assert ids(await run(catalog.search, user, query="uttapam from dosa junction")) == ["R902"]
+    wrong_place = await run(catalog.search, user, query="chicken from wok express")
+    assert "Wok Express 4 (R904) has nothing" in wrong_place.note
+    assert (await run(catalog.menu, user, "R902", query="dosa")).dishes[0].name == "Plain Dosa"
+    assert len((await run(catalog.menu, user, "R902", query="dosa")).dishes) == 1
+
+
 async def test_egg_does_not_match_veggie(new_user, run):
     result = await run(catalog.search, await new_user(), query="egg")
     assert {d.name for r in result.restaurants for d in r.matching_dishes} == {"Egg Dosa"}

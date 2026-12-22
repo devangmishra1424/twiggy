@@ -80,50 +80,53 @@ async def search(
         cuisine = _known_cuisine(cuisine, {r.cuisine for r in restaurants})
     words = _words(query)
 
-    found: list[tuple[tuple, RestaurantMatch]] = []
-    closed: list[str] = []
-    for r in restaurants:
-        named = bool(words) and _all_match(words, r.name)
-        if not r.is_open:
-            if named:
-                closed.append(f"{r.name} ({r.id})")
-            continue
-        if cuisine and r.cuisine != cuisine:
-            continue
-        if min_rating is not None and r.rating < min_rating:
-            continue
+    def matches(include_name: bool) -> list[tuple[Restaurant, list[Dish]]]:
+        found = []
+        for r in restaurants:
+            if not r.is_open or (cuisine and r.cuisine != cuisine):
+                continue
+            if min_rating is not None and r.rating < min_rating:
+                continue
+            travel = eta.travel_minutes(r.lat, r.lng, user.lat, user.lng)
+            place = f"{r.name} {r.cuisine}" if include_name else r.cuisine
+            dishes = [
+                d
+                for d in dishes_by_restaurant[r.id]
+                if diet.why_blocked(user, d) is None
+                and _all_match(words, f"{place} {d.name}")
+                and (not veg_only or diet.fits_diet("veg", d))
+                and (max_price is None or d.price <= max_price)
+                and (max_eta_minutes is None or d.prep_minutes + travel <= max_eta_minutes)
+            ]
+            if dishes:
+                found.append((r, sorted(dishes, key=lambda d: (d.price, d.id))))
+        return found
 
-        travel = eta.travel_minutes(r.lat, r.lng, user.lat, user.lng)
-        dishes = [
-            d
-            for d in dishes_by_restaurant[r.id]
-            if diet.why_blocked(user, d) is None
-            and _all_match(words, f"{r.name} {r.cuisine} {d.name}")
-            and (not veg_only or diet.fits_diet("veg", d))
-            and (max_price is None or d.price <= max_price)
-            and (max_eta_minutes is None or d.prep_minutes + travel <= max_eta_minutes)
-        ]
-        if not dishes:
-            continue
+    # "dosa" should find dosas, not every dish at a dessert shop called Dosa Junction. So names
+    # of restaurants only count when no dish matches.
+    found = matches(include_name=False) or matches(include_name=True)
 
-        dishes.sort(key=lambda d: (d.price, d.id))
+    results = []
+    for r, dishes in found:
         view = restaurant_view(user, r, dishes)
-        match = RestaurantMatch(
-            **view.model_dump(), matching_dishes=[dish_view(d) for d in dishes[:DISHES_PER_RESULT]]
-        )
-        order = {"rating": -r.rating, "eta": view.eta_minutes, "price": dishes[0].price}[sort_by]
-        found.append(((not named, order, -r.rating, r.id), match))
+        shown = [dish_view(d) for d in dishes[:DISHES_PER_RESULT]]
+        results.append(RestaurantMatch(**view.model_dump(), matching_dishes=shown))
+    sort_keys = {
+        "rating": lambda m: -m.rating,
+        "eta": lambda m: m.eta_minutes,
+        "price": lambda m: m.matching_dishes[0].price,
+    }
+    results.sort(key=lambda m: (sort_keys[sort_by](m), -m.rating, m.restaurant_id))
 
-    found.sort(key=lambda pair: pair[0])
-    note = None
-    if not found:
-        note = _nothing_found(user.city, words, restaurants, dishes_by_restaurant, closed)
+    named = [r for r in restaurants if words and _is_named(words, r)]
     return SearchResult(
         city=user.city,
-        restaurants=[match for _, match in found[:limit]],
-        total_matches=len(found),
-        closed_matches=closed,
-        note=note,
+        restaurants=results[:limit],
+        total_matches=len(results),
+        closed_matches=[f"{r.name} ({r.id})" for r in named if not r.is_open],
+        note=None
+        if results
+        else _nothing_found(user.city, words, named, restaurants, dishes_by_restaurant),
     )
 
 
@@ -146,7 +149,7 @@ async def menu(
 
     allowed, blocked = [], []
     for d in dishes:
-        if not _all_match(words, f"{r.name} {r.cuisine} {d.name}"):
+        if not _all_match(words, d.name):
             continue
         block = diet.why_blocked(user, d)
         if block:
@@ -215,6 +218,15 @@ def _all_match(words: list[str], text: str) -> bool:
     return all(any(token.startswith(word) for token in tokens) for word in words)
 
 
+def _is_named(words: list[str], r: Restaurant) -> bool:
+    """The search spells out this restaurant's name. A number, if given, has to be right too."""
+    name = _WORD.findall(r.name.lower())
+    numbers = [w for w in words if w.isdigit()]
+    return all(any(n.startswith(w) for w in words) for n in name if n.isalpha()) and all(
+        n in name for n in numbers
+    )
+
+
 def _known_cuisine(wanted: str, cuisines: set[str]) -> str:
     by_key = {"".join(_WORD.findall(c.lower())): c for c in cuisines}
     match = by_key.get("".join(_WORD.findall(wanted.lower())))
@@ -227,10 +239,15 @@ def _known_cuisine(wanted: str, cuisines: set[str]) -> str:
     return match
 
 
-def _nothing_found(city, words, restaurants, dishes_by_restaurant, closed) -> str:
+def _nothing_found(city, words, named, restaurants, dishes_by_restaurant) -> str:
     """Say why the list is empty, so an assistant can ask a useful question, not guess."""
-    if closed:
-        return f"{', '.join(closed)} is closed and can't take orders right now."
+    if named:
+        return " ".join(
+            f"{r.name} ({r.id}) has nothing that fits this search; get_menu shows what it has."
+            if r.is_open
+            else f"{r.name} ({r.id}) is closed and can't take orders right now."
+            for r in named
+        )
     note = f"No open restaurant in {city} fits this user and these filters."
 
     names = {r.name.lower(): r.name for r in restaurants}
