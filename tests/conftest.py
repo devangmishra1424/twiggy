@@ -4,10 +4,15 @@ Tests use a small hand-made catalogue (tests/data) with the same traps as the re
 They run on SQLite by default. Set TEST_DATABASE_URL to run them on Postgres.
 """
 
+import asyncio
 import os
+from datetime import timedelta
 from pathlib import Path
 
+import httpx
 import pytest
+import uvicorn
+from fastmcp import Client
 
 from app import db, seed
 from app.config import get_settings
@@ -54,8 +59,6 @@ def run():
 @pytest.fixture
 def move_clock(monkeypatch):
     """move_clock(minutes=5) makes the app think five more minutes have passed."""
-    from datetime import timedelta
-
     real_now = clock.now
     offset = timedelta(0)
     monkeypatch.setattr(clock, "now", lambda: real_now() + offset)
@@ -65,3 +68,44 @@ def move_clock(monkeypatch):
         offset += timedelta(**delta)
 
     return move
+
+
+@pytest.fixture(scope="session")
+async def base_url(database):
+    """The whole app on a real local port, so redirects and headers behave as in production."""
+    server = uvicorn.Server(uvicorn.Config("app.main:app", port=0, log_level="warning"))
+    task = asyncio.create_task(server.serve())
+    while not server.started:
+        await asyncio.sleep(0.01)
+    yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    server.should_exit = True
+    await task
+
+
+@pytest.fixture
+async def http(base_url):
+    async with httpx.AsyncClient(base_url=base_url, follow_redirects=False) as client:
+        yield client
+
+
+@pytest.fixture
+def eval_token(http):
+    """Gets a token exactly as the grader does."""
+
+    async def make(**profile):
+        body = {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": 500, **profile}
+        reply = await http.post("/api/eval/token", json=body)
+        assert reply.status_code == 200, reply.text
+        return reply.json()["token"]
+
+    return make
+
+
+@pytest.fixture
+def connect(base_url, eval_token):
+    """An MCP client logged in as a fresh user with the given profile."""
+
+    async def make(**profile):
+        return Client(f"{base_url}/mcp", auth=await eval_token(**profile))
+
+    return make

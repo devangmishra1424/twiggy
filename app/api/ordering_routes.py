@@ -1,0 +1,114 @@
+"""Restaurants, cart and orders. Each route is a thin wrapper around app/core."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
+
+from app import db
+from app.api.deps import CurrentUser
+from app.core import cart, catalog, checkout, orders
+from app.core.views import CartView, Menu, OrderView, PlaceOrderResult, Preview, SearchResult
+
+router = APIRouter(prefix="/api", tags=["ordering"])
+
+
+class CartChange(BaseModel):
+    dish_id: str
+    quantity: int = Field(default=1, ge=0, le=cart.MAX_QUANTITY)
+    mode: cart.Mode = "add"
+    start_new_cart: bool = False
+
+
+class PlaceOrder(BaseModel):
+    confirmation_id: str
+
+
+@router.get("/restaurants")
+async def search_restaurants(
+    user: CurrentUser,
+    q: str | None = None,
+    cuisine: str | None = None,
+    veg: bool = False,
+    max_price: Annotated[int | None, Query(gt=0)] = None,
+    min_rating: Annotated[float | None, Query(ge=0, le=5)] = None,
+    max_eta: Annotated[int | None, Query(gt=0)] = None,
+    sort_by: catalog.SortBy = "rating",
+    limit: Annotated[int, Query(ge=1, le=20)] = 20,
+) -> SearchResult:
+    async with db.transaction() as session:
+        return await catalog.search(
+            session,
+            user,
+            query=q,
+            cuisine=cuisine,
+            veg_only=veg,
+            max_price=max_price,
+            min_rating=min_rating,
+            max_eta_minutes=max_eta,
+            sort_by=sort_by,
+            limit=limit,
+        )
+
+
+@router.get("/restaurants/{restaurant_id}/menu")
+async def get_menu(
+    restaurant_id: str,
+    user: CurrentUser,
+    q: str | None = None,
+    veg: bool = False,
+    max_price: Annotated[int | None, Query(gt=0)] = None,
+    max_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
+) -> Menu:
+    async with db.transaction() as session:
+        return await catalog.menu(
+            session,
+            user,
+            restaurant_id,
+            query=q,
+            veg_only=veg,
+            max_price=max_price,
+            max_spice_level=max_spice,
+        )
+
+
+@router.get("/cart")
+async def view_cart(user: CurrentUser) -> CartView:
+    async with db.transaction() as session:
+        return await cart.cart_view(session, user)
+
+
+@router.post("/cart")
+async def change_cart(change: CartChange, user: CurrentUser) -> CartView:
+    async with db.transaction() as session:
+        return await cart.change_cart(session, user, **change.model_dump())
+
+
+@router.post("/orders/preview")
+async def preview_order(user: CurrentUser) -> Preview:
+    async with db.transaction() as session:
+        return await checkout.preview(session, user)
+
+
+@router.post("/orders")
+async def place_order(body: PlaceOrder, user: CurrentUser) -> PlaceOrderResult:
+    async with db.transaction() as session:
+        return await checkout.place(session, user, body.confirmation_id)
+
+
+@router.get("/orders")
+async def list_orders(user: CurrentUser) -> list[OrderView]:
+    async with db.transaction() as session:
+        return await orders.list_orders(session, user)
+
+
+@router.get("/orders/{order_id}")
+async def track_order(order_id: str, user: CurrentUser) -> OrderView:
+    async with db.transaction() as session:
+        return await orders.track(session, user, order_id)
+
+
+@router.post("/orders/{order_id}/cancel")
+async def cancel_order(order_id: str, user: CurrentUser) -> OrderView:
+    async with db.transaction() as session:
+        return await orders.cancel(session, user, order_id)

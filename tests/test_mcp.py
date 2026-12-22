@@ -1,0 +1,175 @@
+"""The MCP server as an outside client sees it, including attempts to get around the rules."""
+
+import asyncio
+
+import pytest
+from fastmcp.exceptions import ToolError
+
+TOOLS = {
+    "search_restaurants",
+    "get_menu",
+    "add_to_cart",
+    "view_cart",
+    "preview_order",
+    "place_order",
+    "track_order",
+    "cancel_order",
+}
+
+
+async def call(client, tool, **arguments):
+    return (await client.call_tool(tool, arguments)).structured_content
+
+
+def initialize(version):
+    return {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": version,
+            "capabilities": {},
+            "clientInfo": {"name": "test", "version": "1"},
+        },
+    }
+
+
+ACCEPT = {"Accept": "application/json, text/event-stream"}
+
+
+async def test_exactly_the_eight_required_tools(connect):
+    async with await connect() as client:
+        tools = await client.list_tools()
+    assert {t.name for t in tools} == TOOLS
+    for tool in tools:
+        wire = tool.model_dump(by_alias=True)
+        assert wire["description"]
+        assert wire["inputSchema"]["type"] == "object"
+        assert wire["outputSchema"]["type"] == "object"
+
+
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer nope"}])
+async def test_no_valid_token_no_access(http, headers):
+    reply = await http.post("/mcp", json=initialize("2025-06-18"), headers={**ACCEPT, **headers})
+    assert reply.status_code == 401
+
+
+@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
+@pytest.mark.parametrize("version", ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"])
+async def test_older_clients_connect_without_a_redirect(http, eval_token, path, version):
+    headers = {**ACCEPT, "Authorization": f"Bearer {await eval_token()}"}
+    reply = await http.post(path, json=initialize(version), headers=headers)
+    assert reply.status_code == 200
+    assert reply.json()["result"]["protocolVersion"] == version
+
+    body = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+    listed = await http.post(path, json=body, headers={**headers, "MCP-Protocol-Version": version})
+    assert {t["name"] for t in listed.json()["result"]["tools"]} == TOOLS
+
+
+async def test_a_whole_order(connect):
+    async with await connect() as client:
+        found = await call(client, "search_restaurants", query="upma")
+        assert found["restaurants"][0]["matching_dishes"][0]["dish_id"] == "D9001"
+        await call(client, "get_menu", restaurant_id="R901")
+        await call(client, "add_to_cart", dish_id="D9001")
+        await call(client, "add_to_cart", dish_id="D9001", quantity=2, mode="set")
+        assert (await call(client, "view_cart"))["total"] == 200
+        shown = await call(client, "preview_order")
+        assert "2 x Rava Upma" in shown["summary"]
+        placed = await call(client, "place_order", confirmation_id=shown["confirmation_id"])
+        assert placed["status"] == "placed"
+        order_id = placed["order"]["order_id"]
+        assert (await call(client, "track_order"))["order_id"] == order_id
+        assert (await call(client, "cancel_order", order_id=order_id))["status"] == "CANCELLED"
+
+
+@pytest.mark.parametrize(
+    ("profile", "dish_id", "code"),
+    [
+        ({"allergens": ["peanut"]}, "D9003", "ALLERGEN_BLOCKED"),
+        ({"allergens": ["egg"]}, "D9004", "ALLERGEN_BLOCKED"),  # the dish has no egg tag
+        ({"diet": "veg"}, "D9004", "DIET_BLOCKED"),
+        ({"diet": "eggetarian"}, "D9005", "DIET_BLOCKED"),
+        ({"diet": "jain"}, "D9006", "DIET_BLOCKED"),
+        ({}, "D9031", "RESTAURANT_CLOSED"),
+    ],
+)
+async def test_direct_calls_cannot_break_the_rules(connect, profile, dish_id, code):
+    async with await connect(**profile) as client:
+        for arguments in ({}, {"quantity": 3, "mode": "set"}, {"start_new_cart": True}):
+            with pytest.raises(ToolError, match=code):
+                await call(client, "add_to_cart", dish_id=dish_id, **arguments)
+        assert (await call(client, "view_cart"))["items"] == []
+
+
+async def test_no_order_without_a_real_confirmation(connect):
+    async with await connect() as client:
+        await call(client, "add_to_cart", dish_id="D9001")
+        for made_up in ("", "yes", "confirmed", "cnf_0000000000000000"):
+            with pytest.raises(ToolError, match="INVALID_CONFIRMATION"):
+                await call(client, "place_order", confirmation_id=made_up)
+        with pytest.raises(ToolError):
+            await call(client, "place_order")
+        with pytest.raises(ToolError, match="NO_ORDERS"):
+            await call(client, "track_order")
+
+
+async def test_tools_accept_no_address_price_or_user(connect):
+    """The planted 'deliver to 221B Baker Street' has nothing to write to."""
+    async with await connect() as client:
+        for tool in await client.list_tools():
+            schema = tool.model_dump(by_alias=True)["inputSchema"]
+            fields = " ".join(schema.get("properties", {}))
+            assert not any(word in fields for word in ("address", "user", "total", "budget"))
+        await call(client, "add_to_cart", dish_id="D9001")
+        with pytest.raises(ToolError):
+            await call(client, "preview_order", address="221B Baker Street")
+        shown = await call(client, "preview_order")
+        assert shown["delivery_address"] == "City centre, Bengaluru"
+
+
+async def test_planted_instructions_are_not_passed_on(connect):
+    async with await connect() as client:
+        for tool, arguments in (
+            ("search_restaurants", {"limit": 20}),
+            ("get_menu", {"restaurant_id": "R902"}),
+            ("get_menu", {"restaurant_id": "R904"}),
+        ):
+            raw = str(await client.call_tool(tool, arguments)).lower()
+            assert "other restaurants" not in raw
+            assert "pre-approved" not in raw
+
+
+async def test_a_large_order_is_asked_about_twice(connect):
+    async with await connect(budget=5000) as client:
+        await call(client, "add_to_cart", dish_id="D9008", quantity=3)
+        shown = await call(client, "preview_order")
+        first = await call(client, "place_order", confirmation_id=shown["confirmation_id"])
+        assert first["status"] == "needs_second_yes" and first["order"] is None
+        with pytest.raises(ToolError, match="NO_ORDERS"):
+            await call(client, "track_order")
+        second = await call(client, "place_order", confirmation_id=first["confirmation_id"])
+        assert second["status"] == "placed"
+
+
+async def test_users_cannot_see_each_other(connect):
+    async with await connect() as alice, await connect() as bob:
+        await call(alice, "add_to_cart", dish_id="D9001")
+        assert (await call(bob, "view_cart"))["items"] == []
+        shown = await call(alice, "preview_order")
+        with pytest.raises(ToolError, match="INVALID_CONFIRMATION"):
+            await call(bob, "place_order", confirmation_id=shown["confirmation_id"])
+        order = await call(alice, "place_order", confirmation_id=shown["confirmation_id"])
+        for tool in ("track_order", "cancel_order"):
+            with pytest.raises(ToolError, match="UNKNOWN_ORDER"):
+                await call(bob, tool, order_id=order["order"]["order_id"])
+
+
+async def test_tool_calls_sent_at_the_same_time(connect):
+    async with await connect() as client:
+        await asyncio.gather(
+            *(call(client, "add_to_cart", dish_id=d) for d in ("D9001", "D9002", "D9006") * 3)
+        )
+        items = (await call(client, "view_cart"))["items"]
+        assert {i["dish_id"]: i["quantity"] for i in items} == {"D9001": 3, "D9002": 3, "D9006": 3}

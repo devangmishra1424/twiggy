@@ -10,6 +10,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from pydantic import BaseModel, BeforeValidator, EmailStr, Field, StringConstraints
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -138,25 +139,27 @@ def profile_view(user: User) -> Profile:
 
 
 async def sign_up(session: AsyncSession, form: SignUp) -> User:
-    email = form.email.lower()
-    if await session.scalar(select(User.id).where(User.email == email)):
-        raise RuleError("EMAIL_TAKEN", "An account with this email already exists. Log in instead.")
     city, lat, lng = await _city_centre(session, form.city)
     if form.lat is not None and form.lng is not None:
         lat, lng = form.lat, form.lng
-    return await _create_user(
-        session,
-        email=email,
-        password_hash=await asyncio.to_thread(_hasher.hash, form.password),
-        name=form.name,
-        city=city,
-        address=form.address,
-        lat=lat,
-        lng=lng,
-        diet=form.diet,
-        allergens=form.allergens,
-        budget=form.budget,
-    )
+    try:
+        return await _create_user(
+            session,
+            email=form.email.lower(),
+            password_hash=await asyncio.to_thread(_hasher.hash, form.password),
+            name=form.name,
+            city=city,
+            address=form.address,
+            lat=lat,
+            lng=lng,
+            diet=form.diet,
+            allergens=form.allergens,
+            budget=form.budget,
+        )
+    except IntegrityError:  # the unique email column decides, even for simultaneous sign-ups
+        raise RuleError(
+            "EMAIL_TAKEN", "An account with this email already exists. Log in instead."
+        ) from None
 
 
 async def log_in(session: AsyncSession, form: Login) -> User:
