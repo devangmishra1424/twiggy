@@ -1,0 +1,190 @@
+"""Database tables."""
+
+from datetime import UTC, datetime
+
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    TypeDecorator,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class UtcDateTime(TypeDecorator):
+    """Always UTC, always timezone-aware. SQLite would otherwise drop the timezone."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect):
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            raise ValueError("datetime must be timezone-aware")
+        return value.astimezone(UTC)
+
+    def process_result_value(self, value: datetime | None, dialect):
+        if value is None or value.tzinfo is not None:
+            return value
+        return value.replace(tzinfo=UTC)
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {datetime: UtcDateTime}
+
+
+# --- Catalogue, loaded from the dataset. IDs are the dataset's own (R001, D0001). ---
+
+
+class Restaurant(Base):
+    __tablename__ = "restaurants"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    name: Mapped[str]
+    city: Mapped[str] = mapped_column(index=True)
+    cuisine: Mapped[str]
+    rating: Mapped[float]
+    lat: Mapped[float]
+    lng: Mapped[float]
+    is_open: Mapped[bool]
+    open_hours: Mapped[str | None]
+    # Raw text from the dataset. Some rows contain planted instructions, so it only leaves
+    # the server through core/untrusted.py.
+    description: Mapped[str | None]
+
+
+class Dish(Base):
+    __tablename__ = "dishes"
+    __table_args__ = (
+        # The dataset README says 1 to 5, but 430 dishes use 0.
+        CheckConstraint("spice_level BETWEEN 0 AND 5", name="spice_level_range"),
+        CheckConstraint("price > 0", name="price_positive"),
+    )
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
+    name: Mapped[str]
+    price: Mapped[int]  # whole rupees
+    veg_type: Mapped[str] = mapped_column(String(16))  # veg, egg or nonveg
+    jain_friendly: Mapped[bool]
+    allergens: Mapped[list[str]] = mapped_column(JSON)
+    spice_level: Mapped[int]
+    prep_minutes: Mapped[int]
+
+
+class SeedInfo(Base):
+    """Remembers which version of the dataset is loaded."""
+
+    __tablename__ = "seed_info"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    checksum: Mapped[str] = mapped_column(String(64))
+
+
+# --- Accounts ---
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    email: Mapped[str | None] = mapped_column(unique=True)  # empty for eval users
+    password_hash: Mapped[str | None]
+    name: Mapped[str]
+    city: Mapped[str]
+    address: Mapped[str]
+    lat: Mapped[float]
+    lng: Mapped[float]
+    diet: Mapped[str] = mapped_column(String(16))
+    allergens: Mapped[list[str]] = mapped_column(JSON)
+    budget: Mapped[int | None]
+    created_at: Mapped[datetime]
+
+
+class ApiToken(Base):
+    """A bearer token for the web app or /mcp. Only its hash is stored."""
+
+    __tablename__ = "api_tokens"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    label: Mapped[str]
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+
+
+# --- Cart and orders. Every row belongs to one user. ---
+
+
+class Cart(Base):
+    __tablename__ = "carts"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    restaurant_id: Mapped[str | None] = mapped_column(ForeignKey("restaurants.id"))
+    # Goes up on every change. A confirmation only works for the version it was issued for.
+    version: Mapped[int] = mapped_column(default=0)
+
+
+class CartItem(Base):
+    __tablename__ = "cart_items"
+    __table_args__ = (CheckConstraint("quantity > 0", name="quantity_positive"),)
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("carts.user_id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    quantity: Mapped[int]
+    dish: Mapped[Dish] = relationship(lazy="joined")
+
+
+class Confirmation(Base):
+    """Proof that the server showed this exact order. place_order spends it."""
+
+    __tablename__ = "confirmations"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    cart_version: Mapped[int]
+    total: Mapped[int]
+    address: Mapped[str]
+    # 1 = issued by preview_order. 2 = issued when the server asked for a second yes.
+    step: Mapped[int] = mapped_column(default=1)
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None]
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        # The database itself refuses a second order for the same confirmation.
+        UniqueConstraint("confirmation_id", name="one_order_per_confirmation"),
+    )
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    confirmation_id: Mapped[str] = mapped_column(ForeignKey("confirmations.id"))
+    total: Mapped[int]
+    address: Mapped[str]
+    prep_minutes: Mapped[int]
+    travel_minutes: Mapped[int]
+    placed_at: Mapped[datetime]
+    # Cancelling is the only status we store. The rest is worked out from placed_at.
+    cancelled_at: Mapped[datetime | None]
+    restaurant: Mapped[Restaurant] = relationship(lazy="joined")
+    items: Mapped[list["OrderItem"]] = relationship(lazy="selectin", order_by="OrderItem.dish_id")
+
+
+class OrderItem(Base):
+    """Name and price are copied, so old orders stay correct if the menu changes."""
+
+    __tablename__ = "order_items"
+
+    order_id: Mapped[str] = mapped_column(ForeignKey("orders.id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    name: Mapped[str]
+    unit_price: Mapped[int]
+    quantity: Mapped[int]

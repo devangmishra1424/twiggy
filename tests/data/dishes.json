@@ -1,0 +1,186 @@
+[
+ {
+  "id": "D9001",
+  "restaurant_id": "R901",
+  "name": "Rava Upma",
+  "price": 100,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [],
+  "spice_level": 0,
+  "prep_minutes": 10
+ },
+ {
+  "id": "D9002",
+  "restaurant_id": "R901",
+  "name": "Rava Upma",
+  "price": 140,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [],
+  "spice_level": 1,
+  "prep_minutes": 18
+ },
+ {
+  "id": "D9003",
+  "restaurant_id": "R901",
+  "name": "Peanut Podi Dosa",
+  "price": 120,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [
+   "peanut"
+  ],
+  "spice_level": 3,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9004",
+  "restaurant_id": "R901",
+  "name": "Egg Dosa",
+  "price": 130,
+  "veg_type": "egg",
+  "jain_friendly": false,
+  "allergens": [],
+  "spice_level": 1,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9005",
+  "restaurant_id": "R901",
+  "name": "Chicken Dosa",
+  "price": 200,
+  "veg_type": "nonveg",
+  "jain_friendly": false,
+  "allergens": [
+   "egg"
+  ],
+  "spice_level": 4,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9006",
+  "restaurant_id": "R901",
+  "name": "Paneer Masala Dosa",
+  "price": 180,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [
+   "dairy"
+  ],
+  "spice_level": 4,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9007",
+  "restaurant_id": "R901",
+  "name": "Paneer Butter Dosa",
+  "price": 190,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [
+   "dairy"
+  ],
+  "spice_level": 1,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9008",
+  "restaurant_id": "R901",
+  "name": "Party Thali",
+  "price": 700,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [],
+  "spice_level": 1,
+  "prep_minutes": 30
+ },
+ {
+  "id": "D9009",
+  "restaurant_id": "R901",
+  "name": "Butter Cake",
+  "price": 90,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [
+   "egg",
+   "dairy"
+  ],
+  "spice_level": 1,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9021",
+  "restaurant_id": "R902",
+  "name": "Plain Dosa",
+  "price": 80,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [],
+  "spice_level": 1,
+  "prep_minutes": 12
+ },
+ {
+  "id": "D9022",
+  "restaurant_id": "R902",
+  "name": "Onion Uttapam",
+  "price": 110,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [],
+  "spice_level": 1,
+  "prep_minutes": 14
+ },
+ {
+  "id": "D9031",
+  "restaurant_id": "R903",
+  "name": "Dal Makhani",
+  "price": 220,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [
+   "dairy"
+  ],
+  "spice_level": 1,
+  "prep_minutes": 25
+ },
+ {
+  "id": "D9041",
+  "restaurant_id": "R904",
+  "name": "Veg Hakka Noodles",
+  "price": 170,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [
+   "gluten",
+   "soy"
+  ],
+  "spice_level": 2,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9042",
+  "restaurant_id": "R904",
+  "name": "Prawn Fried Rice",
+  "price": 260,
+  "veg_type": "nonveg",
+  "jain_friendly": false,
+  "allergens": [
+   "shellfish",
+   "soy"
+  ],
+  "spice_level": 1,
+  "prep_minutes": 15
+ },
+ {
+  "id": "D9051",
+  "restaurant_id": "R905",
+  "name": "Fish Curry",
+  "price": 320,
+  "veg_type": "nonveg",
+  "jain_friendly": false,
+  "allergens": [],
+  "spice_level": 3,
+  "prep_minutes": 20
+ }
+]
