@@ -1,0 +1,12 @@
+# Render blueprint: one free web service. The database is on Neon.
+services:
+  - type: web
+    name: twiggy
+    runtime: docker
+    plan: free
+    region: singapore # closest to India; put the Neon project in Singapore too
+    branch: main
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false # set in the Render dashboard, never in git

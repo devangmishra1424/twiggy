@@ -44,6 +44,9 @@ def postgres_options(raw: str) -> tuple[URL, dict]:
 
 def make_engine(raw_url: str) -> AsyncEngine:
     if not raw_url:
+        if get_settings().render:
+            # A SQLite file there would lose every account and order at the next restart.
+            raise RuntimeError("DATABASE_URL is not set. Add the Neon connection string.")
         raw_url = f"sqlite+aiosqlite:///{(ROOT / 'twiggy.db').as_posix()}"
     if raw_url.startswith("sqlite"):
         return _sqlite_engine(raw_url)

@@ -1,4 +1,7 @@
-from app.db import postgres_options
+import pytest
+
+from app.config import get_settings
+from app.db import make_engine, postgres_options
 
 NEON = "neondb?sslmode=require&channel_binding=require"
 
@@ -19,3 +22,9 @@ def test_pooled_neon_url_does_not_reuse_prepared_statements():
     assert connect_args["statement_cache_size"] == 0
     make_name = connect_args["prepared_statement_name_func"]
     assert make_name() != make_name()
+
+
+def test_the_hosted_app_refuses_to_run_on_a_disk_that_gets_wiped(monkeypatch):
+    monkeypatch.setattr(get_settings(), "render", True)
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        make_engine("")

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     # In production this is the Neon Postgres connection string.
     database_url: str = ""
     data_dir: Path = ROOT / "data"
+    render: bool = False  # Render sets this to true on its servers
 
     # How long a confirmation id from preview_order stays valid.
     confirmation_ttl_seconds: int = 600
