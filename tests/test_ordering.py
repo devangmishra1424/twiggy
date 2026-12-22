@@ -1,0 +1,224 @@
+"""The cart, the confirmation step and orders, tested below REST and MCP."""
+
+import asyncio
+
+import pytest
+
+from app.config import get_settings
+from app.core import accounts, cart, checkout, orders
+from app.core.errors import RuleError
+from app.models import User
+
+
+async def refused(code, awaitable):
+    with pytest.raises(RuleError) as error:
+        await awaitable
+    assert error.value.code == code
+    return error.value.message
+
+
+async def test_blocked_dishes_never_reach_the_cart(new_user, run):
+    user = await new_user(diet="veg", allergens=["peanut"])
+    await refused("ALLERGEN_BLOCKED", run(cart.change_cart, user, "D9003"))
+    await refused("DIET_BLOCKED", run(cart.change_cart, user, "D9005"))
+    await refused("DIET_BLOCKED", run(cart.change_cart, user, "D9009"))  # veg label, has egg
+    # The "set quantity" route is guarded too.
+    await refused("ALLERGEN_BLOCKED", run(cart.change_cart, user, "D9003", 2, mode="set"))
+    assert (await run(cart.cart_view, user)).items == []
+
+
+async def test_closed_unknown_and_far_away_are_refused(new_user, run):
+    user = await new_user()
+    await refused("RESTAURANT_CLOSED", run(cart.change_cart, user, "D9031"))
+    await refused("UNKNOWN_DISH", run(cart.change_cart, user, "D0000"))
+    await refused("OUT_OF_AREA", run(cart.change_cart, user, "D9051"))
+
+
+async def test_make_it_two_swap_and_remove(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9006")
+    two = await run(cart.change_cart, user, "D9006", 2, mode="set")
+    assert [(i.dish_id, i.quantity) for i in two.items] == [("D9006", 2)]
+    assert two.total == 360
+
+    await run(cart.change_cart, user, "D9006", 0, mode="set")
+    swapped = await run(cart.change_cart, user, "d9007")  # ids work in lower case
+    assert [i.dish_id for i in swapped.items] == ["D9007"]
+
+
+async def test_quantity_limits(new_user, run):
+    user = await new_user()
+    await refused("BAD_QUANTITY", run(cart.change_cart, user, "D9001", 0))
+    await refused("TOO_MANY", run(cart.change_cart, user, "D9001", 21))
+    await run(cart.change_cart, user, "D9001", 20)
+    await refused("TOO_MANY", run(cart.change_cart, user, "D9001", 1))
+
+
+async def test_one_restaurant_per_cart(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9001")
+    message = await refused("DIFFERENT_RESTAURANT", run(cart.change_cart, user, "D9021"))
+    assert "start_new_cart" in message
+    fresh = await run(cart.change_cart, user, "D9021", start_new_cart=True)
+    assert fresh.restaurant_id == "R902"
+    assert [i.dish_id for i in fresh.items] == ["D9021"]
+
+
+async def test_parallel_adds_are_all_counted(new_user, run):
+    user = await new_user()
+    await asyncio.gather(*(run(cart.change_cart, user, "D9001") for _ in range(8)))
+    assert (await run(cart.cart_view, user)).items[0].quantity == 8
+
+
+async def test_an_order_needs_a_preview_first(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9001")
+    await refused("INVALID_CONFIRMATION", run(checkout.place, user, "yes"))
+    await refused("INVALID_CONFIRMATION", run(checkout.place, user, "cnf_0123456789abcdef"))
+
+    shown = await run(checkout.preview, user)
+    result = await run(checkout.place, user, shown.confirmation_id)
+    assert result.status == "placed"
+    assert result.order.total == shown.total == 100
+    assert result.order.eta_minutes == shown.eta_minutes
+    assert (await run(cart.cart_view, user)).items == []
+
+
+async def test_an_empty_cart_has_no_preview(new_user, run):
+    await refused("EMPTY_CART", run(checkout.preview, await new_user()))
+
+
+async def test_a_confirmation_works_once(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9001")
+    shown = await run(checkout.preview, user)
+    results = await asyncio.gather(
+        *(run(checkout.place, user, shown.confirmation_id) for _ in range(6)),
+        return_exceptions=True,
+    )
+    assert [getattr(r, "status", r.code if isinstance(r, RuleError) else r) for r in results].count(
+        "placed"
+    ) == 1
+    assert len(await run(orders.list_orders, user)) == 1
+
+
+async def test_a_confirmation_expires(new_user, run, move_clock):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9001")
+    shown = await run(checkout.preview, user)
+    move_clock(seconds=get_settings().confirmation_ttl_seconds)
+    await refused("CONFIRMATION_EXPIRED", run(checkout.place, user, shown.confirmation_id))
+
+
+async def test_a_confirmation_only_fits_the_cart_it_was_shown_for(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9001")
+    shown = await run(checkout.preview, user)
+    await run(cart.change_cart, user, "D9001", 1)
+    await refused("ORDER_CHANGED", run(checkout.place, user, shown.confirmation_id))
+    # Changing it back does not revive the old id.
+    await run(cart.change_cart, user, "D9001", 1, mode="set")
+    await refused("ORDER_CHANGED", run(checkout.place, user, shown.confirmation_id))
+
+
+async def test_a_confirmation_belongs_to_one_user(new_user, run):
+    alice, bob = await new_user(), await new_user()
+    for user in (alice, bob):
+        await run(cart.change_cart, user, "D9001")
+    shown = await run(checkout.preview, alice)
+    await refused("INVALID_CONFIRMATION", run(checkout.place, bob, shown.confirmation_id))
+
+
+async def test_a_profile_change_after_the_preview_is_rechecked(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9003")
+    shown = await run(checkout.preview, user)
+
+    async def become_allergic(session):
+        stored = await session.get(User, user.id)
+        return await accounts.update_profile(
+            session, stored, accounts.ProfileUpdate(allergens=["peanut"])
+        )
+
+    allergic = await run(become_allergic)
+    await refused("ALLERGEN_BLOCKED", run(checkout.place, allergic, shown.confirmation_id))
+
+    async def move_house(session):
+        stored = await session.get(User, user.id)
+        return await accounts.update_profile(
+            session, stored, accounts.ProfileUpdate(address="12 New Road", allergens=[])
+        )
+
+    moved = await run(move_house)
+    await refused("ORDER_CHANGED", run(checkout.place, moved, shown.confirmation_id))
+
+
+@pytest.mark.parametrize(
+    ("budget", "portions", "expected"),
+    [(None, 3, "above ₹2000"), (500, 1, "over the user's ₹500 budget"), (5000, 3, "above ₹2000")],
+)
+async def test_big_orders_need_a_second_yes(new_user, run, budget, portions, expected):
+    user = await new_user(budget=budget)
+    await run(cart.change_cart, user, "D9008", portions)  # 700 each
+    shown = await run(checkout.preview, user)
+    assert expected in " ".join(shown.second_yes_reasons)
+
+    asked = await run(checkout.place, user, shown.confirmation_id)
+    assert asked.status == "needs_second_yes"
+    assert asked.order is None
+    assert await run(orders.list_orders, user) == []
+
+    # The first id is spent. Only the new one works.
+    await refused("CONFIRMATION_USED", run(checkout.place, user, shown.confirmation_id))
+    assert (await run(checkout.place, user, asked.confirmation_id)).status == "placed"
+
+
+async def test_exactly_2000_does_not_ask_twice(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9008", 2)
+    await run(cart.change_cart, user, "D9001", 6)
+    shown = await run(checkout.preview, user)
+    assert shown.total == 2000
+    assert (await run(checkout.place, user, shown.confirmation_id)).status == "placed"
+
+
+async def order_upma(user, run):
+    await run(cart.change_cart, user, "D9001")
+    shown = await run(checkout.preview, user)
+    return (await run(checkout.place, user, shown.confirmation_id)).order
+
+
+async def test_the_order_moves_through_every_status(new_user, run, move_clock):
+    user = await new_user()
+    order = await order_upma(user, run)
+    speed = get_settings().order_sim_speed
+    seen = [order.status]
+    for _ in range(order.eta_minutes + 1):
+        move_clock(seconds=60 / speed)
+        status = (await run(orders.track, user, order.order_id)).status
+        if status != seen[-1]:
+            seen.append(status)
+    assert seen == ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
+
+
+async def test_cancel_until_it_leaves_the_kitchen(new_user, run, move_clock):
+    user = await new_user()
+    order = await order_upma(user, run)
+    cancelled = await run(orders.cancel, user, order.order_id)
+    assert cancelled.status == "CANCELLED"
+    move_clock(hours=5)
+    assert (await run(orders.track, user, order.order_id)).status == "CANCELLED"
+    assert (await run(orders.cancel, user, order.order_id)).status == "CANCELLED"
+
+    late = await order_upma(user, run)
+    move_clock(minutes=late.eta_minutes / get_settings().order_sim_speed - 0.1)
+    assert (await run(orders.track, user)).status == "OUT_FOR_DELIVERY"
+    await refused("TOO_LATE_TO_CANCEL", run(orders.cancel, user, late.order_id))
+
+
+async def test_orders_are_private(new_user, run):
+    alice, bob = await new_user(), await new_user()
+    order = await order_upma(alice, run)
+    await refused("UNKNOWN_ORDER", run(orders.track, bob, order.order_id))
+    await refused("UNKNOWN_ORDER", run(orders.cancel, bob, order.order_id))
+    await refused("NO_ORDERS", run(orders.track, bob))

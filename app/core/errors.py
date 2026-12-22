@@ -1,0 +1,19 @@
+"""One error type for every refused action, shared by REST and MCP."""
+
+
+class RuleError(Exception):
+    """A request we refuse on purpose.
+
+    The message is written for whoever reads it next, person or model: what went wrong,
+    then what to do about it.
+    """
+
+    def __init__(self, code: str, message: str, http_status: int = 409):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.http_status = http_status
+
+
+def not_found(code: str, message: str) -> RuleError:
+    return RuleError(code, message, http_status=404)

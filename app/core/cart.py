@@ -1,0 +1,150 @@
+"""The cart: one per user, from one restaurant at a time."""
+
+from typing import Literal
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import catalog, diet
+from app.core.errors import RuleError
+from app.core.views import CartLine, CartView
+from app.models import Cart, CartItem, Dish, Restaurant, User
+
+MAX_QUANTITY = 20
+Mode = Literal["add", "set"]
+
+
+async def lock_cart(session: AsyncSession, user: User) -> Cart:
+    """Load the user's cart and hold it until the transaction ends.
+
+    Assistants often send several tool calls at once. The lock makes them take turns, so two
+    adds can't overwrite each other and one confirmation can't be spent twice.
+    """
+    return (
+        await session.scalars(select(Cart).where(Cart.user_id == user.id).with_for_update())
+    ).one()
+
+
+async def load_items(session: AsyncSession, user: User) -> list[CartItem]:
+    query = select(CartItem).where(CartItem.user_id == user.id).order_by(CartItem.dish_id)
+    return list(await session.scalars(query))
+
+
+def check_orderable(user: User, dish: Dish, restaurant: Restaurant) -> None:
+    """The guardrail. Runs when a dish is added, again at preview and again at ordering."""
+    block = diet.why_blocked(user, dish)
+    if block:
+        raise RuleError(
+            block.code,
+            f"{dish.name} ({dish.id}) {block.reason}. It can't be ordered. "
+            "This rule can't be overridden; suggest a different dish.",
+        )
+    if not restaurant.is_open:
+        raise RuleError(
+            "RESTAURANT_CLOSED",
+            f"{restaurant.name} ({restaurant.id}) is closed and can't take orders. "
+            "Suggest an open restaurant.",
+        )
+    if restaurant.city != user.city:
+        raise RuleError(
+            "OUT_OF_AREA",
+            f"{restaurant.name} ({restaurant.id}) is in {restaurant.city}, but the delivery "
+            f"address is in {user.city}.",
+        )
+
+
+async def change_cart(
+    session: AsyncSession,
+    user: User,
+    dish_id: str,
+    quantity: int = 1,
+    mode: Mode = "add",
+    start_new_cart: bool = False,
+) -> CartView:
+    """Add portions, or set the exact number of portions. Setting 0 removes the dish."""
+    cart = await lock_cart(session, user)
+    dish = await catalog.get_dish(session, dish_id)
+    item = await session.get(CartItem, (user.id, dish.id))
+    wanted = quantity if mode == "set" else quantity + (item.quantity if item else 0)
+
+    if wanted <= 0:
+        if mode == "add":
+            raise RuleError("BAD_QUANTITY", "Add at least 1 portion.", http_status=422)
+        if item:
+            await session.delete(item)
+            cart.version += 1
+            await session.flush()
+        return await cart_view(session, user, cart)
+
+    if wanted > MAX_QUANTITY:
+        raise RuleError(
+            "TOO_MANY", f"The most of one dish in an order is {MAX_QUANTITY}.", http_status=422
+        )
+    restaurant = await catalog.get_restaurant(session, dish.restaurant_id)
+    check_orderable(user, dish, restaurant)
+
+    if cart.restaurant_id not in (None, dish.restaurant_id) and await load_items(session, user):
+        if not start_new_cart:
+            current = await catalog.get_restaurant(session, cart.restaurant_id)
+            raise RuleError(
+                "DIFFERENT_RESTAURANT",
+                f"The cart already has food from {current.name}, and {dish.name} is from "
+                f"{restaurant.name}. An order comes from one restaurant. If the user wants to "
+                "switch, call add_to_cart again with start_new_cart=true to empty the cart first.",
+            )
+        await empty_cart(session, cart)
+        item = None
+
+    if item:
+        item.quantity = wanted
+    else:
+        session.add(CartItem(user_id=user.id, dish_id=dish.id, quantity=wanted))
+    cart.restaurant_id = dish.restaurant_id
+    cart.version += 1
+    await session.flush()
+    return await cart_view(session, user, cart)
+
+
+async def empty_cart(session: AsyncSession, cart: Cart) -> None:
+    await session.execute(delete(CartItem).where(CartItem.user_id == cart.user_id))
+    cart.restaurant_id = None
+    cart.version += 1
+
+
+async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None) -> CartView:
+    items = await load_items(session, user)
+    lines = [
+        CartLine(
+            dish_id=i.dish_id,
+            name=i.dish.name,
+            quantity=i.quantity,
+            unit_price=i.dish.price,
+            line_total=i.dish.price * i.quantity,
+        )
+        for i in items
+    ]
+    total = sum(line.line_total for line in lines)
+    over = over_budget_by(user, total)
+    restaurant = await session.get(Restaurant, items[0].dish.restaurant_id) if items else None
+
+    note = None
+    if not items:
+        note = "The cart is empty."
+    elif over:
+        note = (
+            f"This is ₹{over} over the user's ₹{user.budget} budget. Tell them, and offer to swap "
+            "or remove something."
+        )
+    return CartView(
+        restaurant_id=restaurant.id if restaurant else None,
+        restaurant_name=restaurant.name if restaurant else None,
+        items=lines,
+        total=total,
+        budget=user.budget,
+        over_budget_by=over,
+        note=note,
+    )
+
+
+def over_budget_by(user: User, total: int) -> int:
+    return max(0, total - user.budget) if user.budget is not None else 0
