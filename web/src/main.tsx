@@ -16,6 +16,7 @@ import { Explore } from "./pages/Explore";
 import { LogIn } from "./pages/LogIn";
 import { OrderPage } from "./pages/OrderPage";
 import { Orders } from "./pages/Orders";
+import { PlanPage } from "./pages/PlanPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RestaurantPage } from "./pages/RestaurantPage";
 import { SignUp } from "./pages/SignUp";
@@ -40,6 +41,7 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Explore /> },
       { path: "/restaurants/:id", element: <RestaurantPage /> },
+      { path: "/plan", element: <PlanPage /> },
       { path: "/genie", element: <GeniePage /> },
       { path: "/cart", element: <CartPage /> },
       { path: "/orders", element: <Orders /> },

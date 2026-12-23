@@ -3,7 +3,7 @@
 import { keepPreviousData, notifyManager, QueryClient, useQuery } from "@tanstack/react-query";
 
 import { ApiError, call } from "./client";
-import type { Cart, Catalogue, DishMatches, Meta, Order, Profile, Session } from "./types";
+import type { Cart, Catalogue, DishMatches, Meals, Meta, Order, Profile, Session } from "./types";
 import { setToken } from "./session";
 
 // Draw a change before the next tap can arrive, so that a button which is at work is already off.
@@ -41,6 +41,16 @@ export const useDishSearch = (words: string) =>
     queryKey: ["search", words],
     ...get<DishMatches>(`/api/dishes?q=${encodeURIComponent(words)}`),
     enabled: words !== "",
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+/** Whole meals for several people. The old ones stay until the new ones are there. */
+export const useMeals = (wishes: string | undefined) =>
+  useQuery({
+    queryKey: ["meals", wishes],
+    ...get<Meals>(`/api/meals?${wishes}`),
+    enabled: Boolean(wishes),
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   });

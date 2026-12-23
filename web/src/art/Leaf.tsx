@@ -1,4 +1,5 @@
-/** A banana leaf, the plate of a South Indian meal. The start page is laid out on it. */
+/** A banana leaf, the plate of a South Indian meal. The start page and planned meals are laid out on
+ * it. */
 
 const STEP = 13;
 const VEINS = Array.from({ length: Math.ceil(1100 / STEP) }, (_, i) => i * STEP - 60);
@@ -14,19 +15,23 @@ const EDGE =
   "M14 281C50 118 250 36 470 24l22 74 6-76C700 14 890 92 990 276 938 360 868 424 790 466l-34-66 14 78" +
   "C600 556 380 552 236 512l-8-60-14 54C110 470 44 400 14 281Z";
 
+/** What all leaves on a page share. */
+export const LeafPaints = () => (
+  <>
+    <linearGradient id="leaf-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stopColor="#2f8a55" />
+      <stop offset="0.5" stopColor="#1f7a4d" />
+      <stop offset="0.5" stopColor="#1a6b43" />
+      <stop offset="1" stopColor="#15593a" />
+    </linearGradient>
+    <clipPath id="leaf-edge">
+      <path d={EDGE} />
+    </clipPath>
+  </>
+);
+
 export const Leaf = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 1000 560" className={className} aria-hidden>
-    <defs>
-      <linearGradient id="leaf-face" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#2f8a55" />
-        <stop offset="0.5" stopColor="#1f7a4d" />
-        <stop offset="0.5" stopColor="#1a6b43" />
-        <stop offset="1" stopColor="#15593a" />
-      </linearGradient>
-      <clipPath id="leaf-edge">
-        <path d={EDGE} />
-      </clipPath>
-    </defs>
     <g clipPath="url(#leaf-edge)" fill="none">
       <path d={EDGE} fill="url(#leaf-face)" />
       <path d={veins(1)} stroke="#0b3a2a" strokeOpacity="0.16" />

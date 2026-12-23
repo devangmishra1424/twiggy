@@ -16,6 +16,7 @@ const INSIDE = {
   "/": "Explore",
   "/?show=restaurants": "Explore",
   "/restaurants/R001": "Chaat Hub 1",
+  "/plan?nonveg=2&jain=1": "Plan a meal",
   "/genie": "Genie",
   "/cart": "Your cart",
   "/orders": "Your orders",

@@ -112,7 +112,7 @@ function BottomBar() {
   const { data: cart } = useCart();
   const { pathname } = useLocation();
   const portions = cart?.items.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
-  const isChoosing = pathname === "/" || pathname.startsWith("/restaurants/");
+  const isChoosing = ["/", "/plan"].includes(pathname) || pathname.startsWith("/restaurants/");
   return (
     <nav
       aria-label="Pages"

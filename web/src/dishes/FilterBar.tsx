@@ -1,11 +1,12 @@
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useMe } from "../api/queries";
 import type { CatalogueDish, VegType } from "../api/types";
 import { count, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Button } from "../ui/Button";
+import { PriceSlider } from "../ui/PriceSlider";
 import { OneOf, Several, Toggle } from "../ui/Toggle";
 import {
   howMany,
@@ -123,6 +124,9 @@ export function FilterBar({ dishes, left, children }: Props) {
           <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
             <Group name="Price of a dish">
               <PriceSlider
+                label="Highest price"
+                any="Any price"
+                step={10}
                 value={filters.under}
                 min={Math.min(...prices)}
                 max={Math.max(...prices)}
@@ -203,49 +207,6 @@ function SortBy({ value, onChange }: { value: Sort; onChange: (sort: Sort) => vo
         ))}
       </select>
       <ChevronDown className="pointer-events-none absolute right-3 size-4" aria-hidden />
-    </label>
-  );
-}
-
-interface SliderProps {
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-}
-
-function PriceSlider({ value, min, max, onChange }: SliderProps) {
-  const bottom = Math.floor(min / 10) * 10;
-  const top = Math.ceil(max / 10) * 10;
-  const [dragged, setDragged] = useState<number | null>(null);
-  const timer = useRef(0);
-  const now = dragged ?? (value || top);
-  const text = now >= top ? "Any price" : `Up to ${rupees(now)}`;
-
-  function slide(next: number) {
-    setDragged(next);
-    // Browsers limit how often an address may change, so only once the finger rests.
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      setDragged(null);
-      onChange(next >= top ? 0 : next);
-    }, 120);
-  }
-
-  return (
-    <label className="flex w-full items-center gap-4">
-      <input
-        type="range"
-        aria-label="Highest price"
-        aria-valuetext={text}
-        min={bottom}
-        max={top}
-        step={10}
-        value={now}
-        onChange={(event) => slide(Number(event.target.value))}
-        className="h-10 min-w-0 flex-1 accent-leaf-600"
-      />
-      <span className="w-24 text-right font-semibold tabular-nums">{text}</span>
     </label>
   );
 }

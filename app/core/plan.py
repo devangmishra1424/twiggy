@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable, Iterator
 from itertools import combinations
 
 from app.core import diet
-from app.core.recommend import PLAIN_FACTS, SIDES, base_name
+from app.core.recommend import ABOUT_THE_KITCHEN, ORDERED_BEFORE, SIDES, base_name
 from app.core.views import Meal, Meals, PlannedDish, RestaurantMatch, SearchResult, rupees
 
 MOST_PEOPLE = 20
@@ -102,7 +102,9 @@ def _meal(place: RestaurantMatch, menus: list[tuple]) -> Meal:
         others |= kinds
     chosen = list(plates.values())
     total = sum(dish.price * dish.quantity for dish in chosen)
-    why = dict.fromkeys(reason for dish in chosen for reason in dish.why)
+    known = [kind for kind, dish in plates.items() if ORDERED_BEFORE in dish.why]
+    why = [f"You had the {known[0]} before"] if known else []
+    why += dict.fromkeys(r for d in chosen for r in d.why if r.startswith(ABOUT_THE_KITCHEN))
     return Meal(
         restaurant_id=place.restaurant_id,
         restaurant_name=place.name,
@@ -113,7 +115,7 @@ def _meal(place: RestaurantMatch, menus: list[tuple]) -> Meal:
         total=total,
         each=-(-total // sum(people for _, people, _ in menus)),  # rounded up
         eta_minutes=max(dish.eta_minutes for dish in chosen),
-        why=[reason for reason in why if not reason.startswith(PLAIN_FACTS)],
+        why=why,
     )
 
 

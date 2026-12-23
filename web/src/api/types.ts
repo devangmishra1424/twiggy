@@ -50,6 +50,9 @@ export interface Dish {
   why: string[];
 }
 
+/** As in a search, where the restaurant stands around it. */
+export type SuggestedDish = Omit<Dish, "restaurant_id">;
+
 export interface CatalogueDish extends Dish {
   /** Why this user can't have it, or null if they can. */
   blocked: string | null;
@@ -72,6 +75,37 @@ export interface Catalogue {
   city: string;
   restaurants: Restaurant[];
   dishes: CatalogueDish[];
+}
+
+export interface PlannedDish extends SuggestedDish {
+  quantity: number;
+  /** The strictest diet among those who eat it. */
+  picked_for: Diet;
+}
+
+/** Food for several people from one kitchen. */
+export interface Meal {
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  rating: number;
+  dishes: PlannedDish[];
+  /** What could take the place of one of them. */
+  others: SuggestedDish[];
+  total: number;
+  /** For one person. */
+  each: number;
+  eta_minutes: number;
+  /** Such as "Lowest price", of all these meals. */
+  best_at: string[];
+  why: string[];
+}
+
+export interface Meals {
+  people: number;
+  meals: Meal[];
+  /** Only when nothing fits: how these are different. */
+  note: string | null;
 }
 
 export interface DishMatches {

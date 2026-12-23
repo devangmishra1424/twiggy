@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { LeafPaints } from "./Leaf";
 import type { Point } from "./random";
 
 interface VesselProps {
@@ -62,6 +63,7 @@ export const Paints = () => (
         <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
         <stop offset="1" stopColor="#4a1d00" stopOpacity="0.4" />
       </linearGradient>
+      <LeafPaints />
     </defs>
   </svg>
 );

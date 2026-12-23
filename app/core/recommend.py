@@ -36,6 +36,8 @@ _MEAL_WORDS = {
 
 # How the reasons begin that only repeat what a card shows anyway.
 PLAIN_FACTS = ("Rated ", "Here in ")
+ORDERED_BEFORE = "Ordered before"
+ABOUT_THE_KITCHEN = ("You order ", "Good for ")
 
 
 class Taste(NamedTuple):
@@ -92,7 +94,7 @@ def score(
     why = []  # also for "I picked it from there: ordered before, rated 4.6 and here in 20 min"
     if base_name(dish.name) in taste.dishes:
         points += 2
-        why.append("Ordered before")
+        why.append(ORDERED_BEFORE)
     elif restaurant.cuisine in taste.cuisines:
         points += 0.7
         why.append(f"You order {restaurant.cuisine}")

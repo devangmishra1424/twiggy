@@ -4,7 +4,7 @@ import { useMutation, useMutationState } from "@tanstack/react-query";
 
 import { ApiError, call } from "../api/client";
 import { queries, showCart, useCart } from "../api/queries";
-import type { Cart, Order, Refilled } from "../api/types";
+import type { Cart, Meal, Order, Refilled } from "../api/types";
 import { store } from "../store";
 import { sayProblem } from "../ui/notice";
 
@@ -88,15 +88,43 @@ export function useOrderAgain() {
       showCart(cart);
       reviewing.set({ leftOut: left_out });
     },
-    onError: (error, { order }) => {
-      if (error instanceof ApiError && error.code === "CART_NOT_EMPTY")
-        deciding.set({
-          question: `${error.message} Replace it with this order from ${order.restaurant_name}?`,
-          yes: "Replace my cart",
-          go: () => again.mutate({ order, start_new_cart: true }),
-        });
-      else sayProblem(error);
-    },
+    onError: (error, { order }) =>
+      askToReplace(error, `this order from ${order.restaurant_name}`, () =>
+        again.mutate({ order, start_new_cart: true }),
+      ),
   });
   return again;
+}
+
+type Portions = Pick<Meal["dishes"][number], "dish_id" | "quantity">[];
+
+/** Makes a planned meal the whole cart. */
+export function useMealInCart(name: string, onDone: () => void) {
+  const fill = useMutation({
+    scope: IN_TURN,
+    mutationFn: ({ portions, ...how }: { portions: Portions; start_new_cart: boolean }) => {
+      const dishes = Object.fromEntries(portions.map((dish) => [dish.dish_id, dish.quantity]));
+      return call<Cart>("PUT", "/api/cart", { dishes, ...how });
+    },
+    onSuccess: (cart) => {
+      showCart(cart);
+      onDone();
+    },
+    onError: (error, { portions }) =>
+      askToReplace(error, `this meal from ${name}`, () =>
+        fill.mutate({ portions, start_new_cart: true }),
+      ),
+  });
+  return fill;
+}
+
+/** Food that someone chose never goes without a question. */
+function askToReplace(error: Error, what: string, go: () => void) {
+  if (error instanceof ApiError && error.code === "CART_NOT_EMPTY")
+    deciding.set({
+      question: `${error.message} Replace it with ${what}?`,
+      yes: "Replace my cart",
+      go,
+    });
+  else sayProblem(error);
 }
