@@ -118,6 +118,10 @@ def test_limits_and_order(text, wishes):
         ("for my mother and father", 2),
         ("for both of us", 2),
         ("something for the three of us", 3),
+        ("dinner for us two", 2),
+        ("food for 2 adults and 3 kids", 5),
+        ("lunch for 2 adults, 3 kids and my mom", 6),
+        ("dinner for 3 people and me", 4),
         ("me and my wife want dinner", 2),
         ("for me and my friends", None),  # nobody knows how many
         ("dinner for me and my wife's parents", None),

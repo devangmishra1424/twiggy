@@ -128,11 +128,12 @@ _THEM = (
 ONE_OF_US = rf"(?:{_THEM}|(?:me|i|myself|main|mai|mere)\b)"
 # Speech recognition leaves the commas out: "for me my wife and 2 kids".
 AND_ALSO = rf"(?: ?, and | ?, ?| and | & | aur | with | (?={_MY} |{_COUNTED} ))"
+_SOME = rf"(?:{ONE_OF_US}|{_COUNTED} (?:adults?|people|persons?|members?|pax|log)\b)"
 _COMPANY = re.compile(
-    rf"\b(?:(?:all|the) )*{_COUNTED} of us\b|"
+    rf"\b(?:(?:all|the) )*{_COUNTED} of us\b|\bus {_COUNTED}|"
     # But "eggs don't agree with my son" doesn't say who eats, and "my wife wants" is a new thought.
     rf"(?:\b(?<!agree )(?<!agrees )(?<!well )(?<!ok )(?<!okay )(?<!fine )with {_THEM}|"
-    rf"\b{ONE_OF_US}{AND_ALSO}{ONE_OF_US})(?:{AND_ALSO}{ONE_OF_US})*"
+    rf"\b{_SOME}{AND_ALSO}{_SOME})(?:{AND_ALSO}{_SOME})*"
     r"(?! (?:wants|needs|is|has|likes|loves|hates|prefers|eats|does(?:nt)?)\b)"
 )
 _MONEY = r"(?:₹|rs\.?|inr|rupees?|rupaye?|bucks|/-)"
@@ -373,7 +374,7 @@ def count_people(company: str) -> int | None:
     """4 for "me, my wife and two kids". None if it doesn't say, as in "me and my friends"."""
     with_them = company.startswith("with ") and not re.search(r"\b(?:me|i|myself)\b", company)
     people = 1 if with_them else 0
-    for one in re.findall(rf"{_COUNTED} of us|\b{ONE_OF_US}", company):
+    for one in re.findall(rf"{_COUNTED} of us|\bus {_COUNTED}|\b{_SOME}", company):
         number = re.search(_COUNTED, one)
         if number is None and re.search(r"(?:s|ren)\b", one) and "parents" not in one:
             return None

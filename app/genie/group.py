@@ -96,7 +96,6 @@ _THE_REST = re.compile(
 )
 _ME = re.compile(r"\b(?:i|me|myself|main|mai)\b")
 _ONLY_ME = re.compile(r"\b(?:just|only) (?:for )?me\b|\bmyself\b|\balone\b|\bfor me$")
-_ALL_TOGETHER = re.compile(rf"\b{_NUMBER} {_PERSON}(?:{AND_ALSO}{_NUMBER} {_PERSON})+\b")
 # "About 6" and "4 or 5", as answers to "How many of you eat?", and "no, 5 now" later on.
 _NOTHING_BUT = re.compile(
     rf"\W*(?:(?:about|around|maybe|just|only|we|are|no|sorry|actually|make it|for)\W+)*"
@@ -162,9 +161,8 @@ def read(
     text, varied = _take_out(_VARIED, text)
     if plans:
         text = _FOR_MANY.sub(r"for \1 people", text)
-    text = _ALL_TOGETHER.sub(lambda m: f"{sum(map(_number, _numbers(m[0])))} people", text)
     joined = left = 0
-    if planning:
+    if planning or before:
         text, left = _count(_DROPS_OUT, text, "")
         text, joined = _count(_JOINS, text, "{} are {}")
     text, diets, others, halves, own, are_all = _who_eats_what(text)
@@ -173,7 +171,7 @@ def read(
         people, text = _number(alone[1]), ""
     wishes = catalog.understand(text)
     if joined or left:
-        people = wishes.people or max(1, (so_far or 1) + joined - left)
+        people = wishes.people or max(1, (so_far or before or 1) + joined - left)
     elif text:
         people = wishes.people or (1 if _ONLY_ME.search(text) else before)
     if halves and people:
@@ -186,11 +184,14 @@ def read(
 
     several = bool(people and people > 1)
     mixed = several and bool(diets) and people != max(diets.values())
-    plans = plans and not (names_a_dish(wishes) and listen.only_looks(said))
+    # "Some dosas for the school party" may only be a look. "25 biryanis for a party" is an order.
+    counted_dish = max(wishes.portions.values(), default=0) > 1 and "plan" not in said.lower()
+    plans = plans and not (names_a_dish(wishes) and (counted_dish or listen.only_looks(said)))
     is_open = not (wishes.unknown or names_a_dish(wishes)) and describe(wishes)
     many = people and people >= _MANY and is_open
     is_new = bool(wishes.dishes) or not refines
-    asks = plans or (not planning and bool(mixed or (several and varied) or (many and is_new)))
+    is_whole_meal = mixed or (several and varied) or (many and is_new) or joined or left
+    asks = plans or (not planning and bool(is_whole_meal))
     adds = bool(joined or re.search(r"\b(?:more|another)\b", said.lower()))
     return Group(people, dict(diets), adds, own, asks, text) if asks or planning else None
 
@@ -238,10 +239,6 @@ def _count(patterns: tuple[str, ...], text: str, they_eat: str) -> tuple[str, in
     for pattern in patterns:
         text = re.sub(pattern, take, text)
     return text, people
-
-
-def _numbers(text: str) -> list[str]:
-    return re.findall(rf"\b{_NUMBER}\b", text)
 
 
 def _number(word: str) -> int:

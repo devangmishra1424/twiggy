@@ -86,7 +86,20 @@ async def test_cheaper_is_about_each_of_them(chat):
     assert max(meal["total"] for meal in meals) > min(meal["total"] for meal in first)
     answer = await me.say("we are 9")
     assert answer.text.startswith("No kitchen can feed 9 people for ₹600.")
+    assert "Something cheaper" in answer.last("question")["options"]
     assert " for 9 people within ₹2,000, " in (await me.say("okay, up to 2000")).text
+
+
+async def test_nothing_is_cheaper_than_the_cheapest(chat):
+    me = await chat()
+    await me.say("plan a dinner for 3")
+    for _ in range(5):
+        answer = await me.say("something cheaper")
+        if answer.text.startswith("No kitchen can feed 3 people for less."):
+            break
+    assert answer.last("meals")["meals"]
+    assert "Something cheaper" not in answer.last("question")["options"]
+    assert "No kitchen" not in (await me.say("one more person")).text  # that limit is gone
 
 
 async def test_something_else_takes_the_place_of_the_first_choice(chat):
@@ -329,6 +342,11 @@ async def test_dinner_for_four_and_no_idea(chat):
     assert answer.last("question")["options"][-1] == "A mix for everyone"
     answer = await me.say("A mix for everyone")
     assert answer.text.startswith("Here are three meals for 4 people")
+
+    me = await chat()
+    await me.say("dinner for 4 people")
+    answer = await me.say("two more are coming, one of them is jain")
+    assert " for 6 people (1 Jain, 5 non-veg)" in answer.text
 
 
 async def test_questions_about_the_meals(chat):

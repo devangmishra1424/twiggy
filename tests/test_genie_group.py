@@ -17,6 +17,7 @@ def with_menus(database):
         ("plan a dinner for 4 under 1500", 4, {}),
         ("help me plan a birthday party for 10", 10, {}),
         ("a feast for six", 6, {}),
+        ("a party for 12 with 2 biryanis on the plan", 12, {}),
         ("a mix of dishes for 3", 3, {}),
         ("something for everyone, we are 4", 4, {}),
         ("4 log ke liye khana plan karo, ek jain hai", 4, {"jain": 1}),
@@ -76,6 +77,8 @@ def test_nobody_said_how_many(said):
         "dessert for two",
         "my usual for 4",
         "show me some dosas for the school party",
+        "25 veg hakka noodles for a party",
+        "10 dosas and 5 vadas for the office party",
         "I have dinner plans at 8, get me a snack",
     ],
 )
@@ -157,6 +160,10 @@ def test_how_many_they_said_before():
     assert group.read("a mix for everyone", before=4).people == 4
     assert group.read("chinese", before=4).people == 4
     assert group.read("dosa", before=4) is None  # four of the same is what they want
+    more = group.read("two more are coming, one of them is jain", before=4)
+    assert (more.people, more.diets, more.asks) == (6, {"jain": 1}, True)
+    assert group.read("one of us can't come", before=4).people == 3
+    assert group.read("two more are coming") is None  # more than how many?
 
 
 def test_a_limit_for_the_dish_of_before():

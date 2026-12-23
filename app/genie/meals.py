@@ -256,9 +256,12 @@ async def show(turn: Turn, others: bool = False) -> None:
     else:
         text = f"Here are {_COUNTED[len(meals)]} for {_who(turn, eaters)}, each from one kitchen."
     is_hot = any(dish["spice_level"] > 1 for meal in meals for dish in meal["dishes"])
-    more = len(new) > len(meals)
-    options = ["Something else"] * more + ["Something cheaper"] + ["Less spicy"] * is_hot
-    turn.which_meal(text, options)
+    options = ["Something else"] if len(new) > len(meals) else []
+    if found.note and _is_for_less(plan):
+        plan.cheaper = None  # there is nothing cheaper
+    else:
+        options.append("Something cheaper")
+    turn.which_meal(text, options + ["Less spicy"] * is_hot)
 
 
 async def _in_the_same_kitchen(turn: Turn) -> bool:
