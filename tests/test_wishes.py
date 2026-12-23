@@ -2,8 +2,10 @@
 
 import pytest
 
+from app.core.hindi import in_latin, unread
 from app.core.places import take_out_places
-from app.core.wishes import describe, food_words, read_wishes
+from app.core.small_talk import SMALL_TALK, TASTES
+from app.core.wishes import _FILLER, describe, food_words, read_wishes
 
 MENU = {
     "South Indian": ("Masala Dosa (Large)", "Medu Vada", "Idli Sambar"),
@@ -434,3 +436,55 @@ def test_a_wish_for_two_foods_is_no_allergy(words, said):
 )
 def test_other_names_for_an_allergen(text, wishes):
     assert read(text) == wishes
+
+
+@pytest.mark.parametrize(
+    ("text", "wishes"),
+    [
+        (
+            "मुझे चिली पनीर चाहिए, मूंगफली से एलर्जी है",
+            {"dishes": ["chilli paneer"], "avoid_allergens": ["peanut"]},
+        ),
+        # The same word with another sign for the nasal, and a letter with a dot below.
+        ("मूँगफली नहीं", {"avoid_allergens": ["peanut"]}),
+        ("बिना दूध और अंडे के", {"avoid_allergens": ["dairy", "egg"]}),
+        ("दो मसाला डोसा और एक वड़ा", {"dishes": ["masala dosa", "vada"]}),
+        ("३०० रुपये से कम में कुछ तीखा", {"max_price": 300, "min_spice_level": 3}),
+        ("मैं शाकाहारी हूँ", {"diet": "veg", "diet_for_all": True}),
+    ],
+)
+def test_hindi_in_its_own_script(text, wishes):
+    found = read(in_latin(text))
+    found.pop("portions", None)
+    assert found == wishes and unread(in_latin(text)) == []
+
+
+def test_words_in_a_script_that_code_cannot_read():
+    assert unread(in_latin("मुझे बैंगन चाहिए!")) == ["बैंगन"]
+    assert unread("எனக்கு தோசை, please") == ["எனக்கு", "தோசை"]
+    assert unread("crème brûlée under ₹300 👍🏽 … 100% ½") == []
+
+
+@pytest.mark.parametrize(
+    ("text", "wishes"),
+    [
+        ("honestly, I guess a masala dosa after work", {"dishes": ["masala dosa"]}),
+        ("oh wait, it's my girlfriend's birthday on Friday", {}),
+        ("I'll have a better vada", {"dishes": ["vada"]}),  # not a butter vada
+        ("something warm and filling", {"tastes": ["warm", "filling"]}),
+        # A dish word stays one, and what matters for someone's health is never dropped in silence.
+        ("a light lunch", {"dishes": ["light"]}),
+        ("I am diabetic", {"unknown": ["diabetic"]}),
+        # Next to an allergen, small talk is a warning.
+        ("eggs and I broke up", {"dishes": ["egg"], "unsure": ["egg"]}),
+        ("suddenly, prawns", {"dishes": ["prawn"], "unsure": ["prawn"]}),
+        ("eggs feel too heavy", {"dishes": ["egg"], "tastes": ["heavy"], "unsure": ["egg"]}),
+    ],
+)
+def test_small_talk_is_not_food(text, wishes):
+    assert read(text) == wishes
+
+
+def test_no_word_is_both_a_filler_and_small_talk():
+    """A filler such as "please" says nothing at all, so it must not count as a warning."""
+    assert not (SMALL_TALK | TASTES) & _FILLER

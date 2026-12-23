@@ -21,6 +21,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.core import diet
+from app.core.small_talk import SMALL_TALK, TASTES
 from app.core.views import rupees
 
 SortBy = Literal["recommended", "rating", "eta", "price"]
@@ -67,7 +68,7 @@ _FILLER = set(
     only choose mind user customer whole level eta time meri mera
     contain contains containing include including made product products severe severely serious bad
     supposed able allowed got maybe instead else yesterday starving cold rain raining rainy day
-    make add put but two three four five six seven eight nine ten couple few dozen plate portion
+    make add put out but two three four five six seven eight nine ten couple few dozen plate portion
     serving serve piece size thank thanks preference problem rush free rupee price cost money
     range value worth pack course main dont doesnt shouldnt care matter must nothing whichever
     spend pay extra keep way btw x qty quantity pc nos flat room floor sector block gate table
@@ -75,7 +76,8 @@ _FILLER = set(
     actually another much many different new why genie twiggy swap replace switch exchange change
     mujhe hume kuch koi chahiye khana khane khao ka ki ke ko hai hain ho hoga mein se wala wali
     wale bhai yaar aur dena dedo do mangwa mangwao mangao mangwana mangwani karo kar bhejo bhej
-    accha acha achha badhiya batao dikhao
+    accha acha achha badhiya batao dikhao tak neeche lekin abhi aaj
+    oh ah um uh hmm wait sorry oops forgot forget mention mentioned said btw anyway moment
     bhook lagi lag rahi chalega milega sab hoon hu hun sirf ek sa si bas mere liye ji
     """.split()
 )
@@ -127,7 +129,8 @@ _HARMLESS_NO = (
     r"\b(?:(?:no (?:problem|trouble|issue)s?|fine|ok(?:ay)?) with|(?:not|never) allergic to|"
     r"(?:dont|do not) (?:know|mind|care)|cant wait|wouldnt (?:mind|say no to)|why (?:dont|not)|"
     r"(?:dont|cant|wont) (?:you|we) (?:have|sell|serve|get|order)|"
-    r"without (?:asking|waiting|confirm\w*|my (?:yes|ok|confirmation|permission))|"
+    r"without (?:(?:a|any|my|the|further|another) )*"
+    r"(?:asking|waiting|confirm\w*|yes|ok|permission|approval|questions?|delay)|"
     r"dont (?:ask|wait)|"
     r"no (?:idea|clue|doubt|worry|worries|rush|hurry|limit|delays?|need to (?:ask|confirm|wait)|"
     r"(?:problem|issue|preference|restriction|question|confirmation|allergy|allergie)s?))\b"
@@ -207,6 +210,7 @@ class Wishes(BaseModel):
     people: int | None = None  # "for two"
     unknown: list[str] = []  # words that no menu uses, such as "pizza" or "halal"
     unsure: list[str] = []  # allergens named without a clear "no", where one may be meant
+    tastes: list[str] = []  # such as "filling", which no menu says anything about
     diet: Literal["veg", "jain", "eggetarian", "nonveg"] | None = None
     # "I'm vegetarian" or "only veg", and not just the second dish in "chicken rice and veg rice"
     diet_for_all: bool = False
@@ -262,7 +266,7 @@ def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
 
 class _Reader:
     def __init__(self, text: str):
-        rest = re.sub(r"['’]", "", text.lower())
+        rest = re.sub(r"['’]", "", re.sub(r"\bi['’](?:ll|d)\b", "i", text.lower()))
         rest = re.sub(r"<=?", " under ", re.sub(r">=?", " above ", rest))
         rest = re.sub(r"[()\[\]{}\"“”:*]", " ", rest).replace(";", ",")
         rest = re.sub(r"[!?\n]|(?<!\brs)\.(?!\d)", " . ", rest)  # a new sentence
@@ -475,7 +479,7 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
     for word, following in _words(text):
         # As "soy" does in "soy, dairy", but not in "soy chunks".
         ends = _ends_a_phrase(following)
-        stands_alone = ends or _is_filler(following)
+        stands_alone = ends or _is_filler(following) or _is_small_talk(following)
         if number := _count(before, word, following):
             for_all = before in ("for", "of", "are") and stands_alone
             if _singular(following) in _PEOPLE or (for_all and number <= 20):
@@ -496,23 +500,25 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
             elif avoiding:
                 avoiding = "list,"[: 5 if word == "," else 4]
             continue
-        if _is_filler(word):
+        if _is_filler(word) or (word not in vocabulary and _is_small_talk(word)):
             if word in _WISH_AGAIN:
                 avoiding = None
             continue
         tags = diet.allergens_named(word)
-        likely = tags or _usual_spelling(word) in JAIN_AVOIDS
+        likely = tags or usual_spelling(word) in JAIN_AVOIDS
         if avoiding == "no" or (stands_alone and (avoiding == "list" or (avoiding and likely))):
             if tags:
                 allergens.update(tags)
             elif known := _known(word, vocabulary, wishes):
                 wishes.avoid_words.append(known)
             else:
-                wishes.cannot_check.append(_usual_spelling(word))
+                wishes.cannot_check.append(usual_spelling(word))
             avoiding = "done"
             continue
         avoiding = None
-        if known := _known(word, vocabulary, wishes):
+        if _singular(word) in TASTES and word not in vocabulary:
+            wishes.tastes.append(word)
+        elif known := _known(word, vocabulary, wishes):
             phrase.append(known)
         else:
             wishes.unknown.append(word)
@@ -544,7 +550,8 @@ def _look_back(text: str, wishes: Wishes, empty_no: bool, made_of: set[str]) -> 
         wishes.portions = {d: n for d, n in wishes.portions.items() if d in wishes.dishes}
     no_left = empty_no or re.search(r"\b(?:do|does|did|should|is|are|ca|wo|would)nt\b", text)
     # "My doctor warned me about soy", but not "noodles in soy sauce".
-    doubt = no_left or set(wishes.unknown) - made_of
+    other_words = wishes.tastes or any(map(_is_small_talk, re.findall(r"[a-z]+", text)))
+    doubt = no_left or other_words or set(wishes.unknown) - made_of
     if doubt or wishes.cannot_check:
         alone = [w for w in [*wishes.dishes, *wishes.unknown] if diet.allergens_named(w)]
         # In "peanuts and mushrooms make me ill", the "no" was only read for the mushrooms.
@@ -578,6 +585,10 @@ def _is_filler(word: str) -> bool:
     )
 
 
+def _is_small_talk(word: str) -> bool:
+    return word in SMALL_TALK or _singular(word) in SMALL_TALK
+
+
 def _finish(phrase: list[str], wishes: Wishes, count: int) -> int:
     """Adds the dish. Returns the count that is still open, as in "3, crispy, dosas"."""
     if not phrase:
@@ -591,13 +602,13 @@ def _finish(phrase: list[str], wishes: Wishes, count: int) -> int:
     return 0
 
 
-def _usual_spelling(word: str) -> str:
+def usual_spelling(word: str) -> str:
     return _SPELLINGS.get(_singular(word), _singular(word))
 
 
 def _known(word: str, vocabulary: set[str], wishes: Wishes) -> str | None:
     """The word as the menus spell it, or None if no menu has it."""
-    usual = _usual_spelling(word)
+    usual = usual_spelling(word)
     if usual in vocabulary or (len(usual) >= 4 and any(v.startswith(usual) for v in vocabulary)):
         return usual
     close = get_close_matches(usual, vocabulary, n=1, cutoff=0.83) if len(usual) >= 5 else []

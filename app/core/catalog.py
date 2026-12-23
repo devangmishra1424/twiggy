@@ -8,9 +8,14 @@ from collections.abc import Iterable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import diet, eta, menus, places, recommend, untrusted
+from app.core import diet, eta, hindi, menus, places, recommend, untrusted
 from app.core.errors import RuleError, not_found
-from app.core.explain import blocked_matches, what_was_not_checked, why_empty
+from app.core.explain import (
+    beyond_the_limits,
+    blocked_matches,
+    what_was_not_checked,
+    why_empty,
+)
 from app.core.match import (
     Option,
     about,
@@ -116,7 +121,8 @@ async def search(
     catalogue = menus.current()
     city_places = catalogue.in_city(user.city)
 
-    named = named_places(query or "", catalogue.restaurants)
+    query = hindi.in_latin(query or "")
+    named = named_places(query, catalogue.restaurants)
     text, elsewhere = places.take_out_places(named.rest, user.city)
     wishes = read_wishes(text, catalogue.vocabulary)
     add_cuisine(wishes, read_wishes(cuisine or "", catalogue.vocabulary))
@@ -133,7 +139,7 @@ async def search(
     order = sort_by or wishes.sort_by or "recommended"
 
     open_places = [r for r in city_places if r.is_open]
-    here = await options_at(session, user, open_places, recommend.meal_named(query or ""))
+    here = await options_at(session, user, open_places, recommend.meal_named(query))
     chosen = here
     if named.label:
         ids = {r.id for r in named.places}
@@ -141,7 +147,8 @@ async def search(
 
     found = about(chosen, wishes)
     safe = [o for o in found if o.block is None and is_wanted_food(o, wishes)]
-    asked = set(tokens(query or ""))
+    others = [o for o in chosen or here if o.block is None and is_wanted_food(o, wishes)]
+    asked = set(tokens(query))
     fits = [o for o in safe if within_limits(o, wishes)]
     fits.sort(key=lambda o: rank(o, order, asked))
 
@@ -153,6 +160,8 @@ async def search(
         )
     if not fits:
         notes.append(why_empty(user, named, wishes, city_places, here, found, safe))
+        if not safe and others and not any(within_limits(o, wishes) for o in others):
+            notes.append(f"Nothing else fits either: {beyond_the_limits(wishes, others)}.")
     elif not (named.label or describe(wishes) or sort_by):
         notes.append(
             "No preference was given, so these are general picks. If the user has not said what "
@@ -186,9 +195,7 @@ async def search(
         ],
         total_matches=len(ranked),
         blocked_matches=blocked_matches(found) if wishes.dishes else [],
-        alternatives=[]
-        if fits
-        else _alternatives(wishes, order, asked, chosen or here, found, safe),
+        alternatives=[] if fits else _alternatives(wishes, order, asked, others, found, safe),
         note=" ".join(notes) or None,
     )
 
@@ -208,7 +215,7 @@ async def menu(
     r = menus.current().restaurant(restaurant_id)
     if r is None:
         raise _unknown_restaurant(restaurant_id)
-    wishes = read_wishes(query or "", menus.current().vocabulary)
+    wishes = read_wishes(hindi.in_latin(query or ""), menus.current().vocabulary)
     tighten(
         wishes,
         max_price=max_price,
@@ -276,7 +283,7 @@ async def cuisines_for(session: AsyncSession, user: User) -> list[str]:
 def understand(text: str) -> Wishes:
     """The filters behind a sentence, for the search box and for Genie."""
     # The number in "Spice House 105" is not a price.
-    text = named_places(text, menus.current().restaurants).rest
+    text = named_places(hindi.in_latin(text), menus.current().restaurants).rest
     return read_wishes(places.take_out_places(text, "")[0], menus.current().vocabulary)
 
 
@@ -342,16 +349,16 @@ def _alternatives(
     w: Wishes,
     order: SortBy,
     asked: set[str],
-    here: list[Option],
+    others: list[Option],
     found: list[Option],
     safe: list[Option],
 ) -> list[DishOption]:
     cuisines = {o.restaurant.cuisine for o in found}
     wanted = " ".join(w.dishes).split()
-    edible = [o for o in here if o.block is None and is_wanted_food(o, w)]
     similar = sorted(
-        [o for o in edible if within_limits(o, w)] or ([] if safe else edible),
+        [o for o in others if within_limits(o, w)] or ([] if safe else others),
         key=lambda o: (
+            missed_by(o, w),
             -overlap(o, wanted),
             o.restaurant.cuisine not in cuisines,
             -o.score,

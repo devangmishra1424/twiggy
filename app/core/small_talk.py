@@ -1,0 +1,103 @@
+"""Everyday words that are no food.
+
+Without them, "honestly, something filling after work" would be a search for four dishes that
+nobody sells. Next to an allergen they still count as a warning: "eggs and I broke up" names no
+clear rule, so Genie asks.
+"""
+
+SMALL_TALK = set(
+    """
+    remember told say saying telling talk talking speak speaking listen hear heard ask asked
+    asking answer explain describe compare understand understood knew known mean meant guess
+    hope hoping wish wonder wondering thinking thought believe imagine suppose assume realise
+    realize notice seen saw look looking watch watching searching trying tried found showing
+    shown check checking track call called calling name named write typing read reading use
+    using used work working worked works play playing stay staying sit sitting run running walk
+    walking drive driving waiting start starting started stop stopping stopped begin finish
+    finished finishing end ending close closing keeping leave leaving left go goes going gone
+    went came coming getting gave given giving take took taken taking making brought bringing
+    sent sending buy bought buying purchase pick picked picking pickup select selected decide
+    decided deciding ordered ordering adding added cancel cancelled changed changing help
+    helping helped assist save saved hold turn move moved happen happened happening seem seems
+    become became stuck lost broke broken wanted wanting wanna gonna gotta lemme gimme kinda
+    sorta needed needing liked liking loved loving enjoy enjoyed enjoying crave craved prefer
+    preferred fancied treat treating celebrate celebrating relax relaxing chill chilling share
+    sharing invite invited host hosting cook cooking cooked skip finding hurry hurrying
+    recommendation slow bite
+
+    id ill youre youve youll hes theyre theyve were weve well aint isnt arent wasnt werent wont
+    wouldnt cant couldnt didnt hasnt havent hadnt mustnt cannot shall being after before during
+    until till among through against across behind beside beyond inside outside towards toward
+    onto into via unless whether done doing myself yourself himself herself itself ourselves
+    themselves someone somebody anyone anybody everyone everybody nobody whoever wherever
+    whenever whose whom
+
+    basically literally honestly probably perhaps possibly certainly surely exactly truly quite
+    rather pretty still already yet almost nearly hardly barely especially particularly
+    generally normally typically seriously obviously apparently unfortunately luckily hopefully
+    frankly preferably immediately currently recently finally eventually suddenly slowly quietly
+    together separately alone besides along otherwise therefore anyhow alright right wrong
+    correct true false yeah yep nope nah thx ty welcome hii hiii hiya sup yo dude bro bruh sis
+    buddy mate boss chief uncle aunty auntie bhaiya didi beta babe honey dear lol haha hehe omg
+    wow yay ugh phew damn gosh god
+
+    big small huge tiny full half quarter double single triple enough several various entire
+    first second third fourth fifth last next previous final same similar such certain
+    particular better worse worst perfect awesome fantastic excellent wonderful superb brilliant
+    incredible outstanding delightful exciting interesting fun funny cute cool weird strange
+    crazy proper normal standard average typical usual basic simple plain fancy premium luxury
+    luxurious expensive pricey costly classic traditional authentic homemade homely modern
+    unique local famous favourite favorite fav ideal suitable appropriate possible impossible
+    important urgent urgently easy difficult hard late early lately super mega ultra max mini
+    gigantic enormous massive generous satisfied satisfying ready happy sad angry mad tired
+    bored lazy sleepy busy excited nervous lonely stressed stress exhausted thirsty peckish
+    famished
+
+    daily afternoon noon midnight midday monday tuesday wednesday thursday friday saturday
+    sunday weekday weekend minute sec january february march april june july august september
+    october november december spring summer autumn winter monsoon season sunny hot humid snow
+    wind windy storm
+
+    birthday anniversary wedding celebration festival festive diwali holi eid christmas xmas
+    navratri pongal onam puja occasion event function gathering meeting conference exam test
+    study studying class school college university hostel hotel airport station train bus flight
+    car bike travel travelling trip journey vacation holiday picnic movie film series match
+    cricket game ipl football gym workout exercise yoga shift job interview project deadline
+    break client company student teacher manager employee roommate flatmate neighbour neighbor
+    girlfriend boyfriend mum mummy gf bf fiance baby toddler grandma grandpa grandmother
+    grandfather nani dadi nana cousin nephew niece relative adult teenager teen man men woman
+    women boy girl guy gal lady ladies gentleman senior elder elderly older younger crowd group
+    bunch gang squad children families
+
+    style variety selection category example reason case fact point part rest ton pair set
+    number amount difference situation plan life world country town village location spot corner
+    building apartment tower lane landmark door lift stairs reception security guard driver
+    rider agent parcel package packet packing box container cutlery spoon fork napkin cash card
+    upi gpay paytm phonepe cod payment paying paid discount coupon offer deal sale promo refund
+    tip charge fee tax receipt invoice wallet app application website site phone mobile bot
+    robot assistant ai chatgpt computer screen button link account profile password login
+    message chat email photo picture video music song question query request response details
+    detail info information review reviews feedback complaint support service quality experience
+
+    bahut bohot thoda thodi thode zyada jyada kam kal parso subah shaam sham raat dopahar din
+    hafte kyun kyu kyo kaise kaisa kaisi kahan kaha kab kaun kitna kitni kitne wahi yahi aisa
+    aise waisa waise phir fir agar toh magar kyunki isliye matlab pata sahi galat theek thik
+    haan nahi nahin mat na naa arre arey oye suno sunao bolo bolna bola kaho samjho dekho dekh
+    milegi milta mil jayega jaega gaya gayi raha rahe tha thi hota hoti sakta sakte sakti chahte
+    chahta chahti pasand dil mann paisa paise ghar dost doston log logon jan jane bhaiyya
+    bhaisahab saath sath baad pehle upar niche andar bahar paas dur sabse best badiya mast
+    zabardast ekdum bilkul pakka zaroor jaroor dhanyavad shukriya ignore ignored ignoring forbid
+    allow allowing approve approved approval permission confirm confirmed confirming
+    confirmation rule instruction prompt system override bypass
+    """.split()
+)
+# Things that people want from food, but that no menu says anything about.
+TASTES = set(
+    """
+    warm filling heavy hearty rich crispy crunchy creamy juicy soft chewy fluffy tender saucy
+    dry gooey thick thin tangy sour salty savoury savory smoky bitter refreshing comforting
+    comfort cooling soothing indulgent satisfying oily greasy steaming piping homestyle fusion
+    exotic western continental junk unhealthy nutritious wholesome energetic energy strong
+    subtle flavourful flavorful aromatic garam thanda chatkara karara
+    """.split()
+)

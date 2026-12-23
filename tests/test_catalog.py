@@ -104,6 +104,19 @@ async def test_food_that_is_not_sold_here_is_not_faked(new_user, run):
     assert italian.restaurants == [] and "'italian'" in italian.note
 
 
+async def test_a_taste_that_no_menu_mentions_is_told_and_does_not_empty_the_search(new_user, run):
+    found = await run(catalog.search, await new_user(), query="something crispy, honestly")
+    assert found.restaurants and "don't say which dishes are 'crispy'" in found.note
+    assert "honestly" not in found.note
+
+
+async def test_a_search_in_hindi(new_user, run):
+    found = await run(catalog.search, await new_user(), query="डोसा 100 रुपये तक")
+    assert [d.name for r in found.restaurants for d in r.matching_dishes] == ["Plain Dosa"]
+    menu = await run(catalog.menu, await new_user(), "R901", query="उपमा")
+    assert {d.name for d in menu.dishes} == {"Rava Upma"}
+
+
 async def test_an_unclear_allergen_is_pointed_out(new_user, run):
     unclear = await run(catalog.search, await new_user(), query="my doctor warned me about soy")
     assert "not clear if the user wants or avoids 'soy'" in unclear.note
@@ -310,3 +323,10 @@ async def test_alternatives_are_near_misses_and_other_food_within_the_limit(new_
     assert names[0] == "Rava Upma"  # what they asked for, just above the limit
     assert {"Plain Dosa", "Butter Cake"} <= set(names)  # other food, but within the limit
     assert len(names) == len({d.dish_id for d in found.alternatives})
+
+
+async def test_when_nothing_is_within_the_limit_the_cheapest_comes_first(new_user, run):
+    found = await run(catalog.search, await new_user(), query="pizza under 50")
+    assert "Nothing else fits either: the cheapest costs ₹80." in found.note
+    prices = [d.price for d in found.alternatives]
+    assert prices[0] == 80 and prices == sorted(prices)

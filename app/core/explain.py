@@ -26,8 +26,8 @@ def why_empty(
     if named.label and (note := _why_not_that_place(user.city, named, w, city_places, found)):
         return note
     if safe:
-        missed = " and ".join(_missed_limits(w, safe)) or "no single dish meets all the limits"
-        return f"Dishes like this exist, but {missed}. The closest ones are in alternatives."
+        why = beyond_the_limits(w, safe)
+        return f"Dishes like this exist, but {why}. The closest ones are in alternatives."
     if found:
         return _why_blocked(found, w)
     if w.usual and not any(o.ordered_before for o in here):
@@ -61,6 +61,11 @@ def what_was_not_checked(user: User, w: Wishes) -> list[str]:
         notes.append(
             f"No menu mentions {_quoted(unknown)}, so that word did not affect these results. "
             "Tell the user if it matters."
+        )
+    if w.tastes:
+        notes.append(
+            f"The menus don't say which dishes are {_quoted(w.tastes)}, so that word did not "
+            "affect these results. Go by the names of the dishes."
         )
     if w.only_sure_if_jain:
         notes.append(
@@ -102,7 +107,8 @@ def _why_not_that_place(
     return None
 
 
-def _missed_limits(w: Wishes, safe: list[Option]) -> list[str]:
+def beyond_the_limits(w: Wishes, safe: list[Option]) -> str:
+    """Why none of these dishes is within the limits."""
     cheapest = min(o.dish.price for o in safe)
     fastest = min(o.eta_minutes for o in safe)
     rating = max(o.restaurant.rating for o in safe)
@@ -119,19 +125,26 @@ def _missed_limits(w: Wishes, safe: list[Option]) -> list[str]:
         missed.append(f"the spiciest is level {spiciest} of 5")
     if w.max_spice_level is not None and mildest > w.max_spice_level:
         missed.append(f"the mildest is level {mildest} of 5")
-    return missed
+    return " and ".join(missed) or "no single dish meets all the limits"
 
 
 def _why_blocked(found: list[Option], w: Wishes) -> str:
+    if blocked := {match.name: match.reason for match in blocked_matches(found)}:
+        why = _by_reason(blocked)
+        return f"This user can't have what matches: {why}. See alternatives for safe dishes."
+    why = _by_reason({base_name(o.dish.name): _why_not_wanted(o, w) for o in found})
+    return f"What matches is not what the user wants: {why}. See alternatives."
+
+
+def _by_reason(reasons: dict[str, str]) -> str:
+    """ "Egg Biryani, Egg Fried Rice (contains egg); Kung Pao Chicken (contains peanut)" """
     names: dict[str, list[str]] = {}
-    for match in blocked_matches(found):
-        names.setdefault(match.reason, []).append(match.name)
-    if not names:
-        why = {base_name(o.dish.name): _why_not_wanted(o, w) for o in found}
-        listed = ", ".join(f"{name} ({reason})" for name, reason in why.items())
-        return f"What matches is not what the user wants: {listed}. See alternatives."
-    why = "; ".join(f"{', '.join(dishes)} ({reason})" for reason, dishes in names.items())
-    return f"This user can't have what matches: {why}. See alternatives for safe dishes."
+    for name, reason in reasons.items():
+        names.setdefault(reason, []).append(name)
+    return "; ".join(
+        f"{', '.join(dishes[:3])}{f' and {len(dishes) - 3} more' if dishes[3:] else ''} ({reason})"
+        for reason, dishes in names.items()
+    )
 
 
 def _why_not_wanted(o: Option, w: Wishes) -> str:
