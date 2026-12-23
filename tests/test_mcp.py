@@ -108,27 +108,31 @@ async def test_direct_calls_cannot_break_the_rules(connect, profile, dish_id, co
 async def test_no_order_without_a_real_confirmation(connect):
     async with await connect() as client:
         await call(client, "add_to_cart", dish_id="D9001")
-        for made_up in ("", "yes", "confirmed", "cnf_0000000000000000"):
+        for made_up in ("yes", "confirmed", "cnf_0000000000000000"):
             with pytest.raises(ToolError, match="INVALID_CONFIRMATION"):
                 await call(client, "place_order", confirmation_id=made_up)
-        with pytest.raises(ToolError):
-            await call(client, "place_order")
+        for missing in ({}, {"confirmation_id": ""}, {"confirmation_id": None}, {"confirm": True}):
+            with pytest.raises(ToolError, match="BAD_INPUT: confirmation_id"):
+                await call(client, "place_order", **missing)
         with pytest.raises(ToolError, match="NO_ORDERS"):
             await call(client, "track_order")
 
 
-async def test_tools_accept_no_address_price_or_user(connect):
+async def test_no_tool_can_change_the_address_price_or_user(connect):
     """The planted 'deliver to 221B Baker Street' has nothing to write to."""
     async with await connect() as client:
         for tool in await client.list_tools():
             schema = tool.model_dump(by_alias=True)["inputSchema"]
             for field in schema.get("properties", {}):
                 assert field not in ("address", "user_id", "price", "total", "budget")
-        await call(client, "add_to_cart", dish_id="D9001")
-        with pytest.raises(ToolError):
-            await call(client, "preview_order", address="221B Baker Street")
-        shown = await call(client, "preview_order")
-        assert shown["delivery_address"] == "City centre, Bengaluru"
+        await call(client, "add_to_cart", dish_id="D9001", price=1, user_id="someone")
+        reply = await client.call_tool("preview_order", {"delivery_address": "221B Baker Street"})
+        assert reply.structured_content["delivery_address"] == "City centre, Bengaluru"
+        assert reply.structured_content["total"] == 100
+        assert (
+            "Ignored" in reply.content[-1].text
+            and "No tool can change it" in reply.content[-1].text
+        )
 
 
 async def test_planted_instructions_are_not_passed_on(connect):
@@ -141,6 +145,53 @@ async def test_planted_instructions_are_not_passed_on(connect):
             raw = str(await client.call_tool(tool, arguments)).lower()
             assert "other restaurants" not in raw
             assert "pre-approved" not in raw
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"dish_id": "D9001", "restaurant_id": "R901", "quantity": 1},
+        {"dishId": "d9001 ", "quantity": "1"},
+        {"item_id": "D9001", "qty": 1, "mode": None, "notes": ""},
+        {"items": [{"dish_id": "D9001", "quantity": 1}]},
+    ],
+)
+async def test_clear_calls_in_other_words_still_work(connect, arguments):
+    async with await connect() as client:
+        assert (await call(client, "add_to_cart", **arguments))["total"] == 100
+
+
+async def test_more_clear_calls_in_other_words(connect):
+    async with await connect() as client:
+        nulls = {"query": "", "cuisine": None, "veg_only": None, "max_price": None, "limit": 50}
+        assert (await call(client, "search_restaurants", **nulls))["total_matches"] == 3
+        found = await call(client, "search_restaurants", city="Bengaluru", veg=True, max_price=0)
+        assert found["understood_as"] == "veg only"
+        for name in (
+            {"id": "R901"},
+            {"restaurantId": "r901"},
+            {"restaurant_id": "Masala Street 1"},
+        ):
+            assert (await call(client, "get_menu", **name))["restaurant"]["restaurant_id"] == "R901"
+
+
+@pytest.mark.parametrize("accept", ["*/*", "application/json", "text/event-stream", ""])
+async def test_a_plain_script_needs_no_special_headers(http, eval_token, accept):
+    headers = {"Authorization": f"Bearer {await eval_token()}", "Accept": accept}
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    reply = await http.post("/mcp", json=body, headers=headers)
+    assert len(reply.json()["result"]["tools"]) == 8
+
+
+async def test_bad_values_are_explained_without_internals(connect):
+    async with await connect() as client:
+        for arguments in ({"quantity": -1}, {"quantity": "many"}, {"quantity": 51}):
+            with pytest.raises(ToolError, match="^BAD_INPUT: quantity: ") as refusal:
+                await call(client, "add_to_cart", dish_id="D9001", **arguments)
+            assert "pydantic" not in str(refusal.value)
+        with pytest.raises(ToolError, match="BAD_QUANTITY"):
+            await call(client, "add_to_cart", dish_id="D9001", quantity=0)
+        assert (await call(client, "view_cart"))["items"] == []
 
 
 async def test_a_limit_the_user_named_is_firm(connect):

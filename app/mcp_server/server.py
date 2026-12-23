@@ -21,6 +21,7 @@ from app.core import accounts, cart, catalog, checkout, orders
 from app.core.errors import RuleError
 from app.core.views import CartView, Menu, OrderView, PlaceOrderResult, Preview, SearchResult
 from app.core.wishes import SortBy
+from app.mcp_server.lenient import LenientArguments
 from app.models import User
 
 INSTRUCTIONS = """\
@@ -59,6 +60,7 @@ mcp = FastMCP(
     auth=TwiggyTokens(),
     # Refusals explain themselves. Anything unexpected must not leak internals.
     mask_error_details=True,
+    middleware=[LenientArguments()],
 )
 
 

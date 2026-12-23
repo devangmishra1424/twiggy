@@ -31,6 +31,9 @@ class ServeMcp:
 
     Mounting it the usual way answers one of the two with a redirect, and many HTTP clients drop
     the Authorization header when they follow one.
+
+    It also fills in the Accept header. We always reply in JSON, so a simple script that forgets
+    the header should not get a 406.
     """
 
     def __init__(self, app: ASGIApp, mcp_app: ASGIApp):
@@ -39,7 +42,9 @@ class ServeMcp:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope["path"] in ("/mcp", "/mcp/"):
-            scope = {**scope, "path": "/mcp", "raw_path": b"/mcp"}
+            headers = [(k, v) for k, v in scope["headers"] if k != b"accept"]
+            headers.append((b"accept", b"application/json, text/event-stream"))
+            scope = {**scope, "path": "/mcp", "raw_path": b"/mcp", "headers": headers}
             await self.mcp_app(scope, receive, send)
         else:
             await self.app(scope, receive, send)
