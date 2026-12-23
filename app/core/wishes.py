@@ -101,7 +101,7 @@ NUMBERS = {
 _NO_COUNT_AFTER = set(
     """
     in at by after before around than under over flat house room floor sector block gate table
-    number street road phase pin till until since
+    number option street road phase pin till until since
     """.split()
 )
 _NO_COUNT_BEFORE = set(
@@ -111,27 +111,28 @@ _NO_COUNT_BEFORE = set(
     """.split()
 )
 _PORTION = {"plate", "portion", "piece", "serving", "pc", "x"}
-_PEOPLE = {"people", "person", "guest", "pax", "friend", "kid", "adult", "member", "log", "dost"}
+PEOPLE = {"people", "person", "guest", "pax", "friend", "kid", "adult", "member", "log", "dost"}
 # "Me, my wife and two kids" are four people, and so is "with my wife and two kids".
-_RELATIVE = (
+RELATIVE = (
     r"(?:friend|partner|wife|husband|boyfriend|girlfriend|mom|mum|mother|dad|father|brother|sister|"
-    r"son|daughter|kid|child|cousin|aunt|uncle|grandma|grandpa|grandmother|grandfather|colleague|"
+    r"son|daughter|kid|child|parent|cousin|aunt|uncle|grandma|grandpa|grandmother|grandfather|"
+    r"colleague|"
     r"roommate|flatmate|neighbou?r|guest|dost|biwi|pati|maa|papa|bhai|behen|beta|beti)"
 )
 _COUNTED = rf"\b(?:\d{{1,2}}|both|{'|'.join(NUMBERS)})\b"
 _MY = r"(?:my|our|an?|mere|meri|mera)"
 _THEM = (
     rf"(?:{_COUNTED} of )?(?:{_MY} )?(?:{_COUNTED} )?(?:(?:best|good|little|small) )?"
-    rf"{_RELATIVE}(?:s|ren)?(?: in law)?\b"
+    rf"{RELATIVE}(?:s|ren)?(?: in law)?\b"
 )
-_ONE_OF_US = rf"(?:{_THEM}|(?:me|i|myself|main|mai|mere)\b)"
+ONE_OF_US = rf"(?:{_THEM}|(?:me|i|myself|main|mai|mere)\b)"
 # Speech recognition leaves the commas out: "for me my wife and 2 kids".
-_AND_ALSO = rf"(?: ?, and | ?, ?| and | & | aur | with | (?={_MY} |{_COUNTED} ))"
+AND_ALSO = rf"(?: ?, and | ?, ?| and | & | aur | with | (?={_MY} |{_COUNTED} ))"
 _COMPANY = re.compile(
     rf"\b(?:(?:all|the) )*{_COUNTED} of us\b|"
     # But "eggs don't agree with my son" doesn't say who eats, and "my wife wants" is a new thought.
     rf"(?:\b(?<!agree )(?<!agrees )(?<!well )(?<!ok )(?<!okay )(?<!fine )with {_THEM}|"
-    rf"\b{_ONE_OF_US}{_AND_ALSO}{_ONE_OF_US})(?:{_AND_ALSO}{_ONE_OF_US})*"
+    rf"\b{ONE_OF_US}{AND_ALSO}{ONE_OF_US})(?:{AND_ALSO}{ONE_OF_US})*"
     r"(?! (?:wants|needs|is|has|likes|loves|hates|prefers|eats|does(?:nt)?)\b)"
 )
 _MONEY = r"(?:₹|rs\.?|inr|rupees?|rupaye?|bucks|/-)"
@@ -187,7 +188,7 @@ _ILL = (
 _IS = r"(?:is|are|r|was|were)"
 _US = (
     r"(?:me|i|us|him|her|them|(?:all|some|one) of us|(?:my|our|mere|meri) \w+|mere|main|"
-    rf"{_RELATIVE}s?)"
+    rf"{RELATIVE}s?)"
 )
 _AND = r" ?, ?(?:and |or )?| (?:and|or|aur|ya|plus|nor|&|/) "
 _IS_BAD = (
@@ -276,6 +277,12 @@ def _singular(word: str) -> str:
     return word
 
 
+def is_a_kitchen(words: str) -> bool:
+    """ "South Indian", "sweets" or "something light", as opposed to a dish."""
+    said = set(tokens(words))
+    return any(said <= set(tokens(f"{name} {also}")) for name, also in _CUISINE_WORDS.items())
+
+
 @lru_cache(maxsize=5000)
 def food_words(name: str, cuisine: str) -> frozenset[str]:
     """Every word a dish answers to: its name, its cuisine, and what people say for them."""
@@ -301,6 +308,22 @@ def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
     return wishes
 
 
+# "A biryani from Paradise 2" is one biryani, also when there is no Paradise 2. In "from you 2
+# dosas" and "from there for 5" the number counts something.
+_PLACE_WITH_NUMBER = (
+    r"(\b(?:from|at)(?: (?!(?:for|under|within|in|below|above|and|with|of|about|around|to|any\w*|"
+    r"some\w*|there|here|you|the|max|most|least)\b)[a-z]+){1,4}) \d{1,3}"
+    r"(?= *(?:$|[,.]|(?:please|pls|for|under|within|in|and|with|below)\b))"
+)
+
+
+_EACH = rf"\b(\d{{1,2}}|{'|'.join(NUMBERS)}) (?:(?:plate|portion|piece|serving)s? )?each\b"
+_TASTIEST = (
+    r"\b(?:(?:tast|yumm)iest|nicest|finest|greatest|"
+    r"most (?:delicious|popular|famous|tasty|loved))\b"
+)
+
+
 class _Reader:
     def __init__(self, text: str):
         rest = re.sub(r"['’]", "", re.sub(r"\bi['’](?:ll|d)\b", "i", text.lower()))
@@ -317,6 +340,11 @@ class _Reader:
         rest = re.sub(rf"\b(a|{'|'.join(NUMBERS)}) (?:hundred|sau)\b", _hundreds, rest)
         rest = re.sub(r"\bhalf (?:a )?dozen\b", "6", rest)
         rest = re.sub(_FASTING, "vrat", rest)  # and not a fast delivery
+        rest = re.sub(_PLACE_WITH_NUMBER, r"\1", rest)
+        rest = re.sub(r"\b(?:per|a) head\b", "each", rest)
+        rest = re.sub(_TASTIEST, "best", rest)
+        rest = re.sub(r"\b(health|crisp|crunch|cream|juic|heav|tast)(?:ier|iest)\b", r"\1y", rest)
+        rest = re.sub(r"\b(light|sweet|fresh)(?:er|est)\b", r"\1", rest)
         self.rest = _turn_limits_round(" " + " ".join(rest.split()) + " ")
 
     def take(self, pattern: str) -> re.Match | None:
@@ -335,21 +363,23 @@ def _read_company(reader: _Reader, wishes: Wishes) -> None:
     """ "For me and my two best friends" becomes "for me and my friends", or the number would count
     dishes. The rest stays, as "my two kids and I can't have eggs" also says something else."""
     if company := _COMPANY.search(reader.rest):
-        wishes.people = _how_many(company[0])
+        people = count_people(company[0])
+        wishes.people = people if people and people > 1 else None
         words = re.sub(rf"(?:(?:all|the) )*{_COUNTED} (?:of )?|\bbest ", "", company[0])
         reader.rest = reader.rest[: company.start()] + words + reader.rest[company.end() :]
 
 
-def _how_many(company: str) -> int | None:
+def count_people(company: str) -> int | None:
+    """4 for "me, my wife and two kids". None if it doesn't say, as in "me and my friends"."""
     with_them = company.startswith("with ") and not re.search(r"\b(?:me|i|myself)\b", company)
     people = 1 if with_them else 0
-    for one in re.findall(rf"{_COUNTED} of us|\b{_ONE_OF_US}", company):
+    for one in re.findall(rf"{_COUNTED} of us|\b{ONE_OF_US}", company):
         number = re.search(_COUNTED, one)
-        if number is None and re.search(r"(?:s|ren)\b", one):  # "me and my friends"
+        if number is None and re.search(r"(?:s|ren)\b", one) and "parents" not in one:
             return None
-        said = number[0] if number else "1"
+        said = number[0] if number else "both" if "parents" in one else "1"
         people += {**NUMBERS, "both": 2}.get(said) or int(said)
-    return people if people > 1 else None
+    return people
 
 
 def _turn_limits_round(text: str) -> str:
@@ -408,6 +438,8 @@ def _read_price(reader: _Reader, wishes: Wishes) -> None:
         rf"(?:(?<= )|\b){amount} ?{_AFTER_LIMIT}\b",
         rf"{_MONEY} ?(\d{{2,5}})\b",
         rf"\b(\d{{2,5}}) ?{_MONEY}",
+        # "200 each" is a price, and "20 each" is a number of portions.
+        r"\b([5-9]\d|\d{3,4})(?= (?:each|(?:per|a) (?:person|plate|portion|piece|dish))\b)",
         r"\b(?:around|about|approx\w*|roughly) (\d{2,5})\b",
         rf"\b(\d{{3,4}}) (?=(?:\. )?$|for (?:\d|{'|'.join(NUMBERS)}))",  # "biryani 300 for two"
     ):
@@ -531,6 +563,7 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
     behind it, as in "prawns and me are no friends"."""
     phrase: list[str] = []
     count = 0  # of the dish that comes next
+    of_portions = False  # "2 plates", so it is about the dish before it if none comes next
     before = ""
     avoiding: str | None = None  # "no" right after it, "list" after "no onion and ..."
     empty_no = False
@@ -541,12 +574,13 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
         stands_alone = ends or _is_filler(following) or _is_small_talk(following)
         if number := _count(before, word, following):
             for_all = before in ("for", "of", "are") and stands_alone
-            if _singular(following) in _PEOPLE or (for_all and number <= 20):
+            if _singular(following) in PEOPLE or (for_all and number <= 20):
                 wishes.people = wishes.people or number
             elif not for_all:  # "dosa for 80" is about money, or it isn't: too vague to use
                 if phrase and not stands_alone:  # "2 dosas 3 vadas"
                     count = _finish(phrase, wishes, count)
                 count = count if phrase and count else number
+                of_portions = _singular(following) in _PORTION or ends
         before = word
         if _ends_a_phrase(word):
             wishes.either |= word in _OR and bool(phrase)
@@ -583,7 +617,11 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
             phrase.append(known)
         else:
             wishes.unknown.append(word)
-    _finish(phrase, wishes, count)
+    left = _finish(phrase, wishes, count)
+    if left and of_portions and wishes.dishes:  # "masala dosa, 2 plates"
+        wishes.portions.setdefault(wishes.dishes[-1], left)
+    if each := re.search(_EACH, text):  # "2 each of dosa and idli"
+        wishes.portions = dict.fromkeys(wishes.dishes, NUMBERS.get(each[1]) or int(each[1]))
     wishes.either &= len(wishes.dishes) > 1
     wishes.avoid_allergens = sorted(allergens)
     return empty_no or avoiding == "no"

@@ -83,6 +83,12 @@ def test_the_sample_requests(text, wishes):
         ("4 stars and above", {"min_rating": 4}),
         ("best rated south indian", {"dishes": ["south indian"], "sort_by": "rating"}),
         ("cheapest dosa", {"dishes": ["dosa"], "sort_by": "price"}),
+        ("the tastiest dosa", {"dishes": ["dosa"], "sort_by": "rating"}),
+        ("3 dosas at 100 each", {"dishes": ["dosa"], "portions": {"dosa": 3}, "max_price": 100}),
+        ("dosa 120 per plate", {"dishes": ["dosa"], "max_price": 120}),
+        ("under 300 per head", {"max_price": 300}),
+        ("for 4 at 350 a head", {"max_price": 350, "people": 4}),
+        ("most popular idli", {"dishes": ["idli"], "sort_by": "rating"}),
         ("my usual please", {"usual": True}),
     ],
 )
@@ -336,6 +342,28 @@ def test_the_reading_can_be_shown_back():
 )
 def test_odd_text_is_harmless(text):
     read_wishes(text, WORDS)
+
+
+@pytest.mark.parametrize(
+    ("text", "portions"),
+    [
+        ("dosa from Paradise 2", {}),
+        ("a dosa from Hotel Empire 24 please", {}),
+        ("dosa at Blue Lagoon 7, no onion", {}),
+        ("2 dosas from Paradise 5", {"dosa": 2}),
+        # Here the number counts something, or it is a limit.
+        ("from you 2 dosas", {"dosa": 2}),
+        ("dosa from there, 2 plates", {"dosa": 2}),
+        ("dosa, 12 main road", {}),
+    ],
+)
+def test_the_number_of_a_place_counts_no_portions(text, portions):
+    assert read(text).get("portions", {}) == portions
+
+
+def test_a_number_after_at_can_be_a_limit():
+    assert read("spice level at most 1") == {"max_spice_level": 1}
+    assert read("rated at least 4") == {"min_rating": 4}
 
 
 def test_place_names_are_not_food():
