@@ -1,0 +1,74 @@
+/** Calls to the server. Whatever goes wrong becomes an ApiError with a text for people. */
+
+import { setToken, token } from "./session";
+
+const LONGEST_WAIT = 90_000; // a free server that fell asleep takes about a minute to start
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    /** The order that a used confirmation id belongs to. */
+    readonly orderId?: string,
+  ) {
+    super(message);
+  }
+
+  /** Worth trying again without changing anything. */
+  get isTemporary() {
+    return ["NO_CONNECTION", "SERVER_ERROR", "TRY_AGAIN"].includes(this.code);
+  }
+}
+
+/** The reply as it is, also for the streams. */
+export async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal: AbortSignal = AbortSignal.timeout(LONGEST_WAIT),
+): Promise<Response> {
+  const mine = token.get();
+  const headers: Record<string, string> = {};
+  if (mine) headers.Authorization = `Bearer ${mine}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  let reply: Response;
+  try {
+    reply = await fetch(path, { method, headers, body: JSON.stringify(body), signal });
+  } catch {
+    throw new ApiError("NO_CONNECTION", "I can't reach Twiggy. Check your connection.");
+  }
+  if (reply.ok) return reply;
+
+  const refusal = (await reply.json().catch(() => null))?.error;
+  if (reply.status === 401 && mine && mine === token.get()) {
+    setToken(null, "Your login is no longer valid. Please log in again.");
+  }
+  throw new ApiError(
+    refusal?.code ?? "SERVER_ERROR",
+    refusal?.message ?? "Something went wrong on our side. Please try again.",
+    refusal?.order_id,
+  );
+}
+
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const reply = await send(method, path, body);
+  return reply.status === 204 ? (undefined as T) : reply.json();
+}
+
+/** Server-sent events, one JSON object each. `EventSource` can't send our token, so by hand. */
+export async function* readEvents<T>(reply: Response): AsyncGenerator<T> {
+  const reader = reply.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let waiting = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      const events = (waiting + value).split("\n\n");
+      waiting = events.pop()!;
+      for (const event of events) yield JSON.parse(event.replace(/^data: /, ""));
+    }
+  } finally {
+    reader.cancel().catch(() => {}); // when nobody reads on
+  }
+}

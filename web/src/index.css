@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Mukta", system-ui, sans-serif;
+  --font-display: "Baloo 2 Variable", "Mukta", system-ui, sans-serif;
+
+  /* A meal on a banana leaf: leaf green, turmeric, and red chilli. */
+  --color-leaf-50: #f1f5ec;
+  --color-leaf-100: #e2eedd;
+  --color-leaf-200: #c9dfc6;
+  --color-leaf-300: #9cc8a0;
+  --color-leaf-500: #3b8f5a;
+  --color-leaf-600: #1f7a4d;
+  --color-leaf-700: #17603c;
+  --color-leaf-800: #114a35;
+  --color-leaf-900: #0b3a2a;
+  --color-leaf-950: #072a1e;
+  --color-turmeric-100: #fff1c9;
+  --color-turmeric-300: #ffd973;
+  --color-turmeric-400: #ffc530;
+  --color-turmeric-500: #f5b82e;
+  --color-turmeric-800: #7a4b00;
+  --color-chilli-50: #fdece8;
+  --color-chilli-600: #c9331a;
+  --color-ink: #14231c;
+  --color-muted: #54655b;
+  --color-line: #dae4d6;
+  --color-veg: #1b7f37;
+  --color-egg: #b87900;
+  --color-nonveg: #9a2c17;
+
+  --shadow-card: 0 1px 2px rgb(11 58 42 / 0.06), 0 6px 20px -8px rgb(11 58 42 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(11 58 42 / 0.08), 0 18px 36px -12px rgb(11 58 42 / 0.28);
+
+  --animate-rise: rise 0.28s ease-out both;
+  --animate-shine: shine 1.4s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes shine {
+    from {
+      background-position: 180% 0;
+    }
+    to {
+      background-position: -80% 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-leaf-900);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  dialog {
+    margin: auto;
+    color: inherit;
+  }
+
+  button:not(:disabled),
+  summary,
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-turmeric-500);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* A row that scrolls sideways, without a bar under it. */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* The place of something that is still loading. */
+@utility loading {
+  border-radius: 1rem;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%)
+    var(--color-leaf-100);
+  background-size: 200% 100%;
+  animation: var(--animate-shine);
+}
+
+dialog::backdrop {
+  background: rgb(7 42 30 / 0.6);
+}
