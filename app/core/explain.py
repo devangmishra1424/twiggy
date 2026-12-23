@@ -5,7 +5,7 @@ with a reason they can pass on: blocked by an allergy, too expensive, not sold i
 """
 
 from app.core import diet
-from app.core.match import Named, Option, overlap, similar_places
+from app.core.match import Named, Option, matches, overlap, similar_places
 from app.core.recommend import base_name
 from app.core.views import BlockedMatch, rupees
 from app.core.wishes import Wishes
@@ -32,17 +32,17 @@ def why_empty(
         return _why_blocked(found, w)
     if w.usual and not any(o.ordered_before for o in here):
         return "This user has not ordered anything in this city yet, so there is no usual."
-    wanted = " ".join(w.dishes).split()
-    missing = [x for x in wanted if not any(overlap(o, [x]) for o in here)] or wanted
-    missing += w.unknown
-    if avoided := {t for x in missing for t in diet.allergens_named(x)} & set(user.allergens):
+    missing = [dish for dish in w.dishes if not any(matches(o, dish) for o in here)] or w.dishes
+    missing = [*missing, *w.unknown]
+    words = " ".join(missing).split()
+    if avoided := {t for x in words for t in diet.allergens_named(x)} & set(user.allergens):
         return (
             f"The user's allergy list has {diet.in_words(sorted(avoided))} on it, so no dish with "
             "that can be ordered. See alternatives for safe dishes."
         )
     cuisines = sorted({r.cuisine for r in city_places})
     return (
-        f"Nothing in {user.city} matches {' '.join(missing)!r}. Don't present the "
+        f"Nothing in {user.city} matches {_quoted(missing)}. Don't present the "
         f"alternatives as if they did. Cuisines here: {', '.join(cuisines)}."
     )
 

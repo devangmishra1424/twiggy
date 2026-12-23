@@ -1,10 +1,13 @@
 import json
+from collections import Counter
+from types import SimpleNamespace
 
 import pytest
 
 from app import seed
 from app.config import get_settings
 from app.core import cart, catalog, checkout
+from app.core.recommend import Taste, score
 from tests.conftest import TEST_DATA
 
 
@@ -102,6 +105,26 @@ async def test_food_that_is_not_sold_here_is_not_faked(new_user, run):
     # A cuisine that nobody here cooks is a reason to find nothing.
     italian = await run(catalog.search, user, query="chicken", cuisine="Italian")
     assert italian.restaurants == [] and "'italian'" in italian.note
+
+
+async def test_a_missing_dish_is_named_in_full(new_user, run):
+    query = "prawn fried rice and dosa"
+    result = await run(catalog.search, await new_user(city="Mumbai"), query=query)
+    assert "Nothing in Mumbai matches 'prawn fried rice' or 'dosa'" in result.note
+    # They could not have it anyway, and that is the reason that counts.
+    allergic = await new_user(city="Mumbai", allergens=["shellfish"])
+    result = await run(catalog.search, allergic, query="prawn fried rice")
+    assert "allergy list has shellfish on it" in result.note
+
+
+def test_a_side_dish_is_not_what_someone_means_by_dinner():
+    place, user = SimpleNamespace(rating=4.5, cuisine="North Indian"), SimpleNamespace(budget=None)
+    dinner = Taste(Counter(), Counter(), "dinner")
+    rice, dal = (
+        score(SimpleNamespace(name=name, rating=4.6, price=272), place, 25, user, dinner)
+        for name in ("Jeera Rice (Large)", "Dal Makhani")
+    )
+    assert rice[0] < dal[0] and "Good for dinner" in dal[1] and "Good for dinner" not in rice[1]
 
 
 async def test_a_taste_that_no_menu_mentions_is_told_and_does_not_empty_the_search(new_user, run):
