@@ -1,5 +1,7 @@
 """What the model gets to read: who it is, how things stand now, and tool results in short form."""
 
+import re
+
 from app.core import recommend
 from app.core.accounts import Profile
 from app.core.views import rupees
@@ -33,6 +35,8 @@ restaurant's menu first. For several dishes, look for a restaurant that has them
 - If they can't have what they asked for, say so and say why, then offer the closest alternative. \
 Add an alternative only after they agree to it.
 - Use only dish ids that a tool gave you.
+- An order starts right away and goes to the address in their profile. There are no payments, \
+fees, coupons, drinks, notes to the kitchen or later delivery times, so never promise one.
 
 Writing
 - One to three short sentences, in the language of the user's message. No lists and no ids. \
@@ -42,6 +46,7 @@ Dishes, prices and the cart appear as cards beside your text, so don't repeat th
 _HISTORY = 10  # messages
 _LONGEST = 500  # characters of each
 _BEST_OF_EACH = 3  # dishes of a restaurant in a search. More would fill up a free plan sooner
+_IN_PROFILE = re.compile(r"(?<= in your profile): .+?(?=\. You can change it there\.)")
 
 
 def messages(
@@ -78,13 +83,13 @@ def messages(
             "screen. To take one, add all of its dishes:"
         )
         now += [f"  {n}. {_meal(meal)}" for n, meal in enumerate(memory.plan.meals, 1)]
-    now += hints
+    now += (_without_address(hint, []) for hint in hints)
     return [
         {"role": "system", "content": SYSTEM},
         *(
             {
                 "role": "user" if line.role == "user" else "assistant",
-                "content": _without_address(line)[:_LONGEST],
+                "content": _without_address(line.text, line.events)[:_LONGEST],
             }
             for line in history[-_HISTORY:]
             if line.text
@@ -94,12 +99,12 @@ def messages(
     ]
 
 
-def _without_address(line: ChatLine) -> str:
-    text = line.text
-    for event in line.events:
+def _without_address(text: str, events: list[dict]) -> str:
+    """Genie names it with each order, and when they ask for it (see about.py)."""
+    for event in events:
         if address := event.get("delivery_address"):
             text = text.replace(f" to {address}", "")
-    return text
+    return _IN_PROFILE.sub("", text)
 
 
 # --- Tool results. The full JSON is four times longer and tells a model nothing more. ---

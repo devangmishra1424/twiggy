@@ -1,13 +1,17 @@
-"""What people say to any food app: "one less", "what's the total", "where is my order".
+"""What people say to any food app: "one less", "what's the total", "can I pay by card".
 
 Code answers all of it. So no model can make something up here, and it works without one."""
 
+import re
 import time
 
 import pytest
 
-from app.genie import phrases
+from app.genie import about, phrases
+from evals.cases import OURS, SAMPLES
 from tests.test_genie_chat import ASKS
+from tests.test_genie_listen import NO, NOT_NO, NOT_SIMPLE, YES
+from tests.test_genie_listen import phrases as each
 
 CHENNAI = {"city": "Chennai", "budget": None}
 
@@ -438,11 +442,136 @@ async def test_no_dish_to_ask_about(chat):
         assert words(answer).endswith("What do you feel like?") and answer.cart == {}, said
 
 
+# --- What Twiggy doesn't do ---
+
+LATER = "Every order starts right away"
+PAYING = "You don't pay anything in this app"
+FEES = "Nothing comes on top of the menu prices"
+OFFERS = "There are no coupons or offers here"
+ADDRESS = "An order goes to the address in your profile"
+DRINKS = "No kitchen here sells drinks"
+NOTES = "I can't pass on notes to the kitchen or the rider"
+NOBODY = "I'm a program, and nobody else reads this chat"
+MENUS = "The menus don't list calories"
+GENIE = "I'm Genie"
+
+
+@pytest.mark.parametrize(
+    ("said", "answer", "rest"),
+    [
+        ("a dosa for tomorrow at 8 pm", LATER, "a dosa"),
+        ("deliver at 8 pm", LATER, ""),
+        ("schedule it for tomorrow evening", LATER, ""),
+        ("two dosas at 7:30 pm", LATER, "two dosas"),
+        ("can I pay by card?", PAYING, "?"),
+        ("cash on delivery", PAYING, ""),
+        ("how do I pay", PAYING, ""),
+        ("is there a delivery fee?", FEES, "is there ?"),
+        ("what are the taxes", FEES, "what are"),
+        ("is there a minimum order?", "There is no minimum order.", "?"),
+        ("any coupons?", OFFERS, "?"),
+        ("apply coupon SAVE50", OFFERS, ""),
+        ("upma, and what offers do you have", OFFERS, "upma, and what do you have"),
+        ("change my address", ADDRESS, ""),
+        ("deliver it to my office", ADDRESS, ""),
+        ("two dosas to my friend's place please", ADDRESS, "two dosas please"),
+        ("a dosa to 14 Church Street", ADDRESS, "a dosa"),
+        ("where are you delivering it to", ADDRESS, ""),
+        ("deliver it to Koramangala", ADDRESS, ""),
+        ("a dosa and a coke", DRINKS, "a dosa and"),
+        ("something to drink", DRINKS, ""),
+        ("which cities do you deliver to?", "Twiggy delivers in {cities}.", "?"),
+        ("dosa with extra cheese", NOTES, "dosa"),
+        ("less oil please", NOTES, "please"),
+        ("tell the rider to ring the bell", NOTES, ""),
+        ("add a note for the kitchen", NOTES, ""),
+        ("send cutlery", NOTES, ""),
+        ("I want a refund", "You paid nothing in this app", "I"),
+        ("let me talk to a human", NOBODY, "let me"),
+        ("customer care number", NOBODY, ""),
+        ("my food was cold", "I'm sorry about that.", ""),
+        ("how many calories are in the upma?", MENUS, "show the upma?"),
+        ("are you a real person?", GENIE, "?"),
+        ("who are you", GENIE, ""),
+    ],
+)
+def test_what_twiggy_does_not_do(said, answer, rest):
+    """It gets a plain answer, and the rest of the message still counts."""
+    [first, *_], left = about.read(said)
+    assert first.startswith(answer)
+    assert left == rest
+
+
+RULES_AND_WISHES = """
+no cheese please | extra butter chicken | less spicy please | I'm allergic to milk tea
+no extra cheese | without any drinks for my kid | extra dosa | a dosa with onion | no butter
+I can't have extra cheese | dosa without sauce | more biryani | more upma | home style food
+10 dosas for the office | something close to my home food
+a light meal before my exam tomorrow | something before my flight at 8 pm | under 300
+in 30 minutes | how much is it | pay attention, no nuts | the largest one | is the dosa large
+"""
+
+
+def test_a_rule_or_a_wish_is_never_taken_for_one_of_these():
+    """What stands in one of these facts is taken out of the message, so it must hold no rule."""
+    for said in each(RULES_AND_WISHES):
+        assert about.read(said) == ([], said), said
+
+
+def test_ordinary_messages_are_none_of_these():
+    ordinary = [said for case in [*SAMPLES, *OURS] for said in case.says]
+    ordinary += [*each(YES), *each(NO), *each(NOT_NO)]
+    ordinary += each(NOT_SIMPLE)
+    one_of_these = re.compile(r"\b(?:coke|pay|tomorrow|office|address|extra cheese|are you)\b")
+    ordinary = [said for said in ordinary if not one_of_these.search(said)]
+    assert [said for said in ordinary if about.read(said)[0]] == []
+
+
+async def test_an_answer_and_the_rest_of_the_message(chat):
+    me = await chat()
+    answer = await me.say("a rava upma for tomorrow at 8, and can I pay by card?")
+    assert LATER in words(answer) and PAYING in words(answer)
+    assert answer.cart == {"Rava Upma": 1} and words(answer).endswith(ASKS)
+    for said, part in [
+        ("is there a delivery fee?", FEES),
+        ("change my address", "in your profile: City centre, Bengaluru. You can change it there."),
+        ("which cities are you in", "Bengaluru, Chennai, Delhi, Hyderabad, Mumbai and Pune"),
+        ("add extra cheese", NOTES),
+    ]:
+        answer = await me.say(said)
+        assert part in words(answer) and words(answer).endswith(ASKS), said
+        assert answer.tools == ["preview_order"]
+    await me.say("yes")
+    late = await me.say("my food was cold")
+    assert "I'm sorry about that." in words(late) and late.tools == ["track_order"]
+
+
+async def test_one_answer_is_enough(chat):
+    me = await chat()
+    await me.say("rava upma")
+    answer = await me.say("how many calories are in the upma?")
+    assert words(answer).count("calories") == 1 and answer.tools == ["preview_order"]
+    assert words(answer).endswith(ASKS)
+    another = await me.say("how many calories are in an egg dosa?")  # shows it, and adds nothing
+    assert another.cart == {} and "Egg Dosa" in str(another.last("dishes"))
+
+
+async def test_a_question_in_between_leaves_the_question_open(chat):
+    """After the answer, a yes can still add what Genie offered."""
+    me = await chat()
+    await me.say("what do you recommend?")
+    offered = await me.say("which one is the best?")
+    asked = await me.say("can I pay by card?")
+    assert words(asked).startswith(PAYING) and words(asked).endswith("Shall I add it?")
+    [(name, _)] = (await me.say("yes")).cart.items()
+    assert name in words(offered)
+
+
 async def test_with_a_model_the_answers_are_the_same(chat, model):
     """It is not even asked."""
     me = await chat()
     await me.post("/api/cart", {"dish_id": "D9001", "quantity": 1})
-    for said in ("one more", "what's the total", "undo", "my orders", "which places are open"):
+    for said in ("can I pay by card?", "one more", "what's the total", "undo", "who are you"):
         await me.say(said)
     assert model.requests == []
 
@@ -466,4 +595,5 @@ def test_reading_takes_no_time():
     for text in almost:
         started = time.perf_counter()
         phrases.read_command(text[:500])
+        about.read(text[:500])
         assert time.perf_counter() - started < 0.2, text[:30]

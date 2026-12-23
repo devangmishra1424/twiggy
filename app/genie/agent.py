@@ -14,6 +14,7 @@ from app.core import cart, diet, hindi, menus, recommend, wording
 from app.core.match import similar_places
 from app.core.wishes import describe, tokens
 from app.genie import (
+    about,
     commands,
     contents,
     listen,
@@ -93,6 +94,13 @@ async def _answer(turn: Turn) -> None:
         return
     if command and not turn.leaves_out and await commands.run(turn, command):
         return
+    if not turn.leaves_out and about.tell(turn):
+        nothing_new = turn.names_nothing or (turn.only_looks and not turn.names_something_new)
+        # "Cancel it, I want a refund" is still about the order.
+        if nothing_new and not listen.MAY_CANCEL.search(turn.said.lower()):
+            await commands.go_back(turn)
+            return
+
     if (unread := hindi.unread(turn.said)) and not await words.translate(turn):
         turn.say(f"I can't read {speak.listed(unread[:3])}. Could you write it in English letters?")
         return

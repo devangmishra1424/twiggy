@@ -1100,9 +1100,11 @@ async def test_the_model_reads_no_personal_details(chat, model, http):
     address = (await me.say("upma")).last("preview")["delivery_address"]
     assert "Hidden Lane" in address
     model.will("Sure.")
-    await me.say("find me an unusual dosa")
+    assert "Hidden Lane" in (await me.say("where are you delivering it to?")).text
+    # That answer is in the history now, and another one comes with the hints.
+    assert "Hidden Lane" in (await me.say("find me an unusual dosa, to my office")).text
     read = model.saw()
-    assert len(model.requests) > 2
+    assert len(model.requests) > 2 and "You have already answered them this" in read
     assert "diet veg" in read and "dairy" in read and "1 x Rava Upma" in read
     for private in ("asha", "secretname", "hidden lane"):
         assert private not in read.lower()
