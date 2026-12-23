@@ -1,0 +1,110 @@
+/** Getting in, the profile, and getting out. */
+
+import { expect, test } from "./user";
+
+test("one tap on a sample person, and everything fits them", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByRole("button", { name: "Start as Asha" }).click();
+  await expect(page.getByRole("heading", { name: "Your orders" })).toBeVisible(); // as asked for
+  await page.getByRole("link", { name: "Explore" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Asha");
+  await expect(page.getByRole("main")).toContainText("Vegetarian, no peanut, usually up to ₹400");
+  await expect(page.getByRole("article").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Non-vegetarian" })).toHaveCount(0);
+  await expect(page.getByRole("article").filter({ hasText: "peanut" })).toHaveCount(0);
+});
+
+test("sign up, log out and log in again", async ({ page, expected }) => {
+  expected.push(/401/, /409/); // the wrong password, and the email that is taken
+  const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+  async function signUp() {
+    await page.goto("/signup");
+    await page.getByRole("radio", { name: "Jain" }).check();
+    await page.getByRole("button", { name: "Tree nut" }).click();
+    await page.getByRole("combobox", { name: "City", exact: true }).selectOption("Pune");
+    await page.getByRole("combobox", { name: "Area", exact: true }).selectOption({ index: 1 });
+    await page.getByLabel("Address").fill("5 Hill Road");
+    await page.getByLabel("Usual budget").fill("450");
+    await page.getByLabel("Name").fill("Test Person");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("a long password");
+    await page.getByRole("button", { name: "Create my account" }).click();
+  }
+  await signUp();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Test");
+  await expect(page.getByRole("main")).toContainText("Jain, no tree nut, usually up to ₹450");
+
+  await page.getByRole("link", { name: /Your profile/ }).click();
+  await expect(page.getByPlaceholder("House, street, landmark")).toHaveValue("5 Hill Road");
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.getByRole("button", { name: "Start as Asha" })).toBeVisible();
+
+  await signUp();
+  await expect(page.getByRole("alert")).toContainText("already");
+
+  await page.getByRole("link", { name: "Log in" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("a wrong password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByLabel("Password").fill("a long password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Test");
+});
+
+test("a new allergy counts at once, also for the cart", async ({ logIn, page }) => {
+  const user = await logIn();
+  const [dish] = await user.dishes((one) => one.allergens.includes("dairy"));
+  await user.post("/api/cart", { dish_id: dish!.dish_id });
+  await page.goto("/profile");
+  const save = page.getByRole("button", { name: "Save changes" });
+  await expect(save).toHaveCount(0);
+  await page.getByRole("button", { name: "Dairy" }).click();
+  await save.click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+
+  await user.open("Cart");
+  await expect(user.cartPanel).toContainText("dairy, which is on your allergy list");
+  await page.goto(`/restaurants/${dish!.restaurant_id}`);
+  await page.getByText(/not for you$/).click();
+  await expect(user.card(dish!)).toContainText("Not for you: contains dairy");
+  await expect(user.card(dish!).getByRole("button")).toHaveCount(0);
+});
+
+test("a login that is no longer valid leads to the start page, and says why", async ({
+  logIn,
+  page,
+  expected,
+}) => {
+  expected.push(/401/);
+  const user = await logIn();
+  await page.goto("/orders", { waitUntil: "networkidle" });
+  await user.post("/api/auth/logout").catch(() => {}); // on another device, say
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("log in again");
+});
+
+test("logging out in one tab logs out the other", async ({ logIn, page, context }) => {
+  await logIn();
+  await page.goto("/");
+  const other = await context.newPage();
+  await other.goto("/profile");
+  await other.getByRole("button", { name: "Log out" }).click();
+  await expect(page.getByRole("button", { name: "Start as Asha" })).toBeVisible();
+});
+
+test("a token for another assistant works", async ({ logIn, page, request }) => {
+  await logIn();
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Make a token" }).click();
+  const settings = await page
+    .getByRole("figure", { name: /Cursor/ })
+    .locator("pre")
+    .innerText();
+  const { url, headers } = JSON.parse(settings).mcpServers.twiggy;
+  const reply = await request.post(url, {
+    headers: { ...headers, Accept: "application/json, text/event-stream" },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+  });
+  expect(await reply.text()).toContain("place_order");
+});

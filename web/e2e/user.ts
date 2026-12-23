@@ -1,0 +1,107 @@
+/** Someone who uses the site. Every test has a new account, so none disturbs another. */
+
+import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test";
+
+import type { Cart, Catalogue, CatalogueDish, Order } from "../src/api/types";
+
+export { expect };
+
+interface Profile {
+  diet?: "veg" | "jain" | "eggetarian" | "nonveg";
+  allergens?: string[];
+  city?: string;
+  budget?: number;
+}
+
+export class User {
+  constructor(
+    readonly page: Page,
+    readonly token: string,
+    private readonly request: APIRequestContext,
+    private readonly isPhone: boolean,
+  ) {}
+
+  /** What the server says, without the web app in between. */
+  async get<T>(path: string): Promise<T> {
+    const headers = { Authorization: `Bearer ${this.token}` };
+    return (await this.request.get(path, { headers })).json();
+  }
+  async post(path: string, data?: unknown) {
+    const headers = { Authorization: `Bearer ${this.token}` };
+    const reply = await this.request.post(path, { headers, data });
+    expect(reply.ok(), await reply.text()).toBe(true);
+    return reply.json();
+  }
+  cart = () => this.get<Cart>("/api/cart");
+  orders = () => this.get<Order[]>("/api/orders");
+
+  /** Dishes that this user can order now, the cheapest first. */
+  async dishes(where: (dish: CatalogueDish) => boolean = () => true): Promise<CatalogueDish[]> {
+    const { dishes, restaurants } = await this.get<Catalogue>("/api/catalogue");
+    const open = new Set(restaurants.filter((r) => r.is_open).map((r) => r.restaurant_id));
+    return dishes
+      .filter((dish) => open.has(dish.restaurant_id) && !dish.blocked && where(dish))
+      .toSorted((a, b) => a.price - b.price);
+  }
+
+  /** The cart and Genie stand beside every page, or have a tab of their own on a phone. */
+  async open(what: "Cart" | "Genie") {
+    if (this.isPhone) await this.page.getByRole("link", { name: what }).click();
+  }
+  async say(text: string) {
+    await this.page.getByLabel("Message to Genie").fill(text);
+    await this.page.getByLabel("Message to Genie").press("Enter");
+    await this.said(text);
+  }
+  /** Waits until this stands in the chat as the user's own words, typed or from a button. */
+  async said(text: string) {
+    await expect(this.chat.getByText(text, { exact: true }).last()).toBeVisible();
+  }
+
+  card = (dish: CatalogueDish) =>
+    this.page.getByRole("article", { name: `${dish.name}, ₹${dish.price}`, exact: true });
+  get cartPanel() {
+    return this.page.getByRole("region", { name: "Your cart" });
+  }
+  get chat() {
+    return this.page.getByRole("log");
+  }
+  /** Genie's answer to what was said last, once it is complete. */
+  async answer() {
+    await expect(this.chat).toHaveAttribute("aria-busy", "false");
+    return this.chat.locator("> *").last();
+  }
+}
+
+interface Fixtures {
+  logIn: (profile?: Profile) => Promise<User>;
+  /** Errors in the browser that a test expects. All others fail it. */
+  expected: RegExp[];
+  noErrors: void;
+}
+
+export const test = base.extend<Fixtures>({
+  logIn: async ({ page, request }, use, { project }) => {
+    await use(async (profile) => {
+      const everything = { diet: "nonveg", allergens: [], city: "Bengaluru", budget: 5000 };
+      const reply = await request.post("/api/eval/token", { data: { ...everything, ...profile } });
+      const { token } = await reply.json();
+      await page.goto("/icon.svg"); // some file of the site, to reach its storage
+      await page.evaluate((mine) => localStorage.setItem("twiggy-token", mine), token);
+      return new User(page, token, request, project.name === "phone");
+    });
+  },
+
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the pattern itself
+  expected: async ({}, use) => use([]),
+  noErrors: [
+    async ({ page, expected }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+      await use();
+      expect(errors.filter((error) => !expected.some((one) => one.test(error)))).toEqual([]);
+    },
+    { auto: true },
+  ],
+});

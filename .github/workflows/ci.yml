@@ -35,6 +35,42 @@ jobs:
         env:
           DATABASE_URL: ""
 
+  web: # the web app in a real browser, with the real server and dataset behind it
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: pip install -r ../requirements.txt
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run e2e
+
+  image: # the same image that the web host builds, with as little memory
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t twiggy .
+      - run: >
+          docker run -d -p 8000:8000 --memory 512m
+          -e DATABASE_URL=sqlite+aiosqlite:////tmp/twiggy.db twiggy
+      - run: |
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:8000/healthz
+          curl -sf localhost:8000/api/meta | grep -q Bengaluru
+          curl -sf localhost:8000/ | grep -q '<div id="root">'
+
   windows: # development happens on Windows, which has no time zone data, among other things
     runs-on: windows-latest
     steps:
