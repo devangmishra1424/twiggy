@@ -490,6 +490,29 @@ def test_no_is_about_the_whole_list(words, said):
         assert read(text) == {"avoid_allergens": tags}, text
 
 
+@pytest.mark.parametrize(
+    ("text", "wishes"),
+    [
+        ("no peanuts and a dosa", {"dishes": ["dosa"], "avoid_allergens": ["peanut"]}),
+        ("no onion and some paneer", {"dishes": ["paneer"], "diet": "jain"}),
+        (
+            "peanuts nahi aur 2 dosas",
+            {"dishes": ["dosa"], "portions": {"dosa": 2}, "avoid_allergens": ["peanut"]},
+        ),
+        # Another allergen is one more thing to leave out.
+        ("no peanuts and an egg", {"avoid_allergens": ["egg", "peanut"]}),
+        ("no nuts and something with milk", {"avoid_allergens": ["dairy", "peanut", "tree_nut"]}),
+        # And here nothing new begins.
+        ("no egg or a dosa", {"avoid_allergens": ["egg"], "avoid_words": ["dosa"]}),
+        ("I don't want a dosa and a vada", {"avoid_words": ["dosa", "vada"]}),
+    ],
+)
+def test_a_wish_after_an_ingredient_to_leave_out(text, wishes):
+    found = read(text)
+    found.pop("only_sure_if_jain", None)
+    assert found == wishes
+
+
 def test_neither_nor():
     assert read("neither egg nor soy please") == {"avoid_allergens": ["egg", "soy"]}
     assert read("peanuts, egg, and prawns make me ill") == {

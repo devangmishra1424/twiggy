@@ -86,6 +86,8 @@ _FILLER = set(
 )
 _OR = {"or", "ya", "/"}
 _JOINERS = {"and", "aur", "plus", "&", "+", "nor", "n", *_OR}
+# In "no peanuts and a dosa" or "no peanuts and 2 dosas", the dosa is a wish.
+_ONE_MORE = {"a", "an", "some", "something", "kuch", "ek", "koi"}
 # In "allergic to nuts and want a dessert", the "no" ends here.
 _WISH_AGAIN = {
     *("want", "need", "give", "show", "find", "get", "like", "love", "order", "craving"),
@@ -567,6 +569,7 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
     of_portions = False  # "2 plates", so it is about the dish before it if none comes next
     before = ""
     avoiding: str | None = None  # "no" right after it, "list" after "no onion and ..."
+    no_ingredient = False  # and not a dish
     empty_no = False
     allergens = set(wishes.avoid_allergens)
     for word, following in _words(text):
@@ -582,6 +585,7 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
                     count = _finish(phrase, wishes, count)
                 count = count if phrase and count else number
                 of_portions = _singular(following) in _PORTION or ends
+        one_more = before in _JOINERS - {"nor", *_OR} and (number or word in _ONE_MORE)
         before = word
         if _ends_a_phrase(word):
             wishes.either |= word in _OR and bool(phrase)
@@ -597,6 +601,8 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
         if _is_filler(word) or (word not in vocabulary and _is_small_talk(word)):
             if word in _WISH_AGAIN:
                 avoiding = None
+            elif avoiding and no_ingredient and one_more:  # "no peanuts and a dosa"
+                avoiding = "list,"
             continue
         tags = diet.allergens_named(word)
         likely = tags or usual_spelling(word) in JAIN_AVOIDS
@@ -607,7 +613,7 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
                 wishes.avoid_words.append(known)
             else:
                 wishes.cannot_check.append(usual_spelling(word))
-            avoiding = "done"
+            avoiding, no_ingredient = "done", bool(likely)
             continue
         avoiding = None
         if is_unstated(word):
