@@ -3,7 +3,7 @@ import { ArrowLeft, Check, MapPin } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { call } from "../api/client";
+import { ApiError, call } from "../api/client";
 import { showOrder } from "../api/queries";
 import type { Order } from "../api/types";
 import { isOver, useLiveOrder } from "../orders/live";
@@ -12,7 +12,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { count, rupees, stageOf, STATUS, when } from "../ui/format";
 import { VegMark } from "../ui/marks";
-import { Loading, Problem } from "../ui/States";
+import { Empty, Loading, Problem } from "../ui/States";
 
 export function OrderPage() {
   const { id = "" } = useParams();
@@ -28,6 +28,8 @@ export function OrderPage() {
       </Link>
       {order ? (
         <Details order={order} />
+      ) : error instanceof ApiError && !error.isTemporary ? (
+        <Empty heading="h1" title="There is no such order" text={error.message} />
       ) : error ? (
         <Problem error={error} onRetry={refetch} />
       ) : (

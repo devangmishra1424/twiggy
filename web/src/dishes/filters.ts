@@ -1,5 +1,7 @@
 /** The filters of Explore. They live in the address, so a reload or the back button keeps them. */
 
+import { useSearchParams } from "react-router";
+
 import type { CatalogueDish, VegType } from "../api/types";
 import { groupBy, kindOf } from "../ui/format";
 
@@ -39,6 +41,16 @@ const NONE: Filters = {
   rating: 0,
 };
 
+/** What stands in the address, and a way to change it. The screen follows a moment after the address,
+ * so a change starts from the address itself. Otherwise the second of two quick taps would undo the
+ * first one. */
+export function useAddress() {
+  const [address, setAddress] = useSearchParams();
+  const change = (next: (now: URLSearchParams) => URLSearchParams) =>
+    setAddress(next(new URLSearchParams(window.location.search)), { replace: true });
+  return [address, change] as const;
+}
+
 export function readFilters(address: URLSearchParams): Filters {
   return {
     cuisines: address.getAll("cuisines"),
@@ -56,7 +68,15 @@ export function readSort(address: URLSearchParams): Sort {
   return sort in SORTS ? (sort as Sort) : "suits";
 }
 
-/** The new address. What else stands in it, such as the search words, stays. */
+/** With a new value for one name, or without it if the value is empty. */
+export function withWord(address: URLSearchParams, name: string, value: string): URLSearchParams {
+  const next = new URLSearchParams(address);
+  if (value) next.set(name, value);
+  else next.delete(name);
+  return next;
+}
+
+/** With other filters. What else stands in the address, such as the search words, stays. */
 export function withFilters(
   address: URLSearchParams,
   changed: Partial<Filters> & { sort?: Sort },
@@ -71,6 +91,10 @@ export function withFilters(
 }
 
 export const withoutFilters = (address: URLSearchParams) => withFilters(address, NONE);
+
+/** One more in the list, or one less if it is there already. */
+export const toggled = <T>(list: T[], one: T) =>
+  list.includes(one) ? list.filter((other) => other !== one) : [...list, one];
 
 /** How many kinds of filter are on. */
 export const howMany = (filters: Filters) =>

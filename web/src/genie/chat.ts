@@ -4,51 +4,62 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { ApiError, call, readEvents, send } from "../api/client";
-import { queries, showCart, showOrder } from "../api/queries";
+import { queries, show, showCart, showOrder } from "../api/queries";
+import { token } from "../api/session";
 import type { ChatEvent, ChatLine, Conversation } from "../api/types";
 import { sayProblem } from "../ui/notice";
 
 const KEY = ["chat"];
 const LONGEST_ANSWER = 120_000;
-let isReading = false; // while an answer comes in, what is on the screen is newer than the server's
+
+/** Who is reading an answer that comes in. What is on their screen is newer than the server's. */
+let reader: string | null = null;
+const isReading = () => reader !== null && reader === token.get();
 
 const known = () => queries.getQueryData<Conversation>(KEY);
+const fromServer = () => call<Conversation>("GET", "/api/chat");
 
 export const useChat = () =>
   useQuery({
     queryKey: KEY,
-    queryFn: async () => (isReading ? known()! : await call<Conversation>("GET", "/api/chat")),
+    queryFn: async () => (isReading() ? known()! : await fromServer()),
     // After a reload or a broken connection: look again until the server has finished the answer.
-    refetchInterval: ({ state }) => (state.data?.answering && !isReading ? 1000 : false),
+    refetchInterval: ({ state }) => (state.data?.answering && !isReading() ? 1000 : false),
   });
 
 /** False if the message did not get through. Then it belongs back into the box. */
 export async function ask(message: string): Promise<boolean> {
-  const before = known();
-  if (!before || before.answering) return false;
+  if (isReading() || known()?.answering) return false;
+  const mine = token.get();
+  reader = mine;
 
+  let before = known(); // nothing yet if someone is quicker than the first look at the server
+  const question: ChatLine = { role: "user", text: message, events: [] };
   const answer: ChatLine = { role: "genie", text: "", events: [] };
-  const lines = [...before.lines, { role: "user" as const, text: message, events: [] }];
-  const show = (answering: boolean) =>
-    queries.setQueryData<Conversation>(KEY, { lines: [...lines, { ...answer }], answering });
+  const draw = (answering: boolean) => {
+    const lines = [...(before?.lines ?? []), question, { ...answer }];
+    show<Conversation>(KEY, { lines, answering });
+  };
 
-  isReading = true;
-  show(true);
+  draw(true);
   let isTaken = false;
   try {
+    before ??= await fromServer();
     const reply = await send("POST", "/api/chat", { message }, AbortSignal.timeout(LONGEST_ANSWER));
     isTaken = true;
     for await (const event of readEvents<ChatEvent>(reply)) {
+      if (token.get() !== mine) return true; // logged out, and maybe in again as someone else
       take(answer, event);
-      show(event.type !== "done");
+      draw(event.type !== "done");
     }
   } catch (error) {
-    if (!isTaken) {
-      queries.setQueryData(KEY, before);
+    if (!isTaken && token.get() === mine) {
+      if (before) show(KEY, before);
+      else void queries.resetQueries({ queryKey: KEY });
       sayProblem(error as ApiError);
     }
   } finally {
-    isReading = false;
+    if (reader === mine) reader = null;
   }
   // If the end is missing, this fetches it, and `useChat` goes on until it is there.
   if (!isTaken || known()?.answering) void queries.invalidateQueries({ queryKey: KEY });
@@ -79,7 +90,7 @@ function take(answer: ChatLine, event: ChatEvent) {
 export async function startNewChat() {
   try {
     await call("DELETE", "/api/chat");
-    queries.setQueryData<Conversation>(KEY, { lines: [], answering: false });
+    show<Conversation>(KEY, { lines: [], answering: false });
   } catch (error) {
     sayProblem(error as ApiError);
   }

@@ -11,7 +11,7 @@ import { Empty } from "../ui/States";
 /** On a phone the chat fills the screen between the two bars. */
 export const GeniePage = () => (
   <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-6 max-lg:-mb-28 max-lg:sm:-mx-7 lg:h-[calc(100dvh-7.5rem)]">
-    <Genie />
+    <Genie heading="h1" />
   </div>
 );
 
@@ -24,6 +24,7 @@ export const CartPage = () => (
 
 export const NotFound = () => (
   <Empty
+    heading="h1"
     title="There is nothing here"
     text="The address may have a typing mistake."
     art={<DishArt name="Idli Sambar" className="w-40" />}
@@ -40,7 +41,11 @@ export function Broken() {
   console.error(error);
   return (
     <main className="min-h-dvh bg-leaf-50">
-      <Empty title="Something broke on this page" text="Your cart and your orders are safe.">
+      <Empty
+        heading="h1"
+        title="Something broke on this page"
+        text="Your cart and your orders are safe."
+      >
         <Button look="main" onClick={() => window.location.assign("/")}>
           Start again
         </Button>

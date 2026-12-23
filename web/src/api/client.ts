@@ -3,6 +3,7 @@
 import { setToken, token } from "./session";
 
 const LONGEST_WAIT = 90_000; // a free server that fell asleep takes about a minute to start
+const LONGEST_SILENCE = 25_000; // in a stream. The server says something every ten seconds.
 
 export class ApiError extends Error {
   constructor(
@@ -56,13 +57,22 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
   return reply.status === 204 ? (undefined as T) : reply.json();
 }
 
+/** For a connection that broke without a sign, as when a phone changes its network. */
+async function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer = 0;
+  const silence = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => reject(new Error("The server went silent.")), LONGEST_SILENCE);
+  });
+  return Promise.race([work, silence]).finally(() => window.clearTimeout(timer));
+}
+
 /** Server-sent events, one JSON object each. `EventSource` can't send our token, so by hand. */
 export async function* readEvents<T>(reply: Response): AsyncGenerator<T> {
   const reader = reply.body!.pipeThrough(new TextDecoderStream()).getReader();
   let waiting = "";
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await inTime(reader.read());
       if (done) return;
       const events = (waiting + value).split("\n\n");
       waiting = events.pop()!;

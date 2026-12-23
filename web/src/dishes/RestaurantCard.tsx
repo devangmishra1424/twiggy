@@ -18,10 +18,10 @@ export function RestaurantCard({ place, dishes }: Props) {
   return (
     <Link
       to={`/restaurants/${place.restaurant_id}`}
-      className={`group flex overflow-hidden rounded-3xl bg-white shadow-card transition hover:shadow-lift ${place.is_open ? "" : "opacity-75"}`}
+      className="group flex overflow-hidden rounded-3xl bg-white shadow-card transition hover:shadow-lift"
     >
       <div
-        className={`flex w-36 shrink-0 items-center justify-center sm:w-44 ${tintOf(place.cuisine)}`}
+        className={`flex w-36 shrink-0 items-center justify-center sm:w-44 ${tintOf(place.cuisine)} ${place.is_open ? "" : "opacity-50 grayscale"}`}
       >
         {drawn.slice(0, 3).map((name, i) => (
           <DishArt
@@ -34,7 +34,9 @@ export function RestaurantCard({ place, dishes }: Props) {
       <div className="min-w-0 flex-1 p-4">
         <h3 className="text-lg font-semibold">{place.name}</h3>
         <Facts place={place} />
-        <p className="mt-2 text-sm font-semibold text-leaf-700">
+        <p
+          className={`mt-2 text-sm font-semibold ${place.is_open ? "text-leaf-700" : "text-chilli-600"}`}
+        >
           {place.is_open
             ? `${count(dishes.length, "dish", "dishes")} for you, from ${rupees(Math.min(...dishes.map((d) => d.price)))}`
             : "Closed now"}

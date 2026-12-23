@@ -25,16 +25,18 @@ export function Loading({ children }: { children: ReactNode }) {
 
 interface EmptyProps {
   title: string;
+  /** "h1" if there is nothing else on the page. */
+  heading?: "h1" | "h2";
   text?: ReactNode;
   art?: ReactNode;
   children?: ReactNode;
 }
 
-export function Empty({ title, text, art, children }: EmptyProps) {
+export function Empty({ title, heading: Heading = "h2", text, art, children }: EmptyProps) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-10 text-center">
       {art}
-      <h2 className="text-2xl font-bold">{title}</h2>
+      <Heading className="text-2xl font-bold">{title}</Heading>
       {text && <p className="text-muted">{text}</p>}
       {children && <div className="mt-2 flex flex-wrap justify-center gap-3">{children}</div>}
     </div>

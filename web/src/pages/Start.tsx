@@ -34,13 +34,18 @@ export function Start() {
             </Link>
           </nav>
         </header>
-        {why && (
-          <p role="alert" className="mt-2 rounded-2xl bg-turmeric-100 px-5 py-3 text-turmeric-800">
-            {why}
-          </p>
-        )}
-        <Hero />
-        <People />
+        <main>
+          {why && (
+            <p
+              role="alert"
+              className="mt-2 rounded-2xl bg-turmeric-100 px-5 py-3 text-turmeric-800"
+            >
+              {why}
+            </p>
+          )}
+          <Hero />
+          <People />
+        </main>
       </div>
     </div>
   );

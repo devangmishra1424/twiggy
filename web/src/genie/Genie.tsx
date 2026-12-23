@@ -15,7 +15,7 @@ const IDEAS = [
   "Surprise me",
 ];
 
-export function Genie() {
+export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   const { data: chat, error, refetch } = useChat();
   const isAnswering = chat?.answering ?? false;
   const list = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function Genie() {
       <header className="flex items-center gap-3 border-b border-leaf-800 px-4 py-2.5">
         <Lamp className="size-9" />
         <div className="min-w-0 flex-1 leading-tight">
-          <h2 className="text-lg font-bold">Genie</h2>
+          <Heading className="text-lg font-bold">Genie</Heading>
           <p className="truncate text-sm text-leaf-300">Orders only on your yes</p>
         </div>
         {chat && chat.lines.length > 0 && (
@@ -79,7 +79,7 @@ export function Genie() {
       </div>
 
       <Say
-        isAnswering={isAnswering || !chat}
+        isAnswering={isAnswering}
         onSend={() => {
           follows.current = true;
         }}

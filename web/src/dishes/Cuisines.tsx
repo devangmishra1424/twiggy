@@ -1,9 +1,7 @@
-import { useSearchParams } from "react-router";
-
 import type { CatalogueDish } from "../api/types";
 import { DishArt } from "../art/DishArt";
 import { tintOf } from "./tints";
-import { readFilters, withFilters } from "./filters";
+import { readFilters, toggled, useAddress, withFilters } from "./filters";
 
 /** Each with a picture of something that this person can have. */
 export function Cuisines({
@@ -13,7 +11,7 @@ export function Cuisines({
   dishes: CatalogueDish[];
   cuisineOf: (dish: CatalogueDish) => string;
 }) {
-  const [address, setAddress] = useSearchParams();
+  const [address, changeAddress] = useAddress();
   const chosen = readFilters(address).cuisines;
   const first = new Map<string, CatalogueDish>();
   for (const dish of dishes) if (!first.has(cuisineOf(dish))) first.set(cuisineOf(dish), dish);
@@ -26,13 +24,16 @@ export function Cuisines({
     >
       {[...first].map(([cuisine, dish]) => {
         const isOn = chosen.includes(cuisine);
-        const next = isOn ? chosen.filter((other) => other !== cuisine) : [...chosen, cuisine];
         return (
           <button
             key={cuisine}
             type="button"
             aria-pressed={isOn}
-            onClick={() => setAddress(withFilters(address, { cuisines: next }), { replace: true })}
+            onClick={() =>
+              changeAddress((now) =>
+                withFilters(now, { cuisines: toggled(readFilters(now).cuisines, cuisine) }),
+              )
+            }
             className="group flex w-22 shrink-0 flex-col items-center gap-1.5 rounded-2xl text-sm font-semibold sm:w-26"
           >
             <span

@@ -19,7 +19,7 @@ export function DishCard({ dish, place, showPlace = true }: Props) {
   const canOrder = place.is_open && !dish.blocked;
   return (
     <article
-      aria-label={dish.name}
+      aria-label={`${dish.name}, ${rupees(dish.price)}`} // a menu can have the same name twice
       className="group relative flex flex-row-reverse overflow-hidden rounded-3xl bg-white shadow-card sm:flex-col"
     >
       <div

@@ -1,10 +1,10 @@
 import { ArrowLeft } from "lucide-react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { useCatalogue } from "../api/queries";
 import { DishCard, DishGrid, LoadingDishes } from "../dishes/DishCard";
 import { FilterBar } from "../dishes/FilterBar";
-import { filterDishes, readFilters, readSort, withoutFilters } from "../dishes/filters";
+import { filterDishes, readFilters, readSort, useAddress, withoutFilters } from "../dishes/filters";
 import { Facts } from "../dishes/RestaurantCard";
 import { tintOf } from "../dishes/tints";
 import { DishArt } from "../art/DishArt";
@@ -15,7 +15,7 @@ import { Empty, Loading, Problem } from "../ui/States";
 export function RestaurantPage() {
   const { id } = useParams();
   const { data: catalogue, error, refetch } = useCatalogue();
-  const [address, setAddress] = useSearchParams();
+  const [address, changeAddress] = useAddress();
 
   if (error) return <Problem error={error} onRetry={refetch} />;
   if (!catalogue) {
@@ -30,6 +30,7 @@ export function RestaurantPage() {
   if (!place) {
     return (
       <Empty
+        heading="h1"
         title="We can't find this restaurant"
         text={`None in ${catalogue.city} has this address.`}
       >
@@ -89,10 +90,7 @@ export function RestaurantPage() {
       )}
       {mine.length > 0 && shown.length === 0 && (
         <Empty title="No dish fits all these filters">
-          <Button
-            look="main"
-            onClick={() => setAddress(withoutFilters(address), { replace: true })}
-          >
+          <Button look="main" onClick={() => changeAddress(withoutFilters)}>
             Clear the filters
           </Button>
         </Empty>

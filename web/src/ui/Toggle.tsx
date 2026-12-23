@@ -30,18 +30,12 @@ interface Option<T> {
 interface SeveralProps<T extends string> {
   chosen: T[];
   options: Option<T>[];
-  onChange: (chosen: T[]) => void;
+  onToggle: (value: T) => void;
 }
 
-export function Several<T extends string>({ chosen, options, onChange }: SeveralProps<T>) {
+export function Several<T extends string>({ chosen, options, onToggle }: SeveralProps<T>) {
   return options.map(({ value, name }) => (
-    <Toggle
-      key={value}
-      on={chosen.includes(value)}
-      onChange={(isOn) =>
-        onChange(isOn ? [...chosen, value] : chosen.filter((other) => other !== value))
-      }
-    >
+    <Toggle key={value} on={chosen.includes(value)} onChange={() => onToggle(value)}>
       {name}
     </Toggle>
   ));

@@ -1,6 +1,5 @@
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
 
 import { useMe } from "../api/queries";
 import type { CatalogueDish, VegType } from "../api/types";
@@ -14,6 +13,8 @@ import {
   readSort,
   SORTS,
   SPICE,
+  toggled,
+  useAddress,
   withFilters,
   withoutFilters,
   type Filters,
@@ -62,12 +63,12 @@ interface Props {
 
 export function FilterBar({ dishes, left, children }: Props) {
   const { data: me } = useMe();
-  const [address, setAddress] = useSearchParams();
+  const [address, changeAddress] = useAddress();
   const [isOpen, setOpen] = useState(false);
   const filters = readFilters(address);
   const on = howMany(filters);
-  const change = (changed: Partial<Filters>) =>
-    setAddress(withFilters(address, changed), { replace: true });
+  const change = (next: (now: Filters) => Partial<Filters>) =>
+    changeAddress((now) => withFilters(now, next(readFilters(now))));
 
   const budget = me?.budget ?? 0;
   const prices = dishes.map((dish) => dish.price);
@@ -83,27 +84,33 @@ export function FilterBar({ dishes, left, children }: Props) {
         </Toggle>
         <SortBy
           value={readSort(address)}
-          onChange={(sort) => setAddress(withFilters(address, { sort }), { replace: true })}
+          onChange={(sort) => changeAddress((now) => withFilters(now, { sort }))}
         />
         {budget > 0 && (
           <Toggle
             on={filters.under === budget}
-            onChange={(isOn) => change({ under: isOn ? budget : 0 })}
+            onChange={() => change(({ under }) => ({ under: under === budget ? 0 : budget }))}
           >
             Up to {rupees(budget)}
           </Toggle>
         )}
-        <Toggle on={filters.within === 30} onChange={(isOn) => change({ within: isOn ? 30 : 0 })}>
+        <Toggle
+          on={filters.within === 30}
+          onChange={() => change(({ within }) => ({ within: within === 30 ? 0 : 30 }))}
+        >
           In 30 min
         </Toggle>
-        <Toggle on={filters.rating === 4} onChange={(isOn) => change({ rating: isOn ? 4 : 0 })}>
+        <Toggle
+          on={filters.rating === 4}
+          onChange={() => change(({ rating }) => ({ rating: rating === 4 ? 0 : 4 }))}
+        >
           Rated 4+
         </Toggle>
         {on > 0 && (
           <Button
             look="quiet"
             className="shrink-0 px-3 text-sm"
-            onClick={() => setAddress(withoutFilters(address), { replace: true })}
+            onClick={() => changeAddress(withoutFilters)}
           >
             <X className="size-4" aria-hidden />
             Clear
@@ -119,14 +126,14 @@ export function FilterBar({ dishes, left, children }: Props) {
                 value={filters.under}
                 min={Math.min(...prices)}
                 max={Math.max(...prices)}
-                onChange={(under) => change({ under })}
+                onChange={(under) => change(() => ({ under }))}
               />
             </Group>
             <Group name="Spice">
               <Several
                 chosen={filters.spice}
                 options={SPICE_OPTIONS}
-                onChange={(spice) => change({ spice })}
+                onToggle={(range) => change(({ spice }) => ({ spice: toggled(spice, range) }))}
               />
             </Group>
             <Group name="Arrives within">
@@ -137,7 +144,7 @@ export function FilterBar({ dishes, left, children }: Props) {
                   value: minutes,
                   name: minutes ? `${minutes} min` : "Any time",
                 }))}
-                onChange={(within) => change({ within })}
+                onChange={(within) => change(() => ({ within }))}
               />
             </Group>
             <Group name="Rating of a dish">
@@ -148,7 +155,7 @@ export function FilterBar({ dishes, left, children }: Props) {
                   value: rating,
                   name: rating ? `${rating}+` : "Any",
                 }))}
-                onChange={(rating) => change({ rating })}
+                onChange={(rating) => change(() => ({ rating }))}
               />
             </Group>
             <Group name="Kind of food">
@@ -156,10 +163,10 @@ export function FilterBar({ dishes, left, children }: Props) {
                 <Several
                   chosen={filters.types}
                   options={types}
-                  onChange={(chosen) => change({ types: chosen })}
+                  onToggle={(type) => change((now) => ({ types: toggled(now.types, type) }))}
                 />
               )}
-              <Toggle on={filters.jain} onChange={(jain) => change({ jain })}>
+              <Toggle on={filters.jain} onChange={() => change(({ jain }) => ({ jain: !jain }))}>
                 Jain-friendly
               </Toggle>
             </Group>

@@ -1,10 +1,11 @@
 import { MapPin, Search, X } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { useCatalogue, useDishSearch, useMe } from "../api/queries";
 import type { Profile } from "../api/types";
 import { LoadingDishes } from "../dishes/DishCard";
+import { useAddress, withWord } from "../dishes/filters";
 import { Results } from "../dishes/Results";
 import { Button } from "../ui/Button";
 import { DIETS, listed, rupees } from "../ui/format";
@@ -13,7 +14,7 @@ import { Loading, Problem } from "../ui/States";
 export function Explore() {
   const { data: me } = useMe();
   const { data: catalogue, error, refetch } = useCatalogue();
-  const [address, setAddress] = useSearchParams();
+  const [address, changeAddress] = useAddress();
   const words = address.get("q") ?? "";
   const search = useDishSearch(words);
   const problem = error ?? search.error;
@@ -24,12 +25,7 @@ export function Explore() {
       <SearchBox
         key={words}
         words={words}
-        onSearch={(next) => {
-          const changed = new URLSearchParams(address);
-          if (next) changed.set("q", next);
-          else changed.delete("q");
-          setAddress(changed, { replace: true });
-        }}
+        onSearch={(next) => changeAddress((now) => withWord(now, "q", next))}
       />
       {problem ? (
         <Problem

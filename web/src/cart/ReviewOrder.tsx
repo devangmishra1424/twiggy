@@ -56,7 +56,7 @@ export function ReviewOrder({ onClose }: { onClose: () => void }) {
         <>
           {place.error && (
             <p role="alert" className="mb-4 rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
-              {place.error.message}
+              {place.error.message} You can press again. It never orders twice.
             </p>
           )}
           {shown.is_second_check && (

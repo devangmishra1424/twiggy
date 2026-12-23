@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import type { CatalogueDish, DishMatches, Restaurant } from "../api/types";
 import { Button } from "../ui/Button";
@@ -10,7 +10,15 @@ import { Toggle } from "../ui/Toggle";
 import { Cuisines } from "./Cuisines";
 import { DishCard, DishGrid } from "./DishCard";
 import { FilterBar } from "./FilterBar";
-import { filterDishes, howMany, readFilters, readSort, withoutFilters } from "./filters";
+import {
+  filterDishes,
+  howMany,
+  readFilters,
+  readSort,
+  useAddress,
+  withoutFilters,
+  withWord,
+} from "./filters";
 import { RestaurantCard } from "./RestaurantCard";
 
 const PAGE = 24;
@@ -23,7 +31,7 @@ interface ResultsProps {
 }
 
 export function Results({ dishes, restaurants, matches }: ResultsProps) {
-  const [address, setAddress] = useSearchParams();
+  const [address, changeAddress] = useAddress();
   const filters = readFilters(address);
   const sort = readSort(address);
   const showsPlaces = address.get("show") === "restaurants";
@@ -41,6 +49,7 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
 
   return (
     <>
+      <h2 className="sr-only">Food for you</h2>
       {!matches && <Cuisines dishes={mine} cuisineOf={(dish) => place(dish).cuisine} />}
       {matches && <Understood matches={matches} />}
       {nothingFound ? (
@@ -55,12 +64,9 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
         <FilterBar dishes={found} left={shown.length}>
           <Toggle
             on={showsPlaces}
-            onChange={(isOn) => {
-              const changed = new URLSearchParams(address);
-              if (isOn) changed.set("show", "restaurants");
-              else changed.delete("show");
-              setAddress(changed, { replace: true });
-            }}
+            onChange={(isOn) =>
+              changeAddress((now) => withWord(now, "show", isOn ? "restaurants" : ""))
+            }
           >
             By restaurant
           </Toggle>
@@ -75,10 +81,7 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
       )}
       {!nothingFound && shown.length === 0 && (
         <Empty title="No dish fits all these filters" text="Take one of them out, or all at once.">
-          <Button
-            look="main"
-            onClick={() => setAddress(withoutFilters(address), { replace: true })}
-          >
+          <Button look="main" onClick={() => changeAddress(withoutFilters)}>
             Clear the filters
           </Button>
         </Empty>
@@ -184,8 +187,8 @@ function Hidden({ dishes }: { dishes: CatalogueDish[] }) {
       <ul className="mt-3 space-y-2 text-muted">
         {[...why].map(([reason, some]) => (
           <li key={reason}>
-            <strong className="text-ink">{some.length}</strong> {reason}:{" "}
-            {[...new Set(some.map((dish) => kindOf(dish.name)))].join(", ")}
+            <strong className="inline-block text-ink first-letter:uppercase">{reason}</strong> (
+            {some.length}): {[...new Set(some.map((dish) => kindOf(dish.name)))].join(", ")}
           </li>
         ))}
       </ul>

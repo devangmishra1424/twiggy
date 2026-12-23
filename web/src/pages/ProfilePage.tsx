@@ -3,7 +3,7 @@ import { Check, Copy, LogOut } from "lucide-react";
 import { useState } from "react";
 
 import { call } from "../api/client";
-import { leave, queries, useMe } from "../api/queries";
+import { leave, queries, show, useMe } from "../api/queries";
 import type { Profile } from "../api/types";
 import { FoodFields, formOf, PlaceFields, sent, type ProfileForm } from "../people/ProfileFields";
 import { Button } from "../ui/Button";
@@ -45,7 +45,7 @@ function EditProfile({ me }: { me: Profile }) {
   const save = useMutation({
     mutationFn: () => call<Profile>("PATCH", "/api/me", sent(form)),
     onSuccess: (saved) => {
-      queries.setQueryData(["me"], saved);
+      show(["me"], saved);
       setForm(formOf(saved));
       say("Saved. The menus and your cart follow it at once.");
       // Everything on the screen depends on the profile: what fits, how long it takes, the cart.

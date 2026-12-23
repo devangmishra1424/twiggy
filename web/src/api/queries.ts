@@ -1,10 +1,13 @@
 /** What the server knows, kept fresh. Every screen reads from here. */
 
-import { keepPreviousData, QueryClient, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, notifyManager, QueryClient, useQuery } from "@tanstack/react-query";
 
 import { ApiError, call } from "./client";
 import type { Cart, Catalogue, DishMatches, Meta, Order, Profile, Session } from "./types";
 import { setToken } from "./session";
+
+// Draw a change before the next tap can arrive, so that a button which is at work is already off.
+notifyManager.setScheduler(queueMicrotask);
 
 export const queries = new QueryClient({
   defaultOptions: {
@@ -46,10 +49,17 @@ export const useCart = () => useQuery({ queryKey: ["cart"], ...get<Cart>("/api/c
 
 export const useOrders = () => useQuery({ queryKey: ["orders"], ...get<Order[]>("/api/orders") });
 
-export const showCart = (cart: Cart) => queries.setQueryData(["cart"], cart);
+/** What the server has just said. A reply that is still on its way is older than this one, so it must
+ * not land on top of it. */
+export function show<T>(key: string[], value: T) {
+  void queries.cancelQueries({ queryKey: key, exact: true });
+  queries.setQueryData<T>(key, value);
+}
+
+export const showCart = (cart: Cart) => show(["cart"], cart);
 
 export function showOrder(order: Order) {
-  queries.setQueryData(["order", order.order_id], order);
+  show(["order", order.order_id], order);
   void queries.invalidateQueries({ queryKey: ["orders"] });
 }
 

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { call, readEvents, send } from "../api/client";
-import { queries, showOrder } from "../api/queries";
+import { queries, show, showOrder } from "../api/queries";
 import type { Order } from "../api/types";
 
 const AGAIN_AFTER = 3000;
@@ -34,7 +34,7 @@ async function follow(id: string, stop: AbortSignal) {
       const reply = await send("GET", `/api/orders/${id}/live`, undefined, stop);
       for await (const order of readEvents<Order>(reply)) {
         const before = queries.getQueryData<Order>(["order", id]);
-        if (order.status === before?.status) queries.setQueryData(["order", id], order);
+        if (order.status === before?.status) show(["order", id], order);
         else showOrder(order); // the list of orders shows the status, too
         if (isOver(order)) return;
       }
