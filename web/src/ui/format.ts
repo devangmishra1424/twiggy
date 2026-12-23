@@ -72,13 +72,16 @@ export function groupBy<T, K>(items: T[], keyOf: (item: T) => K): Map<K, T[]> {
   return groups;
 }
 
-/** "Today, 19:42" or "21 Dec, 19:42" */
+/** On the clock of the six cities, also for someone who looks from abroad. */
+const inIndia = (date: Date, parts: Intl.DateTimeFormatOptions) =>
+  date.toLocaleString("en-IN", { ...parts, timeZone: "Asia/Kolkata" });
+
+export const hourNow = () => Number(inIndia(new Date(), { hour: "numeric", hourCycle: "h23" }));
+
+/** "Today, 7:42 pm" or "21 Dec, 7:42 pm" */
 export function when(moment: string): string {
-  const date = new Date(moment);
-  const time = date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-  const day =
-    date.toDateString() === new Date().toDateString()
-      ? "Today"
-      : date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  return `${day}, ${time}`;
+  const [date, now] = [new Date(moment), new Date()];
+  const isToday = inIndia(date, { dateStyle: "short" }) === inIndia(now, { dateStyle: "short" });
+  const day = isToday ? "Today" : inIndia(date, { day: "numeric", month: "short" });
+  return `${day}, ${inIndia(date, { hour: "numeric", minute: "2-digit" })}`;
 }

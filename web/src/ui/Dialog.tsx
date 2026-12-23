@@ -5,10 +5,12 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Its buttons, which stay in sight while a long text scrolls. */
+  actions?: ReactNode;
 }
 
 /** The browser's own dialog: it keeps the focus inside and closes with Escape. */
-export function Dialog({ title, onClose, children }: Props) {
+export function Dialog({ title, onClose, children, actions }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   // A layout effect ends while the dialog is still on the page. Only then does closing it give the
   // focus back to the button that opened it.
@@ -29,7 +31,7 @@ export function Dialog({ title, onClose, children }: Props) {
       }}
       className="w-full max-w-lg animate-rise rounded-3xl bg-white shadow-lift max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none"
     >
-      <div className="max-h-[88dvh] overflow-y-auto p-5 sm:p-7">
+      <div className="flex max-h-[88dvh] flex-col p-5 sm:p-7">
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-2xl font-bold">{title}</h2>
           <button
@@ -41,7 +43,12 @@ export function Dialog({ title, onClose, children }: Props) {
             <X aria-hidden />
           </button>
         </div>
-        {children}
+        <div className="-mx-5 overflow-y-auto px-5 pb-5 sm:-mx-7 sm:px-7">{children}</div>
+        {actions && (
+          <div className="z-10 flex flex-col gap-3 shadow-[0_-0.5rem_0.5rem_white] sm:flex-row">
+            {actions}
+          </div>
+        )}
       </div>
     </dialog>
   );

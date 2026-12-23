@@ -11,20 +11,25 @@ export function SwitchRestaurant() {
   if (!open) return null;
 
   return (
-    <Dialog title="Start a new cart?" onClose={close}>
+    <Dialog
+      title="Start a new cart?"
+      onClose={close}
+      actions={
+        <>
+          <Button
+            look="main"
+            onClick={() => {
+              change({ ...open.change, start_new_cart: true });
+              close();
+            }}
+          >
+            Empty it and add this
+          </Button>
+          <Button onClick={close}>Keep my cart</Button>
+        </>
+      }
+    >
       <p className="text-muted">{open.question}</p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Button
-          look="main"
-          onClick={() => {
-            change({ ...open.change, start_new_cart: true });
-            close();
-          }}
-        >
-          Empty it and add this
-        </Button>
-        <Button onClick={close}>Keep my cart</Button>
-      </div>
     </Dialog>
   );
 }

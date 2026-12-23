@@ -8,7 +8,7 @@ import { LoadingDishes } from "../dishes/DishCard";
 import { useAddress, withWord } from "../dishes/filters";
 import { Results } from "../dishes/Results";
 import { Button } from "../ui/Button";
-import { DIETS, listed, rupees } from "../ui/format";
+import { DIETS, hourNow, listed, rupees } from "../ui/format";
 import { Loading, Problem } from "../ui/States";
 import { useTitle } from "../ui/useTitle";
 
@@ -53,7 +53,7 @@ export function Explore() {
 }
 
 function partOfDay() {
-  const hour = new Date().getHours();
+  const hour = hourNow();
   if (hour < 5) return "night";
   if (hour < 12) return "morning";
   return hour < 17 ? "afternoon" : "evening";
@@ -63,7 +63,7 @@ function Greeting({ me }: { me?: Profile }) {
   const part = partOfDay();
   return (
     <header className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-      <h1 className="text-3xl font-bold sm:text-4xl">
+      <h1 className="text-3xl font-bold wrap-anywhere sm:text-4xl">
         {part === "night" ? "Still up" : `Good ${part}`}
         {me && `, ${me.name.split(" ")[0]}`}
       </h1>

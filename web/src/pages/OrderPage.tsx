@@ -93,7 +93,7 @@ function Details({ order }: { order: Order }) {
             <span>Total</span>
             <strong className="font-display text-xl tabular-nums">{rupees(order.total)}</strong>
           </p>
-          <p className="flex gap-2 text-sm text-muted">
+          <p className="flex gap-2 text-sm wrap-anywhere text-muted">
             <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
             {order.delivery_address}
           </p>
@@ -151,7 +151,18 @@ function CancelOrder({ order }: { order: Order }) {
         Cancel order
       </Button>
       {isAsking && (
-        <Dialog title="Cancel this order?" onClose={() => setAsking(false)}>
+        <Dialog
+          title="Cancel this order?"
+          onClose={() => setAsking(false)}
+          actions={
+            <>
+              <Button look="danger" busy={cancel.isPending} onClick={() => cancel.mutate()}>
+                Yes, cancel it
+              </Button>
+              <Button onClick={() => setAsking(false)}>Keep it</Button>
+            </>
+          }
+        >
           {cancel.error ? (
             <p role="alert" className="text-chilli-600">
               {cancel.error.message}
@@ -161,12 +172,6 @@ function CancelOrder({ order }: { order: Order }) {
               {order.restaurant_name} will stop cooking it. This can't be undone.
             </p>
           )}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button look="danger" busy={cancel.isPending} onClick={() => cancel.mutate()}>
-              Yes, cancel it
-            </Button>
-            <Button onClick={() => setAsking(false)}>Keep it</Button>
-          </div>
         </Dialog>
       )}
     </>

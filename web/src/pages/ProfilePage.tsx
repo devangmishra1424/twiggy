@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Check, Copy, LogOut } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { call } from "../api/client";
 import { leave, queries, show, useMe } from "../api/queries";
@@ -132,18 +132,29 @@ function OtherAssistants() {
 
 function Copyable({ label, text }: { label: string; text: string }) {
   const [isCopied, setCopied] = useState(false);
+  const box = useRef<HTMLPreElement>(null);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      window.getSelection()?.selectAllChildren(box.current!);
+      say("Your browser doesn't allow this. The text is selected now, so you can copy it.");
+    }
+  }
+
   return (
     <figure className="mt-4">
       <figcaption className="mb-1 font-semibold">{label}</figcaption>
       <div className="flex items-start gap-2 rounded-2xl bg-ink p-3 pl-4 text-leaf-100">
-        <pre className="min-w-0 flex-1 overflow-x-auto py-1.5 font-mono text-sm">{text}</pre>
+        <pre ref={box} className="min-w-0 flex-1 overflow-x-auto py-1.5 font-mono text-sm">
+          {text}
+        </pre>
         <button
           type="button"
-          aria-label={`Copy: ${label}`}
-          onClick={async () => {
-            await navigator.clipboard.writeText(text);
-            setCopied(true);
-          }}
+          aria-label={`${isCopied ? "Copied" : "Copy"}: ${label}`}
+          onClick={copy}
           className="rounded-xl p-2 hover:bg-white/10"
         >
           {isCopied ? (

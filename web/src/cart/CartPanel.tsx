@@ -9,7 +9,7 @@ import { count, listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Problem } from "../ui/States";
 import { AddToCart } from "./AddToCart";
-import { useCartChange } from "./change";
+import { switching, useCartChange } from "./change";
 import { ReviewOrder } from "./ReviewOrder";
 
 interface Props {
@@ -22,6 +22,7 @@ export function CartPanel({ isAside = false }: Props) {
   const { data: cart, error, refetch } = useCart();
   const [isReviewing, setReviewing] = useState(false);
   const change = useCartChange();
+  const isAsking = switching.use() !== null; // which of two restaurants. One question at a time.
 
   return (
     <section
@@ -77,7 +78,7 @@ export function CartPanel({ isAside = false }: Props) {
           <Total cart={cart} onReview={() => setReviewing(true)} />
         </>
       )}
-      {isReviewing && <ReviewOrder onClose={() => setReviewing(false)} />}
+      {isReviewing && !isAsking && <ReviewOrder onClose={() => setReviewing(false)} />}
     </section>
   );
 }

@@ -105,3 +105,22 @@ test("addresses that lead nowhere", async ({ logIn, page }) => {
   await page.getByRole("link", { name: "To the food" }).click();
   await expect(page.getByRole("article").first()).toBeVisible();
 });
+
+test.describe("from abroad", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("the time is that of the city", async ({ logIn, page }) => {
+    await page.clock.setFixedTime("2026-12-24T03:30:00Z"); // still the evening before in New York
+    const user = await logIn({ city: "Pune" });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Good morning");
+    const dish = (await user.dishes())[0]!;
+    await user.post("/api/cart", { dish_id: dish.dish_id });
+    const { confirmation_id } = await user.post("/api/orders/preview");
+    const { order } = await user.post("/api/orders", { confirmation_id });
+    order.placed_at = "2026-12-23T19:42:00Z";
+    await page.route("/api/orders", (route) => route.fulfill({ json: [order] }));
+    await page.goto("/orders");
+    await expect(page.getByRole("main")).toContainText("Today, 1:12 am");
+  });
+});

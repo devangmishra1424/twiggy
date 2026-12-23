@@ -56,21 +56,23 @@ const OrderRow = ({ order }: { order: Order }) => (
   >
     <DishArt name={order.items[0]?.name ?? ""} className="size-16 shrink-0" />
     <div className="min-w-0 flex-1">
-      <p className="flex flex-wrap items-center gap-x-3">
-        <strong className="text-lg">{order.restaurant_name}</strong>
-        <span
-          className={`rounded-full px-2.5 text-sm font-semibold ${isOver(order) ? "bg-leaf-50 text-muted" : "bg-turmeric-100 text-turmeric-800"}`}
-        >
-          {STATUS[order.status]}
-          {!isOver(order) && `, ${count(order.minutes_left, "minute")} left`}
-        </span>
+      <p className="flex items-baseline justify-between gap-3">
+        <strong className="text-lg leading-tight">{order.restaurant_name}</strong>
+        <strong className="font-display text-lg tabular-nums">{rupees(order.total)}</strong>
       </p>
       <p className="truncate text-muted">
         {order.items.map((line) => `${line.quantity} x ${line.name}`).join(", ")}
       </p>
-      <p className="text-sm text-muted">{when(order.placed_at)}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        <span
+          className={`rounded-full px-2.5 font-semibold ${isOver(order) ? "bg-leaf-50" : "bg-turmeric-100 text-turmeric-800"}`}
+        >
+          {STATUS[order.status]}
+          {!isOver(order) && `, ${count(order.minutes_left, "minute")} left`}
+        </span>
+        {when(order.placed_at)}
+      </p>
     </div>
-    <strong className="font-display text-xl tabular-nums">{rupees(order.total)}</strong>
-    <ChevronRight className="shrink-0 text-muted" aria-hidden />
+    <ChevronRight className="shrink-0 text-muted max-sm:hidden" aria-hidden />
   </Link>
 );

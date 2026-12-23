@@ -1,6 +1,6 @@
 /** What can go wrong on the way: no connection, a lost reply, quick fingers, two tabs. */
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 
 import type { User } from "./user";
 import { expect, test } from "./user";
@@ -49,6 +49,35 @@ test("two quick taps on the order button make one order", async ({ logIn, page }
   expect(await user.orders()).toHaveLength(1);
 });
 
+test("a review waits for what was tapped just before it", async ({ logIn, page, expected }) => {
+  expected.push(/409/);
+  const user = await logIn();
+  const dish = await fillCart(user);
+  const slowly = async (route: Route) => {
+    if (route.request().method() === "POST") await page.waitForTimeout(800);
+    await route.fallback();
+  };
+  await page.route("/api/cart", slowly);
+  await page.goto("/cart");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: `One more ${dish.name}` }).click();
+  await main.getByRole("button", { name: "Review order" }).click();
+  await expect(review(page)).toContainText(`2 x ${dish.name}`);
+  await page.keyboard.press("Escape");
+
+  test.skip(test.info().project.name === "phone", "the cart is not beside the menu there");
+  const other = (await user.dishes((one) => one.restaurant_id !== dish.restaurant_id))[0]!;
+  await page.goto(`/restaurants/${other.restaurant_id}`);
+  await user.card(other).getByRole("button", { name: "Add" }).click();
+  await user.cartPanel.getByRole("button", { name: "Review order" }).click();
+  const start = page.getByRole("button", { name: "Empty it and add this" });
+  await expect(start).toBeVisible(); // this question comes first, and alone
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await start.click();
+  await expect(review(page)).toContainText(`1 x ${other.name}`);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+});
+
 test("a cart that changed elsewhere needs a new look", async ({ logIn, page, expected }) => {
   expected.push(/409/);
   const user = await logIn();
@@ -60,7 +89,7 @@ test("a cart that changed elsewhere needs a new look", async ({ logIn, page, exp
   await review(page)
     .getByRole("button", { name: /^Place order/ })
     .click();
-  await expect(review(page).getByRole("alert")).toBeVisible();
+  await expect(review(page).getByRole("alert")).toContainText("This is the order as it is now.");
   await expect(review(page)).toContainText(`3 x ${dish.name}`);
   expect(await user.orders()).toEqual([]);
 });

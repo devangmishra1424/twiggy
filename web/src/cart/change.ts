@@ -21,10 +21,14 @@ export const switching = store<{ question: string; change: Change } | null>(null
 
 const KEY = ["change-cart"];
 
+/** What changes or reads the cart runs one after the other. So after five quick taps the last one
+ * counts, and a review that is opened right after them shows it. */
+export const IN_TURN = { id: "cart" };
+
 export function useCartChange() {
   const { mutate } = useMutation({
     mutationKey: KEY,
-    scope: { id: "cart" }, // one after the other, so after five quick taps the last one counts
+    scope: IN_TURN,
     mutationFn: (change: Change) => call<Cart>("POST", "/api/cart", { ...change, mode: "set" }),
     onSuccess: showCart,
     onError: (error, change) => {

@@ -11,12 +11,17 @@ import { Dialog } from "../ui/Dialog";
 import { listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Problem } from "../ui/States";
+import { IN_TURN } from "./change";
+
+/** The same id can be sent again. */
+const canRepeat = (error: Error) => !(error instanceof ApiError) || error.isTemporary;
 
 /** The last look before ordering. The server makes the preview, and its id works for exactly this
  * order: another cart, address or price needs a new look and a new yes. */
 export function ReviewOrder({ onClose }: { onClose: () => void }) {
   const goTo = useNavigate();
   const preview = useMutation({
+    scope: IN_TURN,
     mutationFn: () => call<Preview>("POST", "/api/orders/preview"),
   });
   const place = useMutation({
@@ -27,8 +32,8 @@ export function ReviewOrder({ onClose }: { onClose: () => void }) {
       else open(order.order_id, () => showOrder(order));
     },
     onError: (error) => {
-      if (!(error instanceof ApiError) || error.isTemporary) return; // the same id can be sent again
-      if (error.orderId)
+      if (canRepeat(error)) return;
+      if (error instanceof ApiError && error.orderId)
         open(error.orderId); // it was placed already, and the reply got lost
       else preview.mutate();
     },
@@ -47,26 +52,13 @@ export function ReviewOrder({ onClose }: { onClose: () => void }) {
   const shown = preview.data;
   const isBusy = place.isPending || preview.isPending;
   return (
-    <Dialog title={shown?.is_second_check ? "Are you sure?" : "Your order"} onClose={onClose}>
-      {preview.error ? (
-        <Problem error={preview.error} onRetry={() => look()} />
-      ) : !shown ? (
-        <div className="loading h-64" />
-      ) : (
-        <>
-          {place.error && (
-            <p role="alert" className="mb-4 rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
-              {place.error.message} You can press again. It never orders twice.
-            </p>
-          )}
-          {shown.is_second_check && (
-            <p className="mb-4 flex gap-3 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
-              <TriangleAlert className="size-5 shrink-0" aria-hidden />
-              This is a big order, so we ask twice. Nothing is ordered yet.
-            </p>
-          )}
-          <Receipt preview={shown} />
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+    <Dialog
+      title={shown?.is_second_check ? "Are you sure?" : "Your order"}
+      onClose={onClose}
+      actions={
+        shown &&
+        !preview.error && (
+          <>
             <Button
               look="main"
               busy={isBusy}
@@ -78,7 +70,31 @@ export function ReviewOrder({ onClose }: { onClose: () => void }) {
                 : `Place order for ${rupees(shown.total)}`}
             </Button>
             <Button onClick={onClose}>Not yet</Button>
-          </div>
+          </>
+        )
+      }
+    >
+      {preview.error ? (
+        <Problem error={preview.error} onRetry={() => look()} />
+      ) : !shown ? (
+        <div className="loading h-64" />
+      ) : (
+        <>
+          {place.error && (
+            <p role="alert" className="mb-4 rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+              {place.error.message}{" "}
+              {canRepeat(place.error)
+                ? "You can press again. It never orders twice."
+                : "This is the order as it is now."}
+            </p>
+          )}
+          {shown.is_second_check && (
+            <p className="mb-4 flex gap-3 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
+              <TriangleAlert className="size-5 shrink-0" aria-hidden />
+              This is a big order, so we ask twice. Nothing is ordered yet.
+            </p>
+          )}
+          <Receipt preview={shown} />
         </>
       )}
     </Dialog>
@@ -105,7 +121,7 @@ export const Receipt = ({ preview }: { preview: Preview }) => (
       <strong className="font-display text-xl tabular-nums">{rupees(preview.total)}</strong>
     </p>
     <div className="space-y-1 text-sm text-muted">
-      <p className="flex gap-2">
+      <p className="flex gap-2 wrap-anywhere">
         <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
         {preview.delivery_address}
       </p>

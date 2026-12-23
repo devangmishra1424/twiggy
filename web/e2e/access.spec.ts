@@ -95,3 +95,41 @@ test("a small laptop shows what is in the cart, beside the page", async ({
   await expect(panel.getByRole("button", { name: "Review order" })).toBeInViewport({ ratio: 1 });
   await expect(page.getByLabel("Message to Genie")).toBeInViewport({ ratio: 1 });
 });
+
+test("the longest name, address and order fit on the smallest phone", async ({
+  logIn,
+  page,
+  request,
+}) => {
+  const user = await logIn();
+  await request.patch("/api/me", {
+    headers: { Authorization: `Bearer ${user.token}` },
+    data: { name: "W".repeat(300), address: "X".repeat(300) },
+  });
+  const all = await user.dishes();
+  const menuOf = (id: string) => all.filter((dish) => dish.restaurant_id === id);
+  const menu = all.map((dish) => menuOf(dish.restaurant_id)).find((list) => list.length >= 15)!;
+  for (const { dish_id } of menu.slice(0, 15)) {
+    await user.post("/api/cart", { dish_id, quantity: 2 });
+  }
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  const fits = async () => {
+    await expect(page.locator(".loading")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  };
+  for (const path of ["/", "/cart", "/genie", "/profile"]) {
+    await page.goto(path);
+    await fits();
+  }
+  await page.goto("/cart");
+  await page.getByRole("button", { name: "Review order" }).click();
+  const place = page.getByRole("button", { name: /^Place order/ });
+  await expect(place).toBeInViewport({ ratio: 1 }); // without scrolling past all the dishes
+  await place.click();
+  await page.getByRole("button", { name: /^Yes, order for/ }).click(); // it is above ₹2,000
+  await expect(page).toHaveURL(/orders\/ORD-/);
+  await fits();
+  await page.goto("/orders");
+  await fits();
+});

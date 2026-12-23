@@ -98,10 +98,9 @@ test("a token for another assistant works", async ({ logIn, page, request }) => 
   await logIn();
   await page.goto("/profile");
   await page.getByRole("button", { name: "Make a token" }).click();
-  const settings = await page
-    .getByRole("figure", { name: /Cursor/ })
-    .locator("pre")
-    .innerText();
+  await page.getByRole("button", { name: /^Copy: .*Cursor/ }).click(); // this browser forbids it
+  await expect(page.getByText("The text is selected now")).toBeVisible();
+  const settings = await page.evaluate(() => window.getSelection()!.toString());
   const { url, headers } = JSON.parse(settings).mcpServers.twiggy;
   const reply = await request.post(url, {
     headers: { ...headers, Accept: "application/json, text/event-stream" },
