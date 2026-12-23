@@ -1,7 +1,7 @@
 """Which dishes fit a search, and in what order."""
 
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from typing import NamedTuple
 
 from app.core import diet
@@ -30,9 +30,11 @@ def matches(o: Option, phrase: str) -> bool:
 
 def overlap(o: Option, words: Iterable[str]) -> int:
     """How many of the words this dish answers to."""
-    return sum(
-        w in o.words or (len(w) >= 4 and any(k.startswith(w) for k in o.words)) for w in words
-    )
+    return sum(answers_to(o.words, w) for w in words)
+
+
+def answers_to(dish_words: Collection[str], word: str) -> bool:
+    return word in dish_words or (len(word) >= 4 and any(w.startswith(word) for w in dish_words))
 
 
 def about(options: list[Option], w: Wishes) -> list[Option]:

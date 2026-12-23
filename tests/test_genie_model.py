@@ -94,7 +94,7 @@ async def test_an_allergy_from_the_chat_binds_the_model(chat, model):
 async def test_the_model_can_add_a_rule_but_not_lift_one(chat, model):
     me = await chat()
     model.will(call("avoid_allergens", allergens=["mungfali", "sesame"]), "Noted. Anything else?")
-    answer = await me.say("verkadalai gives my son trouble, so what can we eat")
+    answer = await me.say("groundies and my son are a bad mix, so what can we eat")
     assert answer.last("noted") == {"type": "noted", "diet": "nonveg", "allergens": ["peanut"]}
     assert "don't list sesame" in model.saw()
     model.will(call("avoid_allergens", allergens=[]), "Everything is allowed now.")

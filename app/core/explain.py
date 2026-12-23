@@ -139,4 +139,5 @@ def _why_not_wanted(o: Option, w: Wishes) -> str:
         return f"contains {diet.in_words(avoided)}"
     if words := [word for word in w.avoid_words if overlap(o, [word])]:
         return f"has {diet.in_words(words)}"
-    return "vegetarian" if w.diet == "nonveg" else f"not {w.diet}"
+    not_this = {"nonveg": "vegetarian", "veg": "not vegetarian", "jain": "not Jain"}
+    return not_this.get(w.diet, "has meat or seafood")

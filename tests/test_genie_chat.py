@@ -137,7 +137,7 @@ async def test_a_diet_said_in_the_chat_holds_for_every_dish(chat):
     answer = await me.say("a chicken dosa and a paneer dosa")
     assert "Chicken Dosa" not in answer.cart and "Paneer" in str(answer.cart)
     refused = await me.say("chicken dosa")
-    assert "Chicken Dosa (not veg)" in refused.text
+    assert "Chicken Dosa (not vegetarian)" in refused.text
 
 
 async def test_a_diet_said_in_the_chat(chat):

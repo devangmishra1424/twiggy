@@ -297,7 +297,7 @@ async def test_a_diet_for_all_dishes_also_holds_for_the_chicken_dish(new_user, r
     assert "Chicken Dosa" not in str(everything.restaurants) and everything.restaurants
     nothing = await run(catalog.search, user, query="chicken dosa, only vegetarian")
     assert nothing.restaurants == []
-    assert "Chicken Dosa (not veg)" in nothing.note
+    assert "Chicken Dosa (not vegetarian)" in nothing.note
     no_egg = await run(catalog.search, user, query="chicken dosa, no egg")
     assert "Chicken Dosa (contains egg)" in no_egg.note
 

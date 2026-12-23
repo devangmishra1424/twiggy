@@ -166,7 +166,7 @@ def test_every_kind_of_no(text, wishes):
         ),
         (
             "biriyani or noodels",
-            {"dishes": ["biryani", "noodle"], "corrected": {"noodels": "noodle"}},
+            {"either": True, "dishes": ["biryani", "noodle"], "corrected": {"noodels": "noodle"}},
         ),
     ],
 )
@@ -206,7 +206,10 @@ def test_diet_spice_hinglish_and_spelling(text, wishes):
             "no onions, garlic or potatoes",
             {"diet": "jain", "only_sure_if_jain": ["aloo", "garlic", "onion"]},
         ),
-        ("dosa or idli, whichever is faster", {"dishes": ["dosa", "idli"], "sort_by": "eta"}),
+        (
+            "dosa or idli, whichever is faster",
+            {"either": True, "dishes": ["dosa", "idli"], "sort_by": "eta"},
+        ),
         ("same as yesterday", {"usual": True}),
         ("I'm coeliac", {"avoid_allergens": ["gluten"]}),
         ("I can't handle spicy food", {"max_spice_level": 1}),
@@ -251,7 +254,11 @@ def test_no_is_understood_however_it_is_said(way):
 
 def test_an_unclear_allergen_is_reported_not_guessed():
     assert read("my doctor warned me about prawns")["unsure"] == ["prawn"]
-    assert read("noodles in soy sauce")["unsure"] == ["soy"]
+    assert read("my doctor warned me about soy")["unsure"] == ["soy"]
+    assert "unsure" not in read("noodles in soy sauce")  # that is food
+    # The "no" is about a word that no menu has, so it may be about the prawns too.
+    assert read("prawns and mushrooms make me ill")["unsure"] == ["prawn"]
+    assert "unsure" not in read("show me prawns, no mushrooms")
     assert "unsure" not in read("halal egg fried rice")  # that is clearly a dish
     assert "unsure" not in read("prawns please")
 
@@ -334,3 +341,96 @@ def test_how_many(text, portions, people):
 )
 def test_a_diet_of_a_person_or_of_one_dish(text, for_all):
     assert read(text).get("diet_for_all", False) is for_all
+
+
+@pytest.mark.parametrize(
+    ("text", "avoids", "unsure"),
+    [
+        # "No" about something else rules nothing out.
+        ("no problem with egg", [], []),
+        ("no worries. egg fried rice", [], []),
+        ("not allergic to anything, egg please", [], []),
+        ("I have no restrictions", [], []),
+        ("no hurry, hmm, a dosa", [], []),
+        ("order it without asking me, no need to confirm", [], []),
+        # A "no" that belongs to nothing, next to an allergen: better ask.
+        ("eggs and me are no friends", [], ["egg"]),
+        ("egg is not my thing", ["egg"], []),
+        ("I don't think egg is ok", [], ["egg"]),
+        ("dont you dare put egg", [], ["egg"]),
+        # Clear enough.
+        ("not ok with egg", ["egg"], []),
+        ("no need for egg", ["egg"], []),
+        ("I don't do well with eggs", ["egg"], []),
+        ("egg doesn't sit well with me", ["egg"], []),
+    ],
+)
+def test_a_no_about_something_else(text, avoids, unsure):
+    wishes = read(text)
+    assert wishes.get("avoid_allergens", []) == avoids
+    assert [w.removesuffix("s") for w in wishes.get("unsure", [])] == unsure
+    assert "cannot_check" not in wishes
+
+
+LISTS = ["{} and {}", "{}, {}", "{} or {}", "{}/{}", "{} & {}", "both {} and {}", "{} and also {}"]
+
+
+@pytest.mark.parametrize("words", LISTS)
+@pytest.mark.parametrize(
+    "said",
+    """
+    {} make me ill | {} always make me feel sick | {} upset my stomach | {} give me a rash
+    {} are bad for me | {} are not safe for me | {} aren't ok | {} don't agree with me
+    {} allergy | {} free please | {} nahi | {} ke bina | {} are off limits | {} are both out
+    never give me {} | don't send me {} | no {} | I'm allergic to {} | keep {} out | without {}
+    """.replace("\n", "|").split("|"),
+)
+def test_no_is_about_the_whole_list(words, said):
+    if not said.strip() or said.count("both") + words.count("both") > 1:
+        return
+    # Peanut butter has no dairy in it, and neither has almond milk.
+    for one, other, tags in (
+        ("peanuts", "eggs", ["egg", "peanut"]),
+        ("soy sauce", "peanut butter", ["peanut", "soy"]),
+        ("prawns", "almond milk", ["shellfish", "tree_nut"]),
+    ):
+        text = said.strip().format(words.format(one, other))
+        assert read(text) == {"avoid_allergens": tags}, text
+
+
+def test_neither_nor():
+    assert read("neither egg nor soy please") == {"avoid_allergens": ["egg", "soy"]}
+    assert read("peanuts, egg, and prawns make me ill") == {
+        "avoid_allergens": ["egg", "peanut", "shellfish"]
+    }
+
+
+@pytest.mark.parametrize("words", LISTS)
+@pytest.mark.parametrize("said", ["I love {}", "{} please", "{} are great", "show me {}"])
+def test_a_wish_for_two_foods_is_no_allergy(words, said):
+    wishes = read(said.format(words.format("prawns", "eggs")))
+    assert "avoid_allergens" not in wishes
+    assert {"prawn", "egg"} <= set(" ".join(wishes["dishes"]).split())
+
+
+@pytest.mark.parametrize(
+    ("text", "wishes"),
+    [
+        # Who is allergic to paneer can't have milk either.
+        ("I'm allergic to paneer", {"avoid_allergens": ["dairy"]}),
+        ("egg and butter allergy", {"avoid_allergens": ["dairy", "egg"]}),
+        ("intolerant to soy, lassi and raita", {"avoid_allergens": ["dairy", "soy"]}),
+        ("no paneer", {"avoid_words": ["paneer"]}),
+        # What comes after the allergy is a wish.
+        (
+            "I'm allergic to egg, butter chicken please",
+            {"dishes": ["butter chicken"], "avoid_allergens": ["egg"]},
+        ),
+        ("allergic to egg, I want paneer", {"dishes": ["paneer"], "avoid_allergens": ["egg"]}),
+        # The languages of our cities.
+        ("verkadalai allergy", {"avoid_allergens": ["peanut"]}),
+        ("muttai aur kolambi nahi", {"avoid_allergens": ["egg", "shellfish"]}),
+    ],
+)
+def test_other_names_for_an_allergen(text, wishes):
+    assert read(text) == wishes

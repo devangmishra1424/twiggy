@@ -19,6 +19,7 @@ from app.models import Dish, Restaurant
 class Menus(NamedTuple):
     restaurants: list[Restaurant]
     dishes: dict[str, list[Dish]]  # by restaurant id
+    dish: dict[str, Dish]  # by its own id
     vocabulary: set[str]  # every word that a dish or cuisine answers to
 
     def in_city(self, city: str) -> list[Restaurant]:
@@ -41,7 +42,8 @@ async def load(session: AsyncSession) -> None:
     vocabulary = {
         w for r in restaurants for d in dishes[r.id] for w in food_words(d.name, r.cuisine)
     }
-    _menus = Menus(restaurants, dishes, vocabulary)
+    by_id = {d.id: d for menu in dishes.values() for d in menu}
+    _menus = Menus(restaurants, dishes, by_id, vocabulary)
 
 
 def current() -> Menus:

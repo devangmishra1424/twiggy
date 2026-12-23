@@ -10,17 +10,22 @@ from typing import NamedTuple, Protocol
 DIETS = ("veg", "jain", "eggetarian", "nonveg")
 ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish")
 
-# Everyday words for each allergen, English and Hinglish. "nuts" is ambiguous, so it means both
-# kinds. Guessing one of them could hurt someone.
+# Everyday words for each allergen in English, Hindi and the languages of our cities: Marathi,
+# Kannada, Tamil and Telugu. "Nuts" is ambiguous, so it means both kinds. Guessing one of them could
+# hurt someone.
 _ALLERGEN_WORDS = {
-    ("dairy",): "dairy milk lactose doodh dahi curd yogurt yoghurt cheese cream ghee",
-    ("gluten",): "gluten wheat maida atta flour",
+    ("dairy",): "dairy milk lactose doodh dudh dahi curd yogurt yoghurt cheese cream ghee makhan "
+    "paal paalu haalu thayir perugu mosaru neyyi tuppa",
+    ("gluten",): "gluten wheat maida atta flour gehu gehun gahu godhi godhumai godhuma",
     ("soy",): "soy soya tofu",
-    ("peanut",): "peanut groundnut moongfali mungfali",
-    ("tree_nut",): "treenut cashew kaju almond badam pista pistachio walnut akhrot",
+    ("peanut",): "peanut groundnut moongfali mungfali moongphali mungphali shengdana shengdane "
+    "kadlekai kadalekai verkadalai verusenaga pallilu",
+    ("tree_nut",): "treenut cashew kaju almond badam pista pistachio walnut akhrot godambi "
+    "mundhiri jeedipappu",
     ("peanut", "tree_nut"): "nut",
-    ("egg",): "egg anda ande",
-    ("shellfish",): "shellfish prawn shrimp crab lobster jhinga kekda",
+    ("egg",): "egg anda ande motte muttai kodiguddu",
+    ("shellfish",): "shellfish prawn shrimp crab lobster jhinga kekda khekda kolambi sigadi eral "
+    "royyalu",
 }
 ALLERGEN_WORDS = {w: list(tags) for tags, words in _ALLERGEN_WORDS.items() for w in words.split()}
 
