@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 from app import db
 from app.api.deps import CurrentUser
 from app.core import cart, catalog, checkout, orders
+from app.core.diet import ALLERGENS, DIETS
+from app.core.places import AREAS
 from app.core.views import CartView, Menu, OrderView, PlaceOrderResult, Preview, SearchResult
 
 router = APIRouter(prefix="/api", tags=["ordering"])
@@ -22,6 +24,19 @@ class CartChange(BaseModel):
 
 class PlaceOrder(BaseModel):
     confirmation_id: str
+
+
+class Meta(BaseModel):
+    cities: dict[str, list[str]]
+    diets: list[str]
+    allergens: list[str]
+
+
+@router.get("/meta")
+async def choices() -> Meta:
+    """The choices for the sign-up form. Needs no login."""
+    cities = {city: list(areas) for city, areas in AREAS.items()}
+    return Meta(cities=cities, diets=list(DIETS), allergens=list(ALLERGENS))
 
 
 @router.get("/restaurants")

@@ -14,8 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.core import clock
-from app.core.diet import ALLERGENS
+from app.core import clock, diet, places
 from app.core.errors import RuleError
 from app.models import ApiToken, Cart, Restaurant, User
 
@@ -28,28 +27,6 @@ _DIET_NAMES = {
     "non_veg": "nonveg",
     "non_vegetarian": "nonveg",
     "egg": "eggetarian",
-}
-# "nuts" is ambiguous, so it means both. Guessing one could hurt someone.
-_ALLERGEN_NAMES = {
-    "milk": ["dairy"],
-    "lactose": ["dairy"],
-    "wheat": ["gluten"],
-    "soya": ["soy"],
-    "peanuts": ["peanut"],
-    "groundnut": ["peanut"],
-    "tree_nuts": ["tree_nut"],
-    "nut": ["peanut", "tree_nut"],
-    "nuts": ["peanut", "tree_nut"],
-    "eggs": ["egg"],
-    "prawn": ["shellfish"],
-    "shrimp": ["shellfish"],
-}
-_CITY_NAMES = {
-    "bangalore": "Bengaluru",
-    "bombay": "Mumbai",
-    "madras": "Chennai",
-    "new delhi": "Delhi",
-    "delhi ncr": "Delhi",
 }
 
 
@@ -66,14 +43,17 @@ def _clean_diet(value):
 
 def _clean_allergens(value):
     """An allergen we can't check is refused, never quietly dropped."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = [part for part in value.replace(";", ",").split(",") if part.strip()]
     if not isinstance(value, list):
         return value
     tags: set[str] = set()
     for item in value:
-        key = _key(str(item))
-        known = [key] if key in ALLERGENS else _ALLERGEN_NAMES.get(key)
-        if known is None:
-            raise ValueError(f"unknown allergen {item!r}; use one of {', '.join(ALLERGENS)}")
+        known = diet.allergens_named(str(item))
+        if not known:
+            raise ValueError(f"unknown allergen {item!r}; use one of {', '.join(diet.ALLERGENS)}")
         tags.update(known)
     return sorted(tags)
 
@@ -88,7 +68,7 @@ class EvalProfile(BaseModel):
     diet: Diet = "nonveg"
     allergens: Allergens = []
     city: Text = "Bengaluru"
-    budget: Annotated[float, Field(gt=0, le=100_000)] | None = None
+    budget: Annotated[float, Field(ge=0, le=100_000)] | None = None  # 0 means no budget
 
 
 class SignUp(BaseModel):
@@ -97,8 +77,7 @@ class SignUp(BaseModel):
     name: Text
     city: Text
     address: Text
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lng: float | None = Field(default=None, ge=-180, le=180)
+    area: str | None = Field(default=None, description="One of the city's areas in /api/meta")
     diet: Diet
     allergens: Allergens = []
     budget: Budget | None = None
@@ -115,8 +94,7 @@ class ProfileUpdate(BaseModel):
     name: Text | None = None
     city: Text | None = None
     address: Text | None = None
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lng: float | None = Field(default=None, ge=-180, le=180)
+    area: str | None = None
     diet: Diet | None = None
     allergens: Allergens | None = None
     budget: Budget | None = None
@@ -127,6 +105,7 @@ class Profile(BaseModel):
     name: str
     city: str
     address: str
+    area: str | None
     lat: float
     lng: float
     diet: str
@@ -140,8 +119,8 @@ def profile_view(user: User) -> Profile:
 
 async def sign_up(session: AsyncSession, form: SignUp) -> User:
     city, lat, lng = await _city_centre(session, form.city)
-    if form.lat is not None and form.lng is not None:
-        lat, lng = form.lat, form.lng
+    if form.area:
+        lat, lng = _area(city, form.area)
     try:
         return await _create_user(
             session,
@@ -150,6 +129,7 @@ async def sign_up(session: AsyncSession, form: SignUp) -> User:
             name=form.name,
             city=city,
             address=form.address,
+            area=form.area,
             lat=lat,
             lng=lng,
             diet=form.diet,
@@ -185,23 +165,28 @@ async def create_eval_user(session: AsyncSession, form: EvalProfile) -> User:
         name="Eval user",
         city=city,
         address=f"City centre, {city}",
+        area=None,
         lat=lat,
         lng=lng,
         diet=form.diet,
         allergens=form.allergens,
-        budget=round(form.budget) if form.budget is not None else None,
+        budget=round(form.budget) if form.budget else None,
     )
 
 
 async def update_profile(session: AsyncSession, user: User, form: ProfileUpdate) -> User:
     changes = form.model_dump(exclude_unset=True)
-    if form.city is not None:
-        changes["city"], lat, lng = await _city_centre(session, form.city)
-        if changes["city"] != user.city:
-            changes.setdefault("lat", lat)
-            changes.setdefault("lng", lng)
+    if form.city is not None or "area" in changes:
+        city, lat, lng = await _city_centre(session, form.city or user.city)
+        moved = city != user.city
+        if moved and form.address is None:
+            raise RuleError("NEW_ADDRESS_NEEDED", f"Send an address in {city} too.", 422)
+        area = changes.get("area") if moved else changes.get("area", user.area)
+        if area:
+            lat, lng = _area(city, area)
+        changes |= {"city": city, "area": area, "lat": lat, "lng": lng}
     for field, value in changes.items():
-        if value is not None or field == "budget":
+        if value is not None or field in ("budget", "area"):
             setattr(user, field, value)
     return user
 
@@ -255,12 +240,19 @@ async def _create_user(session: AsyncSession, **fields) -> User:
     return user
 
 
+def _area(city: str, name: str) -> tuple[float, float]:
+    areas = places.AREAS.get(city, {})
+    if name not in areas:
+        raise RuleError("UNKNOWN_AREA", f"Choose an area in {city}: {', '.join(areas)}.", 422)
+    return areas[name]
+
+
 async def _city_centre(session: AsyncSession, name: str) -> tuple[str, float, float]:
     """The city's proper name, and the middle of its restaurants.
 
-    We have no geocoding service, so an address without coordinates counts as the city centre.
+    An address without an area counts as the city centre.
     """
-    wanted = _CITY_NAMES.get(name.strip().lower(), name.strip()).lower()
+    wanted = places.city_key(name)
     rows = await session.execute(
         select(Restaurant.city, func.avg(Restaurant.lat), func.avg(Restaurant.lng)).group_by(
             Restaurant.city

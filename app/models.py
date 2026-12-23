@@ -97,6 +97,7 @@ class User(Base):
     name: Mapped[str]
     city: Mapped[str]
     address: Mapped[str]
+    area: Mapped[str | None]  # one of core/places.py, or empty for the city centre
     lat: Mapped[float]
     lng: Mapped[float]
     diet: Mapped[str] = mapped_column(String(16))

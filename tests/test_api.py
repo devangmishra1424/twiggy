@@ -61,12 +61,27 @@ async def test_wrong_login_gives_nothing_away(http, asha, email):
 async def test_profile_update_changes_only_what_is_sent(http, asha):
     headers = bearer(asha["token"])
     before = (await http.get("/api/me", headers=headers)).json()
-    after = (await http.patch("/api/me", json={"city": "Mumbai"}, headers=headers)).json()
+
+    async def change(**fields):
+        return (await http.patch("/api/me", json=fields, headers=headers)).json()
+
+    # An address in the old city can't stay when the city changes.
+    assert (await change(city="Mumbai"))["error"]["code"] == "NEW_ADDRESS_NEEDED"
+    after = await change(city="Mumbai", address="5 Hill Road")
     assert after["city"] == "Mumbai" and after["lat"] != before["lat"]
     assert after["diet"] == "veg" and after["allergens"] == ["peanut"]
-    back = {"city": "Bengaluru", "budget": None}
-    after = (await http.patch("/api/me", json=back, headers=headers)).json()
+    after = await change(city="Bengaluru", address="12 Lake View", budget=None)
     assert after["budget"] is None and after["lat"] == before["lat"]
+
+
+async def test_an_area_gives_the_address_real_coordinates(http, asha):
+    headers = bearer(asha["token"])
+    areas = (await http.get("/api/meta")).json()["cities"]["Bengaluru"]
+    assert "Indiranagar" in areas
+    moved = await http.patch("/api/me", json={"area": "Indiranagar"}, headers=headers)
+    assert (moved.json()["lat"], moved.json()["lng"]) == (12.9719, 77.6412)
+    unknown = await http.patch("/api/me", json={"area": "Bandra West"}, headers=headers)
+    assert unknown.json()["error"]["code"] == "UNKNOWN_AREA"
 
 
 @pytest.mark.parametrize("diet", ["veg", "jain", "eggetarian", "nonveg"])
@@ -77,6 +92,30 @@ async def test_eval_token_matches_the_brief(http, diet):
     assert list(reply.json()) == ["token"]
     me = (await http.get("/api/me", headers=bearer(reply.json()["token"]))).json()
     assert {k: me[k] for k in profile} == profile
+
+
+@pytest.mark.parametrize(
+    ("sent", "stored"),
+    [
+        ({"diet": "Vegetarian", "city": "bangalore"}, {"diet": "veg", "city": "Bengaluru"}),
+        ({"diet": "non-veg", "allergens": "Peanuts, milk"}, {"allergens": ["dairy", "peanut"]}),
+        ({"allergens": ["Tree nuts"]}, {"allergens": ["tree_nut"]}),
+        ({"allergens": ["nuts"]}, {"allergens": ["peanut", "tree_nut"]}),
+        ({"allergens": None, "budget": None}, {"allergens": [], "budget": None}),
+        ({"budget": "500"}, {"budget": 500}),
+        ({"budget": 0}, {"budget": None}),
+        ({}, {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": None}),
+    ],
+)
+async def test_eval_token_understands_other_spellings(http, sent, stored):
+    token = (await http.post("/api/eval/token", json=sent)).json()["token"]
+    me = (await http.get("/api/me", headers=bearer(token))).json()
+    assert {k: me[k] for k in stored} == stored
+
+
+async def test_an_allergen_we_can_not_check_is_refused(http):
+    reply = await http.post("/api/eval/token", json={"allergens": ["sesame"]})
+    assert reply.status_code == 422 and "sesame" in reply.text
 
 
 async def test_eval_token_gives_a_new_user_every_time(eval_token, http):
