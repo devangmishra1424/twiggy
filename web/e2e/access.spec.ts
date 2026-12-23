@@ -42,6 +42,10 @@ for (const path of ["/", "/login", "/signup"])
 
 test("ordering with the keyboard alone", async ({ logIn, page }) => {
   const user = await logIn();
+  let answers = 0;
+  page.on("response", (reply) => {
+    if (reply.request().method() === "POST" && reply.url().endsWith("/api/cart")) answers += 1;
+  });
   const [dish] = await user.dishes();
   await page.goto(`/restaurants/${dish!.restaurant_id}`);
   await expect(user.card(dish!)).toBeVisible();
@@ -56,6 +60,7 @@ test("ordering with the keyboard alone", async ({ logIn, page }) => {
   await expect(user.card(dish!).getByRole("button", { name: "Add" })).toBeFocused(); // not lost
   await page.keyboard.press("Enter");
   await expect(user.card(dish!).getByRole("status")).toHaveText("1");
+  await expect.poll(() => answers).toBe(3); // each of them draws the cart anew
 
   await user.open("Cart");
   const review = user.cartPanel.getByRole("button", { name: "Review order" });
