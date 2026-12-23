@@ -70,6 +70,12 @@ async def test_a_guest_needs_no_form(http):
     await http.post("/api/cart", json={"dish_id": "D9001"}, headers=bearer(one["token"]))
     cart = await http.get("/api/cart", headers=bearer(two["token"]))
     assert cart.json()["items"] == []
+    # They come with what they had lately, as far as this small catalogue has it.
+    before = await http.get("/api/orders", headers=bearer(one["token"]))
+    assert [(o["status"], o["items"][0]["name"], o["total"]) for o in before.json()] == [
+        ("DELIVERED", "Veg Hakka Noodles", 170)
+    ]
+    assert (await http.get("/api/orders", headers=bearer(two["token"]))).json() != before.json()
     nobody = await http.post("/api/auth/guest", json={"like": "zoya"})
     assert nobody.status_code == 404 and "asha, meera" in nobody.json()["error"]["message"]
 
@@ -82,6 +88,8 @@ async def test_a_shared_test_login_starts_with_its_own_profile(http):
     second = (await http.post("/api/auth/login", json=login)).json()
     assert second["user"] == first["user"]
     assert first["user"]["diet"] == "veg" and first["user"]["city"] == "Bengaluru"
+    before = await http.get("/api/orders", headers=bearer(second["token"]))
+    assert before.json()[-1]["items"][0]["name"] == "Veg Hakka Noodles"
     await guests.create_test_logins()  # at the next start of the server
     assert (await http.post("/api/auth/login", json=login)).status_code == 200
 
@@ -204,6 +212,34 @@ async def test_ordering_over_rest(http, eval_token):
 
     stranger = bearer(await eval_token())
     assert (await http.get(f"/api/orders/{order_id}", headers=stranger)).status_code == 404
+
+
+async def test_ordering_again_over_rest(http, eval_token):
+    headers = bearer(await eval_token())
+
+    async def send(path: str, body: dict) -> dict:
+        return (await http.post(path, json=body, headers=headers)).json()
+
+    for dish in ("D9001", "D9003"):
+        await send("/api/cart", {"dish_id": dish})
+    shown = await send("/api/orders/preview", {})
+    placed = await send("/api/orders", {"confirmation_id": shown["confirmation_id"]})
+    order = f"/api/orders/{placed['order_id']}"
+    await send("/api/cart", {"dish_id": "D9021"})
+
+    refused = (await send(f"{order}/change", {}))["error"]
+    assert refused["code"] == "CART_NOT_EMPTY"
+    assert refused["message"] == "Your cart already has food from Dosa Junction 2."
+    await http.patch("/api/me", json={"allergens": ["peanut"]}, headers=headers)
+    filled = await send(f"{order}/change", {"start_new_cart": True})
+    assert [line["dish_id"] for line in filled["cart"]["items"]] == ["D9001"]
+    # The web app shows these texts, so there is no id in them and no advice for an assistant.
+    assert filled["left_out"] == [
+        "Peanut Podi Dosa contains peanut, which is on your allergy list. It can't be ordered."
+    ]
+    assert (await http.get(order, headers=headers)).json()["status"] == "CANCELLED"
+    # Pressed twice: the cart is right already.
+    assert (await send(f"{order}/again", {}))["cart"] == filled["cart"]
 
 
 async def test_the_search_box(http, eval_token):

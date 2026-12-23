@@ -16,7 +16,8 @@ right before the question.
 """
 
 import secrets
-from datetime import timedelta
+from collections.abc import Iterable
+from datetime import datetime, timedelta
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,7 +37,7 @@ from app.core.catalog import get_restaurant
 from app.core.errors import RuleError
 from app.core.orders import order_view
 from app.core.views import PlaceOrderResult, Preview, rupees
-from app.models import Cart, CartItem, Confirmation, Order, OrderItem, Restaurant, User
+from app.models import Cart, CartItem, Confirmation, Dish, Order, OrderItem, Restaurant, User
 
 
 async def preview(session: AsyncSession, user: User, max_total: int | None = None) -> Preview:
@@ -61,7 +62,7 @@ async def preview(session: AsyncSession, user: User, max_total: int | None = Non
 
     lines = [cart_line(i) for i in items]
     contains = allergens_in(items)
-    minutes = _prep(items) + _travel(user, restaurant)
+    minutes = _prep(i.dish for i in items) + _travel(user, restaurant)
     over = over_budget_by(user, total)
     remarks = [f"above {rupees(get_settings().high_value_rupees)}"] if _is_large(total) else []
     if over:
@@ -112,29 +113,8 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
             "Use the new confirmation id only after that second yes.",
         )
 
-    order = Order(
-        id=f"ORD-{secrets.token_hex(4).upper()}",
-        user_id=user.id,
-        restaurant_id=restaurant.id,
-        restaurant=restaurant,
-        confirmation_id=confirmation.id,
-        total=total,
-        address=user.address,
-        prep_minutes=_prep(items),
-        travel_minutes=_travel(user, restaurant),
-        placed_at=clock.now(),
-        cancelled_at=None,
-        items=[
-            OrderItem(
-                dish_id=i.dish_id,
-                name=i.dish.name,
-                veg_type=i.dish.veg_type,
-                unit_price=i.dish.price,
-                quantity=i.quantity,
-            )
-            for i in items
-        ],
-    )
+    order = _new_order(user, restaurant, [(i.dish, i.quantity) for i in items], confirmation)
+    order.restaurant = restaurant
     session.add(order)
     await empty_cart(session, cart)
     await session.flush()
@@ -145,6 +125,48 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
         message=f"Order {order.id} is placed. It should arrive in about {view.eta_minutes} "
         "minutes. Use track_order to follow it.",
         order=view,
+    )
+
+
+async def add_past_order(
+    session: AsyncSession, user: User, restaurant: Restaurant, dishes: list[Dish], at: datetime
+) -> None:
+    """Something that one of our sample people had before they came here. See guests.py."""
+    nothing = Cart(user_id=user.id, version=0)
+    confirmation = _new_confirmation(user, nothing, sum(d.price for d in dishes), step=1)
+    confirmation.created_at = confirmation.expires_at = confirmation.used_at = at
+    session.add(confirmation)
+    await session.flush()
+    order = _new_order(user, restaurant, [(dish, 1) for dish in dishes], confirmation)
+    order.placed_at = at
+    session.add(order)
+    await session.flush()
+
+
+def _new_order(
+    user: User, restaurant: Restaurant, lines: list[tuple[Dish, int]], confirmation: Confirmation
+) -> Order:
+    return Order(
+        id=f"ORD-{secrets.token_hex(4).upper()}",
+        user_id=user.id,
+        restaurant_id=restaurant.id,
+        confirmation_id=confirmation.id,
+        total=confirmation.total,
+        address=user.address,
+        prep_minutes=_prep(dish for dish, _ in lines),
+        travel_minutes=_travel(user, restaurant),
+        placed_at=clock.now(),
+        cancelled_at=None,
+        items=[
+            OrderItem(
+                dish_id=dish.id,
+                name=dish.name,
+                veg_type=dish.veg_type,
+                unit_price=dish.price,
+                quantity=quantity,
+            )
+            for dish, quantity in lines
+        ],
     )
 
 
@@ -254,9 +276,9 @@ def _total(items: list[CartItem]) -> int:
     return sum(i.dish.price * i.quantity for i in items)
 
 
-def _prep(items: list[CartItem]) -> int:
+def _prep(dishes: Iterable[Dish]) -> int:
     """The kitchen cooks dishes side by side, so the slowest one sets the time."""
-    return max(i.dish.prep_minutes for i in items)
+    return max(dish.prep_minutes for dish in dishes)
 
 
 def _travel(user: User, restaurant: Restaurant) -> int:

@@ -6,7 +6,6 @@ sentence, and there is nothing to train on eight cuisines and a handful of order
 
 import re
 from collections import Counter
-from datetime import timedelta, timezone
 from typing import NamedTuple
 
 from sqlalchemy import select
@@ -16,8 +15,6 @@ from app.core import clock
 from app.core.views import rupees
 from app.models import Dish, Order, OrderItem, Restaurant, User
 
-# Always the same offset, as India has no summer time. Windows has no "Asia/Kolkata" to look up.
-INDIA = timezone(timedelta(hours=5, minutes=30))
 _GOOD_FOR = {
     "breakfast": {"South Indian", "Healthy"},
     "lunch": {"Biryani", "North Indian", "Healthy"},
@@ -46,7 +43,7 @@ class Taste(NamedTuple):
 
 
 def meal_now() -> str:
-    hour = clock.now().astimezone(INDIA).hour
+    hour = clock.now().astimezone(clock.INDIA).hour
     for start, meal in ((22, "a late bite"), (19, "dinner"), (16, "an evening snack")):
         if hour >= start:
             return meal

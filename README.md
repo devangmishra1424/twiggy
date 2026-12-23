@@ -18,8 +18,8 @@ How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md). What comes next:
 
 ## Try it
 
-On the start page, choose one of four people. You get a new account of your own with their taste,
-and there is no form to fill in.
+On the start page, choose one of four people. You get a new account of your own with their taste
+and a few past orders, and there is no form to fill in.
 
 To test the log-in, use one of these. The password of all four is `twiggy-demo`.
 

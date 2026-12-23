@@ -113,8 +113,8 @@ function People() {
         Try it as one of them
       </h2>
       <p className="mt-1 mb-6 text-muted">
-        No form to fill in. You get an account of your own, with their taste, for as long as you
-        like.
+        No form to fill in. You get an account of your own, with their taste and their past orders,
+        for as long as you like.
       </p>
       {start.error && (
         <p role="alert" className="mb-4 rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
