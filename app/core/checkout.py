@@ -23,7 +23,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.core import clock, diet, eta
+from app.core import clock, diet, eta, together
 from app.core.cart import (
     allergens_in,
     cart_line,
@@ -116,8 +116,9 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
     order = _new_order(user, restaurant, [(i.dish, i.quantity) for i in items], confirmation)
     order.restaurant = restaurant
     session.add(order)
-    await empty_cart(session, cart)
     await session.flush()
+    await together.is_ordered(session, user, order)
+    await empty_cart(session, cart)
     view = order_view(order)
     return PlaceOrderResult(
         status="placed",

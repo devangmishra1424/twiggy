@@ -16,7 +16,7 @@ import uvicorn
 from fastmcp import Client
 
 from app import db, seed
-from app.api import account_routes, chat_routes
+from app.api import account_routes, chat_routes, together_routes
 from app.config import get_settings
 from app.core import accounts, clock, weather
 from app.genie import models, words
@@ -132,7 +132,8 @@ def connect(base_url, eval_token):
 def fresh_limits():
     """All tests share one address, so together they would be too many calls per minute."""
     a = account_routes
-    for limit in (a.few_logins, a.few_signups, a.few_eval_tokens, chat_routes.few_messages):
+    few_joins, few_messages = together_routes.few_joins, chat_routes.few_messages
+    for limit in (a.few_logins, a.few_signups, a.few_eval_tokens, few_joins, few_messages):
         limit.forget()
 
 

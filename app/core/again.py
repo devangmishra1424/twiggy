@@ -6,7 +6,7 @@ and a yes, like any other cart.
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import cart, catalog, orders
+from app.core import cart, catalog, orders, together
 from app.core.errors import RuleError
 from app.core.views import Refilled
 from app.models import User
@@ -41,5 +41,6 @@ async def change_order(
 ) -> Refilled:
     """Cancels an order and puts its dishes back into the cart. Both happen, or neither does."""
     await cart.lock_cart(session, user)  # always before the order, so nobody waits in a circle
-    await orders.cancel(session, user, order_id)
+    order = await orders.cancel(session, user, order_id)
+    await together.is_taken_back(session, user, order.order_id)
     return await order_again(session, user, order_id, start_new_cart)

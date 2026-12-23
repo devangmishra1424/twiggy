@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import db, web
-from app.api import account_routes, chat_routes, ordering_routes
+from app.api import account_routes, chat_routes, ordering_routes, together_routes
 from app.core import weather
 from app.core.errors import RuleError, explain_bad_input
 from app.core.wording import for_person
@@ -82,6 +82,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Twiggy", version="1.0.0", lifespan=lifespan)
 app.include_router(account_routes.router)
 app.include_router(ordering_routes.router)
+app.include_router(together_routes.router)
 app.include_router(chat_routes.router)
 
 app.add_middleware(LimitBody)

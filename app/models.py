@@ -194,6 +194,52 @@ class OrderItem(Base):
     quantity: Mapped[int]
 
 
+# --- Ordering together. Friends come in through a link and need no account. ---
+
+
+class SharedCart(Base):
+    """A link with which friends add food to someone's cart. See core/together.py."""
+
+    __tablename__ = "shared_carts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)  # the end of the link
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    # Whose menu friends see for as long as the cart is empty.
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    open_until: Mapped[datetime]
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"), index=True)
+    friends: Mapped[list["Friend"]] = relationship(
+        lazy="selectin", order_by="Friend.id", cascade="all, delete-orphan"
+    )
+
+
+class Friend(Base):
+    __tablename__ = "friends"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shared_id: Mapped[int] = mapped_column(ForeignKey("shared_carts.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str]
+    diet: Mapped[str] = mapped_column(String(16))
+    allergens: Mapped[list[str]] = mapped_column(JSON)
+    is_done: Mapped[bool] = mapped_column(default=False)  # has chosen everything they want
+    wishes: Mapped[list["FriendDish"]] = relationship(
+        lazy="selectin", order_by="FriendDish.dish_id", cascade="all, delete-orphan"
+    )
+
+
+class FriendDish(Base):
+    """What a friend asked for. The cart alone says what there is."""
+
+    __tablename__ = "friend_dishes"
+    __table_args__ = (CheckConstraint("quantity > 0", name="friend_quantity_positive"),)
+
+    friend_id: Mapped[int] = mapped_column(ForeignKey("friends.id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    quantity: Mapped[int]
+
+
 # --- Genie's conversation, one per user. ---
 
 
