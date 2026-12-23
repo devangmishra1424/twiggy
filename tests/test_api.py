@@ -166,6 +166,54 @@ async def test_everything_needs_a_token(http, headers):
         assert (await http.get(path, headers=headers)).status_code == 401
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"{",
+        b"[" * 5000 + b"]" * 5000,
+        b'{"email": "a@example.com", "password": "\\ud800"}',
+        b'{"email": "\\ud800", "password": "correct horse"}',
+        b'{"email": 5, "password": "my secret"}',
+    ],
+    ids=["not json", "deep", "broken password", "broken email", "wrong type"],
+)
+async def test_odd_input_gets_a_plain_refusal(http, body):
+    reply = await http.post("/api/auth/login", content=body)
+    assert reply.status_code in (400, 422)
+    assert set(reply.json()["error"]) == {"code", "message"}
+    assert "secret" not in reply.text  # an error must not repeat what was sent
+
+
+async def test_text_that_postgres_can_not_store(http, eval_token):
+    headers = bearer(await eval_token())
+    reply = await http.patch("/api/me", json={"name": "A\0B"}, headers=headers)
+    assert reply.status_code in (200, 422)  # SQLite accepts it
+    reply = await http.post("/api/cart", json={"dish_id": "D9001\0"}, headers=headers)
+    assert reply.status_code in (404, 422)
+
+
+async def test_huge_requests_are_refused_unread(http):
+    async def endless():
+        for _ in range(1000):
+            yield b" " * 1024
+
+    for body in (b" " * 100_000, endless()):
+        reply = await http.post("/api/eval/token", content=body)
+        assert reply.status_code == 413
+
+
+async def test_a_database_that_does_not_answer(http, eval_token, monkeypatch):
+    token = await eval_token()
+
+    def broken():
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(db, "engine", broken)
+    reply = await http.get("/api/cart", headers=bearer(token))
+    assert reply.status_code == 503 and reply.json()["error"]["code"] == "TRY_AGAIN"
+    assert "refused" not in reply.text
+
+
 async def test_health_check_does_not_wake_the_database(http):
     statements = []
     listener = event.listens_for(db.engine().sync_engine, "before_cursor_execute")

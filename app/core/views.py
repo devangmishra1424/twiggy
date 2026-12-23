@@ -1,10 +1,14 @@
-"""What the outside world sees. REST and MCP return exactly the same shapes."""
+"""What goes in and out. REST and MCP take the same limits and return the same shapes."""
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+
+# Nothing real is longer than this, and reading a whole page of text would take seconds.
+Id = Annotated[str, Field(max_length=64)]
+Words = Annotated[str, Field(max_length=500)]
 
 
 class OrderStatus(StrEnum):

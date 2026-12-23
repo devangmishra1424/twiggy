@@ -13,11 +13,13 @@ from app.core.places import AREAS
 from app.core.views import (
     CartView,
     Catalogue,
+    Id,
     Menu,
     OrderView,
     PlaceOrderResult,
     Preview,
     SearchResult,
+    Words,
 )
 from app.core.wishes import SortBy, Wishes
 
@@ -25,7 +27,7 @@ router = APIRouter(prefix="/api", tags=["ordering"])
 
 
 class CartChange(BaseModel):
-    dish_id: str
+    dish_id: Id
     quantity: int = Field(default=1, ge=0, le=cart.MAX_QUANTITY)
     mode: cart.Mode = "add"
     start_new_cart: bool = False
@@ -36,7 +38,7 @@ class PreviewOrder(BaseModel):
 
 
 class PlaceOrder(BaseModel):
-    confirmation_id: str
+    confirmation_id: Id
 
 
 class Meta(BaseModel):
@@ -60,7 +62,7 @@ async def get_catalogue(user: CurrentUser) -> Catalogue:
 
 
 @router.get("/understand")
-async def understand(user: CurrentUser, q: Annotated[str, Query(max_length=300)]) -> Wishes:
+async def understand(user: CurrentUser, q: Words) -> Wishes:
     """Reads "spicy veg under 300" as filters."""
     return catalog.understand(q)
 
@@ -68,8 +70,8 @@ async def understand(user: CurrentUser, q: Annotated[str, Query(max_length=300)]
 @router.get("/restaurants")
 async def search_restaurants(
     user: CurrentUser,
-    q: str | None = None,
-    cuisine: str | None = None,
+    q: Words | None = None,
+    cuisine: Words | None = None,
     veg: bool = False,
     max_price: Annotated[int | None, Query(gt=0)] = None,
     min_rating: Annotated[float | None, Query(ge=0, le=5)] = None,
@@ -98,11 +100,12 @@ async def search_restaurants(
 
 @router.get("/restaurants/{restaurant_id}/menu")
 async def get_menu(
-    restaurant_id: str,
+    restaurant_id: Id,
     user: CurrentUser,
-    q: str | None = None,
+    q: Words | None = None,
     veg: bool = False,
     max_price: Annotated[int | None, Query(gt=0)] = None,
+    min_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
     max_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
 ) -> Menu:
     async with db.transaction() as session:
@@ -113,6 +116,7 @@ async def get_menu(
             query=q,
             veg_only=veg,
             max_price=max_price,
+            min_spice_level=min_spice,
             max_spice_level=max_spice,
         )
 
@@ -148,12 +152,12 @@ async def list_orders(user: CurrentUser) -> list[OrderView]:
 
 
 @router.get("/orders/{order_id}")
-async def track_order(order_id: str, user: CurrentUser) -> OrderView:
+async def track_order(order_id: Id, user: CurrentUser) -> OrderView:
     async with db.transaction() as session:
         return await orders.track(session, user, order_id)
 
 
 @router.post("/orders/{order_id}/cancel")
-async def cancel_order(order_id: str, user: CurrentUser) -> OrderView:
+async def cancel_order(order_id: Id, user: CurrentUser) -> OrderView:
     async with db.transaction() as session:
         return await orders.cancel(session, user, order_id)

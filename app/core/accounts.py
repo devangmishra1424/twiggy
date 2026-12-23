@@ -262,6 +262,6 @@ async def _city_centre(session: AsyncSession, name: str) -> tuple[str, float, fl
     if wanted not in cities:
         names = ", ".join(sorted(city for city, _, _ in cities.values()))
         raise RuleError(
-            "UNKNOWN_CITY", f"Twiggy doesn't deliver in {name}. Choose from: {names}.", 422
+            "UNKNOWN_CITY", f"Twiggy doesn't deliver in {name!r}. Choose from: {names}.", 422
         )
     return cities[wanted]

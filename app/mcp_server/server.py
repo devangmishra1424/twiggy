@@ -19,7 +19,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import db
 from app.core import accounts, cart, catalog, checkout, orders
 from app.core.errors import RuleError
-from app.core.views import CartView, Menu, OrderView, PlaceOrderResult, Preview, SearchResult
+from app.core.views import (
+    CartView,
+    Id,
+    Menu,
+    OrderView,
+    PlaceOrderResult,
+    Preview,
+    SearchResult,
+    Words,
+)
 from app.core.wishes import SortBy
 from app.mcp_server.lenient import LenientArguments
 from app.models import User
@@ -80,10 +89,10 @@ async def as_caller() -> AsyncIterator[tuple[AsyncSession, User]]:
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": False}
 
 Query = Annotated[
-    str | None,
+    Words | None,
     Field(
         description="What the user wants, in their words: a dish, cuisine or restaurant name. "
-        "Limits work too, such as 'spicy paneer under 300, no peanuts'."
+        "Limits work too, such as 'spicy paneer under 300, no peanuts'.",
     ),
 ]
 VegOnly = Annotated[
@@ -99,7 +108,7 @@ MaxSpice = Annotated[
 @mcp.tool(title="Search restaurants", annotations=READ_ONLY)
 async def search_restaurants(
     query: Query = None,
-    cuisine: Annotated[str | None, Field(description="Such as 'South Indian'")] = None,
+    cuisine: Annotated[Words | None, Field(description="Such as 'South Indian'")] = None,
     veg_only: VegOnly = False,
     max_price: MaxPrice = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
@@ -117,7 +126,7 @@ async def search_restaurants(
     ] = None,
     limit: Annotated[int, Field(ge=1, description="Restaurants to return, up to 20")] = 5,
     city: Annotated[
-        str | None,
+        Words | None,
         Field(description="Not needed. Twiggy always searches the city of the user's address."),
     ] = None,
 ) -> SearchResult:
@@ -145,7 +154,7 @@ async def search_restaurants(
 
 @mcp.tool(title="Get menu", annotations=READ_ONLY)
 async def get_menu(
-    restaurant_id: Annotated[str, Field(description="Such as R001")],
+    restaurant_id: Annotated[Id, Field(description="Such as R001")],
     query: Query = None,
     veg_only: VegOnly = False,
     max_price: MaxPrice = None,
@@ -171,7 +180,7 @@ async def get_menu(
     annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
 )
 async def add_to_cart(
-    dish_id: Annotated[str, Field(description="Such as D0001")],
+    dish_id: Annotated[Id, Field(description="Such as D0001")],
     quantity: Annotated[int, Field(ge=0, le=cart.MAX_QUANTITY, description="Portions")] = 1,
     mode: Annotated[
         cart.Mode,
@@ -224,7 +233,7 @@ async def preview_order(
 )
 async def place_order(
     confirmation_id: Annotated[
-        str, Field(description="From preview_order, after the user said yes to that preview")
+        Id, Field(description="From preview_order, after the user said yes to that preview")
     ],
 ) -> PlaceOrderResult:
     """Place the previewed order. Call this only after the user has said yes.
@@ -238,7 +247,7 @@ async def place_order(
 
 @mcp.tool(title="Track order", annotations=READ_ONLY)
 async def track_order(
-    order_id: Annotated[str | None, Field(description="Leave out for the latest order")] = None,
+    order_id: Annotated[Id | None, Field(description="Leave out for the latest order")] = None,
 ) -> OrderView:
     """Show an order's status and how many minutes are left. The demo clock runs fast."""
     async with as_caller() as (session, user):
@@ -254,7 +263,7 @@ async def track_order(
         "openWorldHint": False,
     },
 )
-async def cancel_order(order_id: str) -> OrderView:
+async def cancel_order(order_id: Id) -> OrderView:
     """Cancel an order. This works until it is out for delivery."""
     async with as_caller() as (session, user):
         return await orders.cancel(session, user, order_id)

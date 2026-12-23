@@ -4,12 +4,14 @@ Production uses Postgres (Neon) because the web host wipes its disk on every res
 Without DATABASE_URL we use a local SQLite file, so tests and a fresh clone need no setup.
 """
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from sqlalchemy import event
 from sqlalchemy.engine import URL, make_url
+from sqlalchemy.exc import DataError, InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -18,6 +20,9 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.config import ROOT, get_settings
+from app.core.errors import RuleError
+
+logger = logging.getLogger(__name__)
 
 
 def postgres_options(raw: str) -> tuple[URL, dict]:
@@ -95,10 +100,21 @@ def engine() -> AsyncEngine:
 @asynccontextmanager
 async def transaction() -> AsyncIterator[AsyncSession]:
     """One unit of work: commits at the end, rolls back if anything raises."""
-    engine()
-    assert _sessions is not None
-    async with _sessions.begin() as session:
-        yield session
+    try:
+        engine()
+        assert _sessions is not None
+        async with _sessions.begin() as session:
+            yield session
+    except DataError:  # Postgres can't store a NUL character, for example
+        raise RuleError(
+            "BAD_INPUT", "This contains characters or numbers that can't be stored.", 422
+        ) from None
+    except (OperationalError, InterfaceError, OSError) as error:
+        logger.warning("No answer from the database: %r", error)
+        # Trying again is safe even for an order, because a confirmation id works only once.
+        raise RuleError(
+            "TRY_AGAIN", "Twiggy could not reach its database. Try again in a few seconds.", 503
+        ) from error
 
 
 async def close() -> None:

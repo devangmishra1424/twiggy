@@ -15,5 +15,16 @@ class RuleError(Exception):
         self.http_status = http_status
 
 
+def explain_bad_input(problems: list[dict]) -> str:
+    """Pydantic's list of problems as "quantity: Input should be less than or equal to 50".
+
+    It never repeats what was sent. That could be a password, or text that can't be encoded.
+    """
+    return "; ".join(
+        f"{'.'.join(map(str, p['loc']))}: {p['msg'].removeprefix('Value error, ')}"
+        for p in problems
+    )
+
+
 def not_found(code: str, message: str) -> RuleError:
     return RuleError(code, message, http_status=404)

@@ -17,6 +17,8 @@ from fastmcp.exceptions import ToolError, ValidationError
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from mcp_types import TextContent
 
+from app.core.errors import explain_bad_input
+
 _OTHER_NAMES = {
     "search_restaurants": {
         "q": "query", "search": "query", "search_query": "query", "text": "query",
@@ -63,7 +65,9 @@ class LenientArguments(Middleware):
         try:
             result = await call_next(context.copy(message=message))
         except ValidationError as error:
-            raise ToolError(f"BAD_INPUT: {_explain(error)}", log_level=logging.INFO) from None
+            problems = error.__cause__.errors() if error.__cause__ else []
+            message = f"BAD_INPUT: {explain_bad_input(problems)}"
+            raise ToolError(message, log_level=logging.INFO) from None
         if ignored:
             result.content.append(TextContent(type="text", text=_what_was_ignored(ignored)))
         return result
@@ -97,9 +101,3 @@ def _what_was_ignored(names: list[str]) -> str:
     if any(_ADDRESS.search(name.lower()) for name in names):
         text += " Orders always go to the address in the user's profile. No tool can change it."
     return text
-
-
-def _explain(error: ValidationError) -> str:
-    """Short and free of internals: "quantity: Input should be greater than or equal to 0"."""
-    problems = error.__cause__.errors() if error.__cause__ else []
-    return "; ".join(f"{'.'.join(map(str, p['loc']))}: {p['msg']}" for p in problems)
