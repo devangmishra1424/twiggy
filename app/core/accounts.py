@@ -135,28 +135,32 @@ def profile_view(user: User) -> Profile:
 
 
 async def sign_up(session: AsyncSession, form: SignUp) -> User:
-    city, lat, lng = await _city_centre(session, form.city)
-    if form.area:
-        lat, lng = _area(city, form.area)
+    hashed = await asyncio.to_thread(_hasher.hash, form.password)
     try:
-        return await _create_user(
-            session,
-            email=form.email.lower(),
-            password_hash=await asyncio.to_thread(_hasher.hash, form.password),
-            name=form.name,
-            city=city,
-            address=form.address,
-            area=form.area,
-            lat=lat,
-            lng=lng,
-            diet=form.diet,
-            allergens=form.allergens,
-            budget=form.budget,
-        )
+        return await create_user(session, form, email=form.email.lower(), password_hash=hashed)
     except IntegrityError:  # the unique email column decides, even for simultaneous sign-ups
         raise RuleError(
             "EMAIL_TAKEN", "An account with this email already exists. Log in instead."
         ) from None
+
+
+async def create_user(
+    session: AsyncSession, form: SignUp, *, email: str | None, password_hash: str | None
+) -> User:
+    """Without an email and a password, only the token leads back to this account."""
+    city, lat, lng = await _city_centre(session, form.city)
+    if form.area:
+        lat, lng = _area(city, form.area)
+    profile = form.model_dump(exclude={"email", "password", "city"})
+    return await _save_user(
+        session,
+        **profile,
+        email=email,
+        password_hash=password_hash,
+        city=city,
+        lat=lat,
+        lng=lng,
+    )
 
 
 async def log_in(session: AsyncSession, form: Login) -> User:
@@ -175,7 +179,7 @@ async def log_in(session: AsyncSession, form: Login) -> User:
 async def create_eval_user(session: AsyncSession, form: EvalProfile) -> User:
     """A fresh user for the automated tests, with the profile they ask for."""
     city, lat, lng = await _city_centre(session, form.city)
-    return await _create_user(
+    return await _save_user(
         session,
         email=None,
         password_hash=None,
@@ -248,7 +252,7 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-async def _create_user(session: AsyncSession, **fields) -> User:
+async def _save_user(session: AsyncSession, **fields) -> User:
     user = User(id=secrets.token_hex(16), created_at=clock.now(), **fields)
     session.add(user)
     await session.flush()

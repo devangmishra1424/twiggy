@@ -10,7 +10,7 @@ from sqlalchemy import event
 
 from app import db
 from app.config import get_settings
-from app.core import accounts
+from app.core import accounts, guests
 from app.core.views import OrderStatus
 
 # A new address each run, because a Postgres test database outlives the run.
@@ -54,6 +54,36 @@ async def test_sign_up_log_in_and_log_out(http, asha):
     assert (await http.get("/api/me", headers=bearer(token))).status_code == 401
     # Logging out of one device leaves the others alone.
     assert (await http.get("/api/me", headers=bearer(asha["token"]))).status_code == 200
+
+
+async def test_a_guest_needs_no_form(http):
+    people = (await http.get("/api/meta")).json()["people"]
+    assert [p["key"] for p in people] == ["asha", "meera"]  # the others live elsewhere
+    assert "password" not in str(people)
+    one, two = [
+        (await http.post("/api/auth/guest", json={"like": "asha"})).json() for _ in range(2)
+    ]
+    assert one["user"] == two["user"]
+    assert one["user"]["diet"] == "veg" and one["user"]["allergens"] == ["peanut"]
+    assert one["user"]["area"] == "Indiranagar" and one["user"]["email"] is None
+    # Same profile, but each has a cart of their own.
+    await http.post("/api/cart", json={"dish_id": "D9001"}, headers=bearer(one["token"]))
+    cart = await http.get("/api/cart", headers=bearer(two["token"]))
+    assert cart.json()["items"] == []
+    nobody = await http.post("/api/auth/guest", json={"like": "zoya"})
+    assert nobody.status_code == 404 and "asha, meera" in nobody.json()["error"]["message"]
+
+
+async def test_a_shared_test_login_starts_with_its_own_profile(http):
+    login = {"email": "asha@example.com", "password": "twiggy-demo"}
+    first = (await http.post("/api/auth/login", json=login)).json()
+    changed = {"diet": "nonveg", "allergens": [], "city": "Mumbai", "address": "1 Hill Road"}
+    await http.patch("/api/me", json=changed, headers=bearer(first["token"]))
+    second = (await http.post("/api/auth/login", json=login)).json()
+    assert second["user"] == first["user"]
+    assert first["user"]["diet"] == "veg" and first["user"]["city"] == "Bengaluru"
+    await guests.create_test_logins()  # at the next start of the server
+    assert (await http.post("/api/auth/login", json=login)).status_code == 200
 
 
 async def test_tokens_stop_working(new_user, run, move_clock):
@@ -174,6 +204,42 @@ async def test_ordering_over_rest(http, eval_token):
 
     stranger = bearer(await eval_token())
     assert (await http.get(f"/api/orders/{order_id}", headers=stranger)).status_code == 404
+
+
+async def test_the_search_box(http, eval_token):
+    headers = bearer(await eval_token(allergens=["peanut"]))
+
+    async def search(words: str) -> dict:
+        return (await http.get("/api/dishes", params={"q": words}, headers=headers)).json()
+
+    dosas = await search("dosa, cheapest first")
+    assert dosas["dish_ids"] == ["D9021", "D9004", "D9006", "D9007", "D9005"]
+    assert "dosa" in dosas["understood_as"] and dosas["closest"] == [] and dosas["note"] is None
+    [blocked] = dosas["blocked_matches"]
+    assert blocked["name"] == "Peanut Podi Dosa" and "peanut" in blocked["reason"]
+    # The same dishes as in the search for assistants, and in the same order.
+    found = await http.get("/api/restaurants", params={"q": "dosa"}, headers=headers)
+    first = found.json()["restaurants"][0]["matching_dishes"][0]["dish_id"]
+    assert (await search("dosa"))["dish_ids"][0] == first
+
+    nothing = await search("dosa under 50")
+    assert nothing["dish_ids"] == [] and nothing["closest"][0] == "D9021"
+    assert nothing["note"] == "Dishes like this exist, but the cheapest costs ₹80."
+    assert (await search("surprise me"))["note"] is None  # advice to assistants
+
+
+async def test_refusals_are_worded_for_people(http, eval_token):
+    headers = bearer(await eval_token(allergens=["peanut"]))
+    refused = await http.post("/api/cart", json={"dish_id": "D9003"}, headers=headers)
+    assert refused.json()["error"]["message"] == (
+        "Peanut Podi Dosa contains peanut, which is on your allergy list. It can't be ordered."
+    )
+    await http.post("/api/cart", json={"dish_id": "D9001"}, headers=headers)
+    shown = (await http.post("/api/orders/preview", headers=headers)).json()
+    body = {"confirmation_id": shown["confirmation_id"]}
+    placed = (await http.post("/api/orders", json=body, headers=headers)).json()
+    again = (await http.post("/api/orders", json=body, headers=headers)).json()["error"]
+    assert again["code"] == "CONFIRMATION_USED" and again["order_id"] == placed["order_id"]
 
 
 async def test_live_tracking(http, eval_token, monkeypatch):

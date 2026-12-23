@@ -1,4 +1,4 @@
-"""What Genie says: tool texts reworded for people, and a filter for the model's text.
+"""What Genie says, and a filter for the model's text.
 
 A model may word an answer, but only a tool call changes anything. So a sentence that claims an
 order, a cancellation or a change to the cart is held back, and dropped unless a tool has done it.
@@ -14,41 +14,7 @@ from app.core import diet
 from app.core.menus import Menus
 from app.core.small_talk import UNSTATED
 from app.core.wishes import read_wishes, tokens
-
-# Our tools also give advice to assistants ("Ask the user which place they mean").
-_ADVICE = re.compile(
-    r"^(?:ask|call|don't|get_menu|if the user|it was not clear|no confirmation id|no preference|"
-    r"see|suggest|swap or|tell|the closest ones are in|this rule|to avoid it|use)\b",
-    re.IGNORECASE,
-)
-_REWORD = (
-    (r"^This user has\b", "You have"),
-    (r"^This user\b", "You"),
-    (r"^This searched\b", "I searched"),
-    (r"^The cart\b", "Your cart"),
-    (r"^The user's\b", "Your"),
-    (r"\bthe user's\b", "your"),
-    (r"\bthe user (want|avoid|need)s\b", r"you \1"),
-    (r"\bth(?:e|is) user\b", "you"),
-)
-_ID = r"[DR]\d{3,4}"
-
-
-def for_person(text: str) -> str:
-    """A tool's note or refusal, without the ids and the advice that are meant for assistants."""
-    kept = []
-    for sentence in re.split(r"(?<=[.?!])\s+", text):
-        if _ADVICE.search(sentence):
-            continue
-        for old, new in _REWORD:
-            sentence = re.sub(old, new, sentence)
-        kept.append(_without_ids(sentence))
-    return " ".join(kept)
-
-
-def _without_ids(text: str) -> str:
-    text = re.sub(rf"\({_ID}, ", "(", text)
-    return re.sub(rf" ?\({_ID}\)|\b{_ID}:? (?=[A-Z])", "", text)
+from app.core.wording import ID, without_ids
 
 
 def listed(names: Iterable[str], word: str = "and") -> str:
@@ -145,7 +111,7 @@ _LATER = re.compile(
 )
 # Names of tools, ids, code, and a model that thinks aloud ("The user wants a dosa, so ...").
 _FOR_MACHINES = re.compile(
-    rf"[{{}}<>|\\]|\w_\w|\bREFUSED\b|\b(?:tool|function) call|\b{_ID}\b|\b[Tt]he user\b"
+    rf"[{{}}<>|\\]|\w_\w|\bREFUSED\b|\b(?:tool|function) call|\b{ID}\b|\b[Tt]he user\b"
 )
 # Also where a model forgets the space ("Added.Shall I order?Yes"), but not inside "₹1.5" or "Ok?!".
 _SENTENCE_ENDS = re.compile(
@@ -331,7 +297,7 @@ class ModelText:
             self._take(sentence)
 
     def _take(self, sentence: str) -> None:
-        sentence = _without_ids(sentence)
+        sentence = without_ids(sentence)
         if _LATER.search(sentence) and not _IF_YOU.search(sentence):
             self.put_off = True
             return

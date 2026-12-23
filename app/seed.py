@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app import db
 from app.config import get_settings
-from app.core import menus
+from app.core import guests, menus
 from app.core.diet import ALLERGENS
 from app.models import Base, Dish, Restaurant, SeedInfo
 
@@ -29,6 +29,7 @@ async def prepare_database() -> None:
     await _load_dataset()
     async with db.transaction() as session:
         await menus.load(session)
+    await guests.create_test_logins()
 
 
 async def _load_dataset() -> None:

@@ -98,6 +98,16 @@ class SearchResult(BaseModel):
     note: str | None = Field(default=None, description="Read this first when it is present")
 
 
+class DishMatches(BaseModel):
+    """What the words in the search box of the web app point at, as ids from the catalogue."""
+
+    understood_as: str | None
+    dish_ids: list[str] = Field(description="Every dish that fits, the best match first")
+    closest: list[str] = Field(description="Only when nothing fits")
+    blocked_matches: list[BlockedMatch]
+    note: str | None = Field(description="For the user: why nothing fits, or what was not checked")
+
+
 class CatalogueDish(SuggestedDish):
     restaurant_id: str
     blocked: str | None = Field(description="Why this user can't have it, or empty if they can")

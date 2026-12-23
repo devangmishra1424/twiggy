@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from contextlib import suppress
 
 from app import db
-from app.core import cart, diet, hindi, menus, recommend
+from app.core import cart, diet, hindi, menus, recommend, wording
 from app.core.match import similar_places
 from app.core.wishes import describe, tokens
 from app.genie import commands, contents, listen, loop, memory, models, plain, speak, words
@@ -46,7 +46,7 @@ async def answer(now: Situation, token: str, said: str, emit: Emit) -> Turn:
             await _answer(turn)
         except Refused as refusal:
             logger.info("Refused: %s", refusal)
-            reason = speak.for_person(refusal.message)
+            reason = wording.for_person(refusal.message)
             turn.say(reason or "That didn't work. Could you say it another way?")
             if turn.cart_changed:  # by an earlier step, and a changed cart is always shown
                 with suppress(Refused):

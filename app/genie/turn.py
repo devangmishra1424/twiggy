@@ -11,7 +11,7 @@ from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ValidationError
 
-from app.core import catalog, diet, hindi, menus
+from app.core import catalog, diet, hindi, menus, wording
 from app.core.cart import MAX_QUANTITY
 from app.core.match import answers_to, named_places
 from app.core.views import rupees
@@ -207,7 +207,7 @@ class Turn:
         if self.nothing_fits:  # said already, if a model gave up after that
             return
         self.nothing_fits = True
-        why = speak.for_person(result["note"] or "")
+        why = wording.for_person(result["note"] or "")
         if want.in_all > 1 and want.limits:
             each, limit = rupees(want.limits["max_price"]), rupees(self.new_limit)
             why = f"For {want.in_all} portions within {limit}, one can cost {each}. {why}"
@@ -301,7 +301,7 @@ class Turn:
         if dishes:
             self.found |= {d["dish_id"]: d for d in dishes}
             self._show(dishes[:CARDS], exact)
-            self._why_not = "" if exact else speak.for_person(result["note"] or "")
+            self._why_not = "" if exact else wording.for_person(result["note"] or "")
         return result
 
     def _show(self, cards: list[dict], exact: bool) -> None:
@@ -492,7 +492,7 @@ class Turn:
             if refusal.code != "OVER_LIMIT":
                 raise
             self.ask(
-                f"{speak.for_person(refusal.message)} Shall I show you the order anyway?",
+                f"{wording.for_person(refusal.message)} Shall I show you the order anyway?",
                 ["Yes, that's fine", "Find something cheaper"],
                 Waiting(kind="over_limit"),
             )

@@ -204,13 +204,17 @@ async def _valid_confirmation(
         order_id = await session.scalar(
             select(Order.id).where(Order.confirmation_id == confirmation.id)
         )
+        if order_id:
+            raise RuleError(
+                "CONFIRMATION_USED",
+                f"This confirmation id was already used for order {order_id}. No second order was "
+                "made. Use track_order to follow it.",
+                order_id=order_id,
+            )
         raise RuleError(
             "CONFIRMATION_USED",
-            f"This confirmation id was already used for order {order_id}. No second order was "
-            "made. Use track_order to follow it."
-            if order_id
-            else "This confirmation id was already used for a first yes. This order needs a "
-            "second one: call preview_order again, show it to the user and ask if they are sure.",
+            "This confirmation id was already used for a first yes. This order needs a second "
+            "one: call preview_order again, show it to the user and ask if they are sure.",
         )
     if confirmation.expires_at <= clock.now():
         raise RuleError(

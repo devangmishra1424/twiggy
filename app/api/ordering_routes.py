@@ -10,12 +10,13 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.api.deps import CurrentUser
-from app.core import cart, catalog, checkout, orders
+from app.core import cart, catalog, checkout, guests, orders, wording
 from app.core.diet import ALLERGENS, DIETS
 from app.core.places import AREAS
 from app.core.views import (
     CartView,
     Catalogue,
+    DishMatches,
     Id,
     Menu,
     OrderView,
@@ -49,13 +50,18 @@ class Meta(BaseModel):
     cities: dict[str, list[str]]
     diets: list[str]
     allergens: list[str]
+    people: list[guests.Persona]
 
 
 @router.get("/meta")
 async def choices() -> Meta:
-    """The choices for the sign-up form. Needs no login."""
-    cities = {city: list(areas) for city, areas in AREAS.items()}
-    return Meta(cities=cities, diets=list(DIETS), allergens=list(ALLERGENS))
+    """The choices for the start page and the sign-up form. Needs no login."""
+    return Meta(
+        cities={city: list(areas) for city, areas in AREAS.items()},
+        diets=list(DIETS),
+        allergens=list(ALLERGENS),
+        people=guests.personas(),
+    )
 
 
 @router.get("/catalogue")
@@ -63,6 +69,15 @@ async def get_catalogue(user: CurrentUser) -> Catalogue:
     """Every dish in the user's city, about 500, so filters and sliders react at once."""
     async with db.transaction() as session:
         return await catalog.catalogue(session, user)
+
+
+@router.get("/dishes")
+async def search_dishes(user: CurrentUser, q: Words) -> DishMatches:
+    """For the search box: every dish that "spicy veg under 300" points at."""
+    async with db.transaction() as session:
+        found = await catalog.matching_dishes(session, user, q)
+    found.note = wording.for_person(found.note or "") or None
+    return found
 
 
 @router.get("/understand")

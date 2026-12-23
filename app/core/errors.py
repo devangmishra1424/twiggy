@@ -8,11 +8,12 @@ class RuleError(Exception):
     then what to do about it.
     """
 
-    def __init__(self, code: str, message: str, http_status: int = 409):
+    def __init__(self, code: str, message: str, http_status: int = 409, **details: str):
         super().__init__(message)
         self.code = code
         self.message = message
         self.http_status = http_status
+        self.details = details  # what a program needs, such as the id of an order
 
 
 def explain_bad_input(problems: list[dict]) -> str:

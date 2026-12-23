@@ -5,6 +5,7 @@ for this user, clearly marked as something else than what they asked for.
 """
 
 from collections.abc import Iterable
+from typing import NamedTuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +18,7 @@ from app.core.explain import (
     why_empty,
 )
 from app.core.match import (
+    Named,
     Option,
     about,
     add_cuisine,
@@ -32,8 +34,10 @@ from app.core.match import (
 )
 from app.core.views import (
     BlockedDish,
+    BlockedMatch,
     Catalogue,
     CatalogueDish,
+    DishMatches,
     DishOption,
     DishView,
     Menu,
@@ -101,7 +105,34 @@ async def options_at(
     return options
 
 
-async def search(
+class Found(NamedTuple):
+    """Everything that a search turned up."""
+
+    wishes: Wishes
+    named: Named
+    order: SortBy
+    asked: set[str]
+    about: list[Option]  # what the words point at
+    safe: list[Option]  # what this user can have of that
+    fits: list[Option]  # and what is within every limit, the best match first
+    others: list[Option]  # what else this user can have
+    note: str | None
+
+    @property
+    def understood_as(self) -> str | None:
+        parts = [describe(self.wishes), self.named.label and f"from {self.named.label}"]
+        return ", ".join(filter(None, parts)) or None
+
+    @property
+    def alternatives(self) -> list[Option]:
+        return [] if self.fits else _alternatives(self)
+
+    @property
+    def blocked(self) -> list[BlockedMatch]:
+        return blocked_matches(self.about) if self.wishes.dishes else []
+
+
+async def _find(
     session: AsyncSession,
     user: User,
     *,
@@ -115,9 +146,7 @@ async def search(
     min_spice_level: int | None = None,
     max_spice_level: int | None = None,
     sort_by: SortBy | None = None,
-    limit: int = 10,
-) -> SearchResult:
-    """Open restaurants in the user's city with at least one dish that fits every wish."""
+) -> Found:
     catalogue = menus.current()
     city_places = catalogue.in_city(user.city)
 
@@ -174,29 +203,46 @@ async def search(
             f"budget. The cheapest is {rupees(cheapest)}. Tell them before adding it."
         )
     notes += what_was_not_checked(user, wishes)
+    note = " ".join(notes) or None
+    return Found(wishes, named, order, asked, found, safe, fits, others, note)
 
+
+async def search(session: AsyncSession, user: User, *, limit: int = 10, **filters) -> SearchResult:
+    """Open restaurants in the user's city with at least one dish that fits every wish.
+
+    The filters are those of `_find`."""
+    found = await _find(session, user, **filters)
+    wanted = found.wishes.dishes
     by_place: dict[Restaurant, list[Option]] = {}
-    for o in fits:
+    for o in found.fits:
         by_place.setdefault(o.restaurant, []).append(o)
     ranked = list(by_place)
-    if order == "rating":
+    if found.order == "rating":
         ranked.sort(key=lambda r: -r.rating)
-    if len(wishes.dishes) > 1:  # "dosa and vada": a place that has both comes first
-        ranked.sort(
-            key=lambda r: -sum(any(matches(o, d) for o in by_place[r]) for d in wishes.dishes)
-        )
-    understood = [describe(wishes), named.label and f"from {named.label}"]
+    if len(wanted) > 1:  # "dosa and vada": a place that has both comes first
+        ranked.sort(key=lambda r: -sum(any(matches(o, d) for o in by_place[r]) for d in wanted))
     return SearchResult(
         city=user.city,
-        understood_as=", ".join(filter(None, understood)) or None,
+        understood_as=found.understood_as,
         restaurants=[
-            _match(user, r, by_place[r], wishes.dishes)
-            for r in ranked[: max(1, min(limit, MAX_RESULTS))]
+            _match(user, r, by_place[r], wanted) for r in ranked[: max(1, min(limit, MAX_RESULTS))]
         ],
         total_matches=len(ranked),
-        blocked_matches=blocked_matches(found) if wishes.dishes else [],
-        alternatives=[] if fits else _alternatives(wishes, order, asked, others, found, safe),
-        note=" ".join(notes) or None,
+        blocked_matches=found.blocked,
+        alternatives=[option_view(o) for o in found.alternatives],
+        note=found.note,
+    )
+
+
+async def matching_dishes(session: AsyncSession, user: User, query: str) -> DishMatches:
+    """The same search for the web app, which has all dishes already and shows every match."""
+    found = await _find(session, user, query=query)
+    return DishMatches(
+        understood_as=found.understood_as,
+        dish_ids=[o.dish.id for o in found.fits],
+        closest=[o.dish.id for o in found.alternatives],
+        blocked_matches=found.blocked,
+        note=found.note,
     )
 
 
@@ -345,18 +391,12 @@ def _only_veg(w: Wishes) -> None:
     w.diet, w.diet_for_all = "jain" if w.diet == "jain" else "veg", True
 
 
-def _alternatives(
-    w: Wishes,
-    order: SortBy,
-    asked: set[str],
-    others: list[Option],
-    found: list[Option],
-    safe: list[Option],
-) -> list[DishOption]:
-    cuisines = {o.restaurant.cuisine for o in found}
+def _alternatives(found: Found) -> list[Option]:
+    w, safe = found.wishes, found.safe
+    cuisines = {o.restaurant.cuisine for o in found.about}
     wanted = " ".join(w.dishes).split()
     similar = sorted(
-        [o for o in others if within_limits(o, w)] or ([] if safe else others),
+        [o for o in found.others if within_limits(o, w)] or ([] if safe else found.others),
         key=lambda o: (
             missed_by(o, w),
             -overlap(o, wanted),
@@ -366,10 +406,9 @@ def _alternatives(
         ),
     )
     # The right food at the wrong price or time, and then other food within the limits.
-    nearest = sorted(safe, key=lambda o: (missed_by(o, w), rank(o, order, asked)))
+    nearest = sorted(safe, key=lambda o: (missed_by(o, w), rank(o, found.order, found.asked)))
     closest = varied(nearest, ALTERNATIVES // 2 if similar else ALTERNATIVES)
-    closest += varied(similar, ALTERNATIVES - len(closest))
-    return [option_view(o) for o in closest]
+    return closest + varied(similar, ALTERNATIVES - len(closest))
 
 
 def _other_city(asked: str | None, home: str) -> str | None:

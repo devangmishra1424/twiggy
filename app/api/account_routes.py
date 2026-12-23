@@ -1,11 +1,11 @@
 """Sign up, log in, profile and tokens."""
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import db
 from app.api.deps import Bearer, CurrentUser, RateLimit
-from app.core import accounts
+from app.core import accounts, guests
 from app.models import User
 
 router = APIRouter(prefix="/api", tags=["accounts"])
@@ -20,6 +20,10 @@ class Token(BaseModel):
 
 class Session(Token):
     user: accounts.Profile
+
+
+class Guest(BaseModel):
+    like: str = Field(description="The key of one of the people in /api/meta")
 
 
 async def _token_for(session, user: User, label: str) -> str:
@@ -38,6 +42,16 @@ async def sign_up(form: accounts.SignUp) -> Session:
 async def log_in(form: accounts.Login) -> Session:
     async with db.transaction() as session:
         user = await accounts.log_in(session, form)
+        await guests.restore(session, user)
+        token = await _token_for(session, user, "web")
+        return Session(token=token, user=accounts.profile_view(user))
+
+
+@router.post("/auth/guest", status_code=201, dependencies=[Depends(few_signups)])
+async def try_it(guest: Guest) -> Session:
+    """One click instead of a form: a new account with a ready-made profile."""
+    async with db.transaction() as session:
+        user = await guests.create_guest(session, guest.like)
         token = await _token_for(session, user, "web")
         return Session(token=token, user=accounts.profile_view(user))
 

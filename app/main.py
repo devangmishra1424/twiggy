@@ -11,9 +11,10 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app import db
+from app import db, web
 from app.api import account_routes, chat_routes, ordering_routes
 from app.core.errors import RuleError, explain_bad_input
+from app.core.wording import for_person
 from app.mcp_server.server import mcp_app
 from app.seed import prepare_database
 
@@ -91,14 +92,15 @@ app.add_middleware(
 )
 
 
-def _error(code: str, message: str, status: int) -> JSONResponse:
+def _error(code: str, message: str, status: int, **details: str) -> JSONResponse:
     """Every error from the REST API has this shape."""
-    return JSONResponse({"error": {"code": code, "message": message}}, status)
+    return JSONResponse({"error": {"code": code, "message": message, **details}}, status)
 
 
 @app.exception_handler(RuleError)
 async def show_refusal(_: Request, refusal: RuleError) -> JSONResponse:
-    return _error(refusal.code, refusal.message, refusal.http_status)
+    message = for_person(refusal.message) or refusal.message  # the web app shows it as it is
+    return _error(refusal.code, message, refusal.http_status, **refusal.details)
 
 
 @app.exception_handler(RequestValidationError)
@@ -127,3 +129,6 @@ async def healthz() -> dict:
     up Neon's free monthly compute hours before the review window ends.
     """
     return {"status": "ok"}
+
+
+web.serve(app)  # last, because it answers every other address
