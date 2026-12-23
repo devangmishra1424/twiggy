@@ -5,7 +5,7 @@ places use it: the query of search_restaurants, the search box in the web app, a
 model is available.
 
 It works in steps, and each step removes the words it has understood: time, rating, price, diet,
-spice, order. On the way, every kind of "no" becomes the same word. What is left is food.
+weather, spice, order. On the way, every kind of "no" becomes the same word. What is left is food.
 
 It never guesses about safety. If someone says "no sesame" and no menu mentions sesame, the word
 ends up in `cannot_check`. If it can't tell whether "peanuts give me hives" is a wish or an allergy,
@@ -20,7 +20,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.core import diet
+from app.core import diet, moods
 from app.core.small_talk import SMALL_TALK, TASTES, UNSTATED
 from app.core.views import rupees
 
@@ -232,6 +232,32 @@ _FASTING = (
     r"(?:for|break|breaking|after) (?:my|our|his|her) fast|fasting)\b(?! (?:food )?delivery)"
 )
 _ASKS_FOR = r"\b(?:want|need|like|love|order|show|get|give)(?: (?:me|us|some|an?|the|any|extra))*"
+# "Hot" alone means spicy here. In "a hot day" it is the weather, and in "something hot and crispy"
+# or "it's raining, something hot" it is how food should arrive.
+_RAIN = r"\b(?<!not )(?<!no )(?:rain(?:s|y|ing)?|drizzl\w+|monsoon|pouring|ba+rish\w*|bars?a+t)\b"
+_WHEN = r"(?:(?:day|night|morning|afternoon|evening)s?(?! (?:snack|meal|bite)s?\b)|weather)"
+_THERE = r"(?:today|tonight|outside|out|here|(?:right )?now|in here|this (?:\w+noon|\w+ing|week))"
+_ITS = r"\b(?:its|it is|feels?|feeling|todays?|im|so|too|very|really)(?: \w+){0,2}?"
+_HOT = r"(?:hot|sunny|humid|boiling|scorching|sweltering)"
+_COLD = r"(?:cold|chilly|freezing|nippy)"
+_HEAT = (
+    rf"\b{_HOT} {_WHEN}\b|{_ITS} {_HOT} {_THERE}\b|\b(?:im|i am) (?:\w+ )?hot\b|"
+    r"(?<!take)(?<!handle)(?<!stand)(?<!bring) (?:the|this|such) heat(?:wave)?\b|"
+    r"\bheat ?wave\b|\bsummers?\b|\bgarmi\b|"
+    rf"{_ITS} {_HOT}\b(?=.* (?:cool|cold|chilled|light|refreshing)\b)"
+)
+_CHILL = (
+    rf"\b{_COLD} {_WHEN}\b|{_ITS} {_COLD}(?: {_THERE})?\b|\b(?:the|this|such) cold\b|"
+    r"\bwinters?\b|\bthandi?\b|\bsardi(?:yon)?\b"
+)
+_THIS_WEATHER = (
+    r"\b(?:the|this|todays?|current|such) weather\b|\bweather (?:now|today)\b|\bmausam\b"
+)
+_SERVED_HOT = (
+    r"\b(?:piping|steaming) hot\b|\bhot (?:meal|breakfast|lunch|dinner)\b|"
+    r"\bhot (?:and|n|&) (?=crisp|crunch|fresh|fill|comfort|hearty|cheesy|light)"
+)
+_SERVED_COLD = r"\b((?:some|any)thing|kuch|some|and) (?:cool|cold|chilled)\b(?! (?:coffee|drink))"
 # No dish lists these, but food marked Jain never has them.
 JAIN_AVOIDS = {"onion", "garlic", "aloo"}
 MEAT = {"chicken", "mutton", "fish", "prawn", "crab", "egg"}
@@ -248,7 +274,9 @@ class Wishes(BaseModel):
     people: int | None = None  # "for two"
     unknown: list[str] = []  # words that no menu uses, such as "pizza"
     unsure: list[str] = []  # allergens named without a clear "no", where one may be meant
-    tastes: list[str] = []  # such as "filling", which no menu says anything about
+    like: list[str] = []  # such as "crispy", see moods.py
+    weather: moods.Weather | Literal["now"] | None = None  # "now" is "for this weather"
+    tastes: list[str] = []  # such as "juicy", which no menu says anything about
     unstated: list[str] = []  # such as "halal", which nobody may promise for the same reason
     diet: Literal["veg", "jain", "eggetarian", "nonveg"] | None = None
     # "I'm vegetarian" or "only veg", and not just the second dish in "chicken rice and veg rice"
@@ -302,6 +330,7 @@ def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
     _read_price(reader, wishes)
     _read_diet(reader, wishes)
     _read_company(reader, wishes)
+    _read_weather(reader, wishes)
     made_of = {m[1] for m in _MADE_OF.finditer(reader.rest)}
     reader.rest = _with_one_kind_of_no(reader.rest)
     _read_spice(reader, wishes)
@@ -484,6 +513,18 @@ def _read_diet(reader: _Reader, wishes: Wishes) -> None:
         wishes.diet = "jain"
 
 
+def _read_weather(reader: _Reader, wishes: Wishes) -> None:
+    for weather, words in (("rain", _RAIN), ("heat", _HEAT), ("cold", _CHILL)):
+        if reader.take(words):
+            wishes.weather = wishes.weather or weather
+    if reader.take(_THIS_WEATHER) and not wishes.weather:
+        wishes.weather = "now"
+    reader.take(_SERVED_HOT)
+    if wishes.weather in ("rain", "cold"):
+        reader.take(r"\bhot\b")
+    reader.rest = re.sub(_SERVED_COLD, r"\1 cooling", reader.rest)
+
+
 def _read_spice(reader: _Reader, wishes: Wishes) -> None:
     degree = r"(?:too |very |so |that |the |much |extra |zyada )*"
     most = r"(?:at most|under|below|max(?:imum)?|up ?to)"
@@ -497,7 +538,7 @@ def _read_spice(reader: _Reader, wishes: Wishes) -> None:
             wishes.max_spice_level = int(m[1])
     elif reader.take(rf"\bmedium(?: {_SPICY})?\b|\b{_SPICY} (?:but )?no (?:too|very) {_SPICY}\b"):
         wishes.min_spice_level, wishes.max_spice_level = 2, 3
-    elif reader.take(rf"\bno {degree}{_SPICY}\b|\bleast {_SPICY}\b"):
+    elif reader.take(rf"\bno {degree}(?:{_SPICY}|(?:any )?heat)\b|\bleast {_SPICY}\b"):
         wishes.max_spice_level = 1
     elif reader.take(
         rf"\b(?:less|low|lightly|kam) {_SPICY}\b|\b{_SPICY} kam\b|\bmild\w*\b|\bbland\b"
@@ -618,6 +659,8 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
         avoiding = None
         if is_unstated(word):
             wishes.unstated.append(word)
+        elif word in moods.WORDS and word not in vocabulary:
+            wishes.like.append(word)
         elif _singular(word) in TASTES and word not in vocabulary:
             wishes.tastes.append(word)
         elif known := _known(word, vocabulary, wishes):
@@ -656,7 +699,8 @@ def _look_back(text: str, wishes: Wishes, empty_no: bool, made_of: set[str]) -> 
         wishes.portions = {d: n for d, n in wishes.portions.items() if d in wishes.dishes}
     no_left = empty_no or re.search(r"\b(?:do|does|did|should|is|are|ca|wo|would)nt\b", text)
     # "My doctor warned me about soy", but not "noodles in soy sauce".
-    other_words = wishes.tastes or any(map(_is_small_talk, re.findall(r"[a-z]+", text)))
+    a_taste = wishes.tastes or wishes.like
+    other_words = a_taste or any(map(_is_small_talk, re.findall(r"[a-z]+", text)))
     doubt = no_left or other_words or set(wishes.unknown) - made_of
     if doubt or wishes.cannot_check:
         alone = [w for w in [*wishes.dishes, *wishes.unknown] if diet.allergens_named(w)]
@@ -729,9 +773,21 @@ def _known(word: str, vocabulary: set[str], wishes: Wishes) -> str | None:
     return None
 
 
+_FOR_THE_WEATHER = {
+    "rain": "good in the rain",
+    "heat": "good in the heat",
+    "cold": "good in the cold",
+    "now": "good in this weather",
+}
+
+
 def describe(w: Wishes) -> str | None:
     """One line that says how the words were read, so a mistake is easy to spot."""
     parts = [" or ".join(w.dishes)] if w.dishes else []
+    if w.like:
+        parts.append(" and ".join(dict.fromkeys(w.like)))
+    if w.weather:
+        parts.append(_FOR_THE_WEATHER[w.weather])
     if w.usual:
         parts.append("ordered before")
     if w.diet:

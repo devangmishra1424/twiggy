@@ -53,6 +53,7 @@ SMALL_TALK = set(
     luxurious expensive pricey costly classic traditional authentic homemade homely modern
     unique local famous favourite favorite fav ideal suitable appropriate possible impossible
     important urgent urgently easy difficult hard late early lately super mega ultra max mini
+    suit suits suited beat
     gigantic enormous massive generous low high satisfied ready happy sad angry mad tired
     bored lazy sleepy busy excited nervous lonely stressed stress exhausted thirsty peckish
     famished afraid worried glad proud terrible horrible awful poor reasonable economical trending

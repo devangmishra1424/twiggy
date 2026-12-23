@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     other_base_url: str = ""
     other_api_key: str = ""
 
+    # Empty turns the weather off, as the tests and the evals do.
+    weather_url: str = "https://api.open-meteo.com/v1/forecast"
+
     # From one address. The evals need more.
     chat_messages_per_minute: int = 60
 

@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from contextlib import suppress
 
 from app import db
-from app.core import cart, diet, hindi, menus, recommend, wording
+from app.core import cart, diet, hindi, menus, recommend, weather, wording
 from app.core.match import similar_places
 from app.core.wishes import describe, tokens
 from app.genie import (
@@ -101,6 +101,8 @@ async def _answer(turn: Turn) -> None:
             await commands.go_back(turn)
             return
 
+    if turn.wishes.weather == "now" and not turn.text:  # "what's good for this weather?"
+        turn.say(weather.in_words(turn.user.city))
     if (unread := hindi.unread(turn.said)) and not await words.translate(turn):
         turn.say(f"I can't read {speak.listed(unread[:3])}. Could you write it in English letters?")
         return

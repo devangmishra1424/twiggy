@@ -139,13 +139,13 @@ async def test_what_the_menus_do_not_say(chat, model):
 
 
 async def test_a_wish_that_only_a_model_understands(chat, model):
-    """ "What do you feel like?" would be a poor answer to "something warm"."""
-    said = "something warm and comforting for a rainy day"
+    """ "What do you feel like?" would be a poor answer to "something juicy"."""
+    said = "something juicy and salty for a long day"
     model.will("Plain Dosa comes straight from the pan.")
     answer = await (await chat()).say(said)
     assert answer.tools == ["search_restaurants"]
     assert answer.text.endswith("Shall I add Plain Dosa from Dosa Junction 2 for ₹80?")
-    assert "The menus don't say which dishes are 'warm' or 'comforting'" in model.saw()
+    assert "The menus don't say which dishes are 'juicy' or 'salty'" in model.saw()
 
     models.current().models.clear()  # without a model, that question is the best one
     assert (await (await chat()).say(said)).text == "What do you feel like?"

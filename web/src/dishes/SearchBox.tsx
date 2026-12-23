@@ -13,10 +13,9 @@ import { count, groupBy, kindOf, rupees } from "../ui/format";
 import { useWide } from "../ui/useWide";
 import { orderable } from "./compare";
 import { useAddress, withFilters, withoutFilters, withWord } from "./filters";
+import { TryThis } from "./TryThis";
 
-const TRY = ["spicy under 300", "a light lunch", "something sweet", "rice, in 25 minutes"];
-
-interface Idea {
+interface Suggestion {
   name: string;
   hint: string;
   picture: ReactNode;
@@ -29,7 +28,7 @@ export function SearchBox({ words }: { words: string }) {
   const text = typed.since === words ? typed.text : words; // after a search the new words count
   const [chosen, choose] = useState<number | null>(null); // -1 is the box, null a closed list
   const box = useRef<HTMLInputElement>(null);
-  const ideas = useIdeas(chosen === null ? "" : text, search);
+  const ideas = useSuggestions(chosen === null ? "" : text, search);
   const isOpen = ideas.length > 0;
 
   function show(next: string) {
@@ -41,7 +40,7 @@ export function SearchBox({ words }: { words: string }) {
     changeAddress((now) => withWord(now, "q", next.trim()));
     box.current?.blur(); // a phone's keyboard would cover what was found
   }
-  function pick(idea: Idea) {
+  function pick(idea: Suggestion) {
     show(words);
     idea.go();
   }
@@ -139,21 +138,7 @@ export function SearchBox({ words }: { words: string }) {
           </div>
         )}
       </div>
-      {!words && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 pl-5 text-sm text-muted">
-          Try
-          {TRY.map((idea) => (
-            <button
-              key={idea}
-              type="button"
-              onClick={() => search(idea)}
-              className="py-1 font-semibold text-leaf-700 underline-offset-4 hover:underline"
-            >
-              {idea}
-            </button>
-          ))}
-        </p>
-      )}
+      {!words && <TryThis search={search} />}
     </search>
   );
 }
@@ -163,7 +148,7 @@ const picture = (dish: string) => <DishArt name={dish} className="size-11 shrink
 const MOST = { dishes: 3, cuisines: 2, restaurants: 2 };
 
 /** Only what this person can have now. */
-function useIdeas(typed: string, search: (words: string) => void): Idea[] {
+function useSuggestions(typed: string, search: (words: string) => void): Suggestion[] {
   const { data: catalogue } = useCatalogue();
   const [, changeAddress] = useAddress();
   const goTo = useNavigate();

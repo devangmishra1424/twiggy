@@ -24,6 +24,7 @@ export default defineConfig({
       CHAT_MESSAGES_PER_MINUTE: "600", // all these users share one address
       GEMINI_API_KEY: "", // plain rules, so the same words always get the same answer
       GROQ_API_KEY: "",
+      WEATHER_URL: "",
     },
   },
 });

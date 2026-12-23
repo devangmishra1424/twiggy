@@ -111,6 +111,14 @@ export interface Meals {
   note: string | null;
 }
 
+/** What suits the weather, the hour and this person. */
+export interface Ideas {
+  weather: { kind: "rain" | "heat" | "cold"; says: string } | null;
+  searches: string[];
+  /** For Genie. */
+  messages: string[];
+}
+
 export interface DishMatches {
   understood_as: string | null;
   dish_ids: string[];

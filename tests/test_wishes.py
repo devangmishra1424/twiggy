@@ -585,7 +585,7 @@ def test_words_in_a_script_that_code_cannot_read():
         ("oh wait, it's my girlfriend's birthday on Friday", {}),
         ("I'll have a better vada", {"dishes": ["vada"]}),  # not a butter vada
         ("Merry Christmas! Some quick bites, please", {"sort_by": "eta"}),
-        ("something warm and filling", {"tastes": ["warm", "filling"]}),
+        ("something warm and juicy", {"like": ["warm"], "tastes": ["juicy"]}),
         # A dish word stays one, and what matters for someone's health is never dropped in silence.
         ("a light lunch", {"dishes": ["light"]}),
         ("I am diabetic", {"unstated": ["diabetic"]}),
@@ -597,7 +597,7 @@ def test_words_in_a_script_that_code_cannot_read():
         # Next to an allergen, small talk is a warning.
         ("eggs and I broke up", {"dishes": ["egg"], "unsure": ["egg"]}),
         ("suddenly, prawns", {"dishes": ["prawn"], "unsure": ["prawn"]}),
-        ("eggs feel too heavy", {"dishes": ["egg"], "tastes": ["heavy"], "unsure": ["egg"]}),
+        ("eggs feel too heavy", {"dishes": ["egg"], "like": ["heavy"], "unsure": ["egg"]}),
     ],
 )
 def test_small_talk_is_not_food(text, wishes):

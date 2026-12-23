@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.api.deps import CurrentUser
-from app.core import again, cart, catalog, checkout, diet, guests, orders, plan, wording
+from app.core import again, cart, catalog, checkout, diet, guests, ideas, orders, plan, wording
 from app.core.diet import ALLERGENS, DIETS
 from app.core.errors import RuleError
 from app.core.places import AREAS
@@ -83,6 +83,13 @@ async def choices() -> Meta:
         allergens=list(ALLERGENS),
         people=guests.personas(),
     )
+
+
+@router.get("/ideas")
+async def what_to_have(user: CurrentUser) -> ideas.Ideas:
+    """What suits this person now, by the weather and the hour, for the search box and Genie."""
+    async with db.transaction() as session:
+        return await ideas.ideas(session, user)
 
 
 @router.get("/catalogue")

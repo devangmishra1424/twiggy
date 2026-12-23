@@ -282,3 +282,12 @@ test("a connection that dies without a sign is noticed", async ({ logIn, page })
   await page.clock.fastForward(4_000); // the pause before the next try
   await expect(headline).not.toHaveText(before);
 });
+
+test("the dishes don't wait for ideas that fail", async ({ logIn, page, expected }) => {
+  expected.push(/503/);
+  await logIn();
+  await page.route("**/api/ideas", (route) => route.fulfill({ status: 503, body: "{}" }));
+  await page.goto("/");
+  await expect(page.getByRole("article").first()).toBeVisible({ timeout: 2000 });
+  await expect(page.getByText(/^Try/)).toHaveCount(0);
+});

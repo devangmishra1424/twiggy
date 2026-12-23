@@ -2,9 +2,10 @@
 
 import re
 from collections.abc import Callable, Collection, Iterable
+from functools import lru_cache
 from typing import NamedTuple
 
-from app.core import diet
+from app.core import diet, moods
 from app.core.recommend import base_name
 from app.core.wishes import MEAT, SortBy, Wishes
 from app.models import Dish, Restaurant
@@ -82,6 +83,25 @@ def within_limits(o: Option, w: Wishes) -> bool:
         and (w.min_spice_level is None or o.dish.spice_level >= w.min_spice_level)
         and (w.max_spice_level is None or o.dish.spice_level <= w.max_spice_level)
     )
+
+
+def as_they_like(options: list[Option], w: Wishes) -> list[Option]:
+    """Those that are crispy, or good in the rain. A wish that none of them meets hides nothing.
+    It moves to `tastes`, so that the note can say so."""
+    # In "a crispy dosa and a soft idli" each word is about one dish only.
+    one_wish = len(w.dishes) < 2
+    if w.weather:
+        some = [o for o in options if one_wish and moods.is_good_in(o.dish.name, w.weather)]
+        if not some:
+            w.weather = None
+        options = some or options
+    for word in list(w.like):
+        some = [o for o in options if one_wish and moods.is_like(o.dish.name, word)]
+        if not some:
+            w.like.remove(word)
+            w.tastes.append(word)
+        options = some or options
+    return options
 
 
 def add_cuisine(w: Wishes, kitchen: Wishes) -> None:
@@ -184,5 +204,6 @@ def similar_places(label: str, places: list[Restaurant]) -> list[Restaurant]:
     return best[:3]
 
 
+@lru_cache(maxsize=1000)  # every search needs it for every restaurant
 def _without_number(name: str) -> str:
     return re.sub(r"\s+\d+$", "", name)

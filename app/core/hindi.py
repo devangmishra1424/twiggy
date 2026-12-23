@@ -43,6 +43,8 @@ salad सलाद | gulab गुलाब | jamun जामुन | rasmalai �
 chikki चिक्की | hyderabadi हैदराबादी | chinese चाइनीज | south साउथ | north नॉर्थ | indian इंडियन
 meetha मीठा मीठी मिठाई | teekha तीखा तीखी मसालेदार | mirch मिर्च मिर्ची | sasta सस्ता सस्ती
 halka हल्का हल्की
+baarish बारिश बरसात | garmi गर्मी गरमी | thand ठंड ठंडी | thanda ठंडा ठंडे | sardi सर्दी
+garam गरम गर्म गरमागरम | mausam मौसम | karara करारा करारी | crispy क्रिस्पी
 
 mumbai मुंबई | delhi दिल्ली | pune पुणे | chennai चेन्नई | hyderabad हैदराबाद | bengaluru बेंगलुरु बैंगलोर
 """

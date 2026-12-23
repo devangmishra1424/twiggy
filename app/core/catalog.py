@@ -4,12 +4,12 @@ A search that finds nothing still answers: it says why, and lists the closest di
 for this user, clearly marked as something else than what they asked for.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import NamedTuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import diet, eta, hindi, menus, places, recommend, untrusted
+from app.core import diet, eta, hindi, menus, moods, places, recommend, untrusted, weather
 from app.core.errors import RuleError, not_found
 from app.core.explain import (
     beyond_the_limits,
@@ -22,6 +22,7 @@ from app.core.match import (
     Option,
     about,
     add_cuisine,
+    as_they_like,
     is_wanted_food,
     matches,
     missed_by,
@@ -80,10 +81,14 @@ def _unknown_restaurant(wanted: str) -> RuleError:
 
 
 async def options_at(
-    session: AsyncSession, user: User, restaurants: list[Restaurant], meal: str | None = None
+    session: AsyncSession,
+    user: User,
+    restaurants: list[Restaurant],
+    meal: str | None = None,
+    said: moods.Weather | None = None,
 ) -> list[Option]:
     """Every dish at these places, with what this user needs to know about each."""
-    taste = await recommend.taste_of(session, user, meal)
+    taste = await recommend.taste_of(session, user, meal, said)
     options = []
     for r in restaurants:
         travel = eta.travel_minutes(r.lat, r.lng, user.lat, user.lng)
@@ -166,9 +171,11 @@ async def _find(
     if veg_only:
         _only_veg(wishes)
     order = sort_by or wishes.sort_by or "recommended"
+    outside = _look_outside(wishes, user.city)
 
     open_places = [r for r in city_places if r.is_open]
-    here = await options_at(session, user, open_places, recommend.meal_named(query))
+    meal = recommend.meal_named(query)
+    here = await options_at(session, user, open_places, meal, wishes.weather)
     chosen = here
     if named.label:
         ids = {r.id for r in named.places}
@@ -178,10 +185,10 @@ async def _find(
     safe = [o for o in found if o.block is None and is_wanted_food(o, wishes)]
     others = [o for o in chosen or here if o.block is None and is_wanted_food(o, wishes)]
     asked = set(tokens(query))
-    fits = [o for o in safe if within_limits(o, wishes)]
+    fits = as_they_like([o for o in safe if within_limits(o, wishes)], wishes)
     fits.sort(key=lambda o: rank(o, order, asked))
 
-    notes = []
+    notes = [outside] if outside else []
     if elsewhere := elsewhere or _other_city(city, user.city):
         notes.append(
             f"This searched {user.city}, because only restaurants in the city of the user's "
@@ -278,6 +285,7 @@ async def menu(
     )
     if veg_only:
         _only_veg(wishes)
+    outside = _look_outside(wishes, user.city)
 
     options = await options_at(session, user, [r])
     found = about(options, wishes)
@@ -286,7 +294,8 @@ async def menu(
         for o in found
         if o.block is None and is_wanted_food(o, wishes) and within_limits(o, wishes)
     ]
-    notes = []
+    allowed = as_they_like(allowed, wishes)
+    notes = [outside] if outside else []
     if not r.is_open:
         notes.append(f"{r.name} is closed and can't take orders right now.")
     elif r.city != user.city:
@@ -326,20 +335,23 @@ async def catalogue(session: AsyncSession, user: User) -> Catalogue:
     )
 
 
-async def that_find_something(
-    session: AsyncSession, user: User, queries: Iterable[str]
-) -> list[str]:
-    """Those of these searches that this user can order something from now."""
+async def finds_something(session: AsyncSession, user: User) -> Callable[[str], bool]:
+    """A test for searches: is there anything that this user can order from now?"""
     open_places = [r for r in menus.current().in_city(user.city) if r.is_open]
     options = [o for o in await options_at(session, user, open_places) if o.block is None]
 
     def finds(query: str) -> bool:
         wishes = understand(query)
-        return any(
-            is_wanted_food(o, wishes) and within_limits(o, wishes) for o in about(options, wishes)
-        )
+        fits = [
+            o
+            for o in about(options, wishes)
+            if is_wanted_food(o, wishes)
+            and within_limits(o, wishes)
+            and (wishes.weather is None or moods.is_good_in(o.dish.name, wishes.weather))
+        ]
+        return bool(as_they_like(fits, wishes)) and not wishes.tastes
 
-    return [query for query in queries if finds(query)]
+    return finds
 
 
 async def cuisines_for(session: AsyncSession, user: User) -> list[str]:
@@ -405,6 +417,17 @@ def _match(user: User, r: Restaurant, shown: list[Option], every: list[Option]) 
     view = restaurant_view(user, r, [o.dish for o in every])
     dishes = [SuggestedDish(**_dish_fields(o), why=o.why) for o in shown]
     return RestaurantMatch(**view.model_dump(), matching_dishes=dishes)
+
+
+def _look_outside(w: Wishes, city: str) -> str | None:
+    """Puts the weather in the place of "for this weather", and says what it is."""
+    if w.weather != "now":
+        return None
+    outside = weather.now_in(city)
+    w.weather = outside.kind if outside else None
+    if not outside:
+        return f"The weather in {city} is not known right now."
+    return outside.and_who_says_so + ("" if outside.kind else " Any food will do.")
 
 
 def _only_veg(w: Wishes) -> None:

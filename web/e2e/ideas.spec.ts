@@ -57,3 +57,47 @@ test("no ideas for what this person can't have", async ({ logIn, page }) => {
   await expect(ideas).toHaveCount(1);
   await expect(ideas).toContainText("Ask Genie");
 });
+
+test("searches for the weather", async ({ logIn, page }) => {
+  await logIn({ diet: "veg" });
+  const forTheRain = "Hot and crispy for the rain";
+  await page.route("**/api/ideas", (route) =>
+    route.fulfill({
+      json: {
+        weather: { kind: "rain", says: "It's raining in Bengaluru, 21°" },
+        searches: [forTheRain, "Spicy under ₹300"],
+        messages: [forTheRain, "Surprise me"],
+      },
+    }),
+  );
+  await page.goto("/");
+  const food = page.getByRole("main");
+  await expect(food.getByText("It's raining in Bengaluru, 21°")).toBeVisible();
+  await expect(food.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toHaveAttribute(
+    "href",
+    "https://open-meteo.com/",
+  );
+  await page.waitForTimeout(400);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await food.getByRole("button", { name: forTheRain }).first().click();
+  await expect(page.getByText("I understood: crispy, good in the rain")).toBeVisible();
+  await expect(page.getByLabel(/Search for food/)).toHaveValue(forTheRain);
+  await expect(page.getByRole("article").first()).toContainText(/Vada|Dosa|Manchurian|Paneer|Pav/);
+
+  await page.goto("/genie");
+  await page.getByRole("log").getByRole("button", { name: forTheRain }).click();
+  await expect(page.getByText(/good in the rain/)).toBeVisible();
+});
+
+test("searches for this hour", async ({ logIn, page }) => {
+  await logIn({ city: "Mumbai" });
+  await page.goto("/");
+  const row = page.getByText(/^Try/);
+  await expect(row.getByRole("button")).toHaveCount(4);
+  const idea = await row.getByRole("button").first().innerText();
+  await row.getByRole("button").first().click();
+  await expect(page.getByLabel(/Search for food/)).toHaveValue(idea);
+  await expect(page.getByRole("article").first()).toBeVisible();
+  await expect(row).toHaveCount(0);
+});

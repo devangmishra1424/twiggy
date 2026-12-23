@@ -137,8 +137,8 @@ def test_a_side_dish_is_not_what_someone_means_by_dinner():
 
 
 async def test_a_taste_that_no_menu_mentions_is_told_and_does_not_empty_the_search(new_user, run):
-    found = await run(catalog.search, await new_user(), query="something crispy, honestly")
-    assert found.restaurants and "don't say which dishes are 'crispy'" in found.note
+    found = await run(catalog.search, await new_user(), query="something juicy, honestly")
+    assert found.restaurants and "don't say which dishes are 'juicy'" in found.note
     assert "honestly" not in found.note
 
 

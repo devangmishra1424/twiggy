@@ -87,13 +87,22 @@ _ABOUT_IT = re.compile(
 )
 
 
+# "What's good in this weather?" and "when it is hot outside" are not about a dish.
+_AROUND_THEM = re.compile(
+    r"\b(?:this|that|such) (?:\w+ )?(?:weather|rain|climate|hour|time|morning|afternoon|evening|"
+    r"night|season)\b|\b(?:in|for) this (?:heat|cold)\b|"
+    r"\bit is (?:\w+ )?(?:raining|(?:hot|cold|humid|sunny) (?:outside|today|here|out))\b"
+)
+
+
 LAST_ORDER = re.compile(r"\b(?:my |the |our )?(?:last|previous|latest) order\b", re.IGNORECASE)
 
 
 def asks_about_it(text: str) -> bool:
     """ "Is it spicy?" is about the dish in the cart, and no wish for spicy food. "Is the second
     one spicy?" and "was my last order spicy?" are no wishes either."""
-    return _ABOUT_IT.search(clean(which_one(LAST_ORDER.sub("it", text))[1])) is not None
+    text = clean(which_one(LAST_ORDER.sub("it", text))[1])
+    return _ABOUT_IT.search(_AROUND_THEM.sub("", text)) is not None
 
 
 JUST_LOOKING = re.compile(

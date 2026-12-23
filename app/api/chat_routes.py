@@ -27,7 +27,7 @@ from app import db
 from app.api.deps import Bearer, CurrentUser, RateLimit
 from app.config import get_settings
 from app.core.errors import RuleError
-from app.genie import agent, ideas, memory
+from app.genie import agent, memory
 from app.genie.memory import ChatLine
 
 router = APIRouter(prefix="/api/chat", tags=["genie"])
@@ -53,13 +53,6 @@ async def read_chat(user: CurrentUser) -> Conversation:
     async with db.transaction() as session:
         _, lines = await memory.load(session, user)
     return Conversation(lines=lines, answering=user.id in _answering)
-
-
-@router.get("/ideas")
-async def read_ideas(user: CurrentUser) -> list[str]:
-    """Messages to start with, for the empty chat."""
-    async with db.transaction() as session:
-        return await ideas.ideas(session, user)
 
 
 @router.delete("", status_code=204)

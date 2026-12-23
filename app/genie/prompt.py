@@ -2,7 +2,7 @@
 
 import re
 
-from app.core import recommend
+from app.core import recommend, weather
 from app.core.accounts import Profile
 from app.core.views import rupees
 from app.genie.memory import ChatLine, Memory
@@ -66,9 +66,11 @@ def messages(
     Groq doesn't count it against the free limits.
     """
     budget = rupees(profile.budget) if profile.budget else "not set"
+    outside = weather.now_in(profile.city)
     now = [
         f"User: diet {profile.diet}, allergies {', '.join(profile.allergens) or 'none'}, usual "
-        f"budget {budget}, in {profile.city}. The hour suits {recommend.meal_now()}.",
+        f"budget {budget}, in {profile.city}. The hour suits {recommend.meal_now()}."
+        + (f" {outside}." if outside else ""),
         f"They often order: {', '.join(usual)}." if usual else "",
         f"Said in this chat: {memory.rules()}." if memory.rules() else "",
         f"Limit they named: {rupees(memory.limit)}." if memory.limit else "",

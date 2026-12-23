@@ -107,8 +107,9 @@ Spice = Annotated[int, Field(ge=0, le=5)]
 Query = Annotated[
     Words | Unset,
     Field(
-        description="What the user wants, in their words: a dish, cuisine or restaurant name. "
-        "Limits work too, such as 'spicy paneer under 300, no peanuts'.",
+        description="What the user wants, in their words: a dish, cuisine, restaurant name or "
+        "mood. Limits work too, such as 'spicy paneer under 300, no peanuts' or 'something crispy "
+        "for the rain'.",
     ),
 ]
 VegOnly = Annotated[

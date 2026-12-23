@@ -141,8 +141,9 @@ class Turn:
         says about it without a search is made up."""
         if listen.asks_about_it(self.said):
             return False
-        if self.wishes.tastes and not _OF_THESE.search(self.said.lower()):
-            return True  # "a dessert as well", unlike "which one is light?"
+        a_mood = self.wishes.tastes or self.wishes.like or self.wishes.weather
+        if a_mood and not _OF_THESE.search(self.said.lower()):
+            return True  # "something crunchy as well", unlike "which one is crunchy?"
         if self.names_nothing:
             return False
         cards = self.memory.in_view

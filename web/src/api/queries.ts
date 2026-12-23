@@ -3,7 +3,17 @@
 import { keepPreviousData, notifyManager, QueryClient, useQuery } from "@tanstack/react-query";
 
 import { ApiError, call } from "./client";
-import type { Cart, Catalogue, DishMatches, Meals, Meta, Order, Profile, Session } from "./types";
+import type {
+  Cart,
+  Catalogue,
+  DishMatches,
+  Ideas,
+  Meals,
+  Meta,
+  Order,
+  Profile,
+  Session,
+} from "./types";
 import { setToken } from "./session";
 
 // Draw a change before the next tap can arrive, so that a button which is at work is already off.
@@ -55,9 +65,14 @@ export const useMeals = (wishes: string | undefined) =>
     placeholderData: keepPreviousData,
   });
 
-/** What to say to Genie first. */
+/** What to search for, or to say to Genie first. */
 export const useIdeas = () =>
-  useQuery({ queryKey: ["ideas"], ...get<string[]>("/api/chat/ideas"), staleTime: 5 * 60_000 });
+  useQuery({
+    queryKey: ["ideas"],
+    ...get<Ideas>("/api/ideas"),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
 
 export const useCart = () => useQuery({ queryKey: ["cart"], ...get<Cart>("/api/cart") });
 

@@ -150,7 +150,7 @@ function Voice({ last }: { last: ChatLine | undefined }) {
 
 function Welcome() {
   const { data: me } = useMe();
-  const { data: ideas = [] } = useIdeas();
+  const { data: ideas } = useIdeas();
   return (
     <div className="space-y-4 py-2">
       <p className="text-lg leading-snug">
@@ -164,7 +164,7 @@ function Welcome() {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {ideas.map((idea) => (
+        {ideas?.messages.map((idea) => (
           <button
             key={idea}
             type="button"

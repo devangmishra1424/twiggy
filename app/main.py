@@ -13,6 +13,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import db, web
 from app.api import account_routes, chat_routes, ordering_routes
+from app.core import weather
 from app.core.errors import RuleError, explain_bad_input
 from app.core.wording import for_person
 from app.mcp_server.server import mcp_app
@@ -72,6 +73,7 @@ class LimitBody:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await prepare_database()
+    weather.refresh_if_old()  # so that the first visitor gets it too
     async with mcp_app.lifespan(mcp_app):
         yield
     await db.close()

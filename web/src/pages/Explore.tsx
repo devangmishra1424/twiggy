@@ -1,7 +1,7 @@
 import { MapPin } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
-import { useCatalogue, useDishSearch, useMe, useOrders } from "../api/queries";
+import { useCatalogue, useDishSearch, useIdeas, useMe, useOrders } from "../api/queries";
 import type { Profile } from "../api/types";
 import { DishArt } from "../art/DishArt";
 import { Leaf } from "../art/Leaf";
@@ -22,8 +22,11 @@ export function Explore() {
   useTitle(words || "Explore");
   const search = useDishSearch(words);
   const problem = error ?? search.error;
-  const { isPending: ordersArePending } = useOrders(); // they come first, so nothing jumps later
-  const isKnown = catalogue && !ordersArePending && (!words || search.data);
+  const { isPending: ordersArePending } = useOrders();
+  const { isPending: ideasArePending } = useIdeas();
+  // What stands above the dishes comes first, so that nothing jumps later.
+  const isAbove = !ordersArePending && (words || !ideasArePending);
+  const isKnown = catalogue && isAbove && (!words || search.data);
 
   return (
     <div className="mx-auto max-w-6xl">

@@ -18,7 +18,7 @@ from fastmcp import Client
 from app import db, seed
 from app.api import account_routes, chat_routes
 from app.config import get_settings
-from app.core import accounts, clock
+from app.core import accounts, clock, weather
 from app.genie import models, words
 from tests.scripted_model import Chat, ScriptedModel
 
@@ -30,12 +30,24 @@ NO_MODELS = models.Models([])
 async def database(tmp_path_factory):
     settings = get_settings()
     settings.data_dir = TEST_DATA
+    settings.weather_url = ""
     settings.database_url = os.environ.get("TEST_DATABASE_URL") or (
         f"sqlite+aiosqlite:///{(tmp_path_factory.mktemp('db') / 'test.db').as_posix()}"
     )
     await seed.prepare_database()
     yield
     await db.close()
+
+
+@pytest.fixture
+def outside(monkeypatch):
+    """Makes it rain, for example. Without this, the tests know no weather."""
+
+    def is_like(kind: str | None, degrees: int = 21) -> None:
+        reading = weather.Reading("", degrees, kind)
+        monkeypatch.setattr(weather, "now_in", lambda city: reading._replace(city=city))
+
+    return is_like
 
 
 @pytest.fixture

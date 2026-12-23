@@ -7,7 +7,7 @@ else the message says still counts: "a dosa for tomorrow" gets this answer, and 
 import re
 from typing import NamedTuple
 
-from app.core import places
+from app.core import places, weather
 from app.genie.speak import listed
 from app.genie.turn import Turn
 
@@ -155,6 +155,13 @@ _FACTS = (
         instead="show",  # "how many calories are in a dosa" is no order of a dosa
     ),
     _fact(
+        r"(?:whats|what is|hows|how is|tell me|check) the (?:weather|temperature)\b(?! good)"
+        r"(?: (?:like|today|now|right now|outside|there|here|in \w+))*|"
+        r"(?:is it|will it) (?:rain(?:ing)?|(?:hot|cold|sunny) (?:outside|today|there))\b"
+        r"(?: (?:outside|today|tonight|now|right now|there|in \w+))*",
+        "{weather}",
+    ),
+    _fact(
         r"are you (?:an? )?(?:real |actual )?(?:human|person|(?:chat ?)?bot|robot|machine|ai|real|"
         r"chatgpt|gemini)\b|who (?:are you|made you|built you|is this)\b|what are you\b|"
         r"(?:aap|tum) kaun ho\b|"
@@ -186,8 +193,13 @@ def tell(turn: Turn) -> bool:
     address, city = turn.user.address, turn.user.city
     if city.lower() not in address.lower():
         address = f"{address}, {city}"
+    known = {
+        "address": address,
+        "cities": listed(sorted(places.AREAS)),
+        "weather": weather.in_words(city),
+    }
     for answer in answers:
-        turn.say(answer.format(address=address, cities=listed(sorted(places.AREAS))))
+        turn.say(answer.format(**known))
     turn.said = rest
     turn.read(rest)
     return True

@@ -274,6 +274,9 @@ def test_who_only_looks_around():
 def test_a_question_about_the_dish_in_the_cart():
     assert asks_about_it("is it spicy?") and asks_about_it("does the dosa contain nuts")
     assert not asks_about_it("something spicy") and not asks_about_it("what do you recommend")
+    assert asks_about_it("is this cold?") and asks_about_it("what is in this?")
+    assert not asks_about_it("what should I eat in this weather?")
+    assert not asks_about_it("what's good when it is so hot outside?")
 
 
 CLEARLY = "I want it|yes, I want egg|egg please|with egg|keep it|it is fine|no, I can have it"

@@ -11,7 +11,7 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import clock
+from app.core import clock, moods, weather
 from app.core.views import rupees
 from app.models import Dish, Order, OrderItem, Restaurant, User
 
@@ -46,6 +46,7 @@ class Taste(NamedTuple):
     dishes: Counter[str]
     cuisines: Counter[str]
     meal: str
+    weather: moods.Weather | None = None
 
 
 def meal_now() -> str:
@@ -70,7 +71,14 @@ def base_name(name: str) -> str:
     return name.split(" (")[0]
 
 
-async def taste_of(session: AsyncSession, user: User, meal: str | None = None) -> Taste:
+async def taste_of(
+    session: AsyncSession,
+    user: User,
+    meal: str | None = None,
+    said: moods.Weather | None = None,
+) -> Taste:
+    """`meal` and `said` are the meal and the weather in their words, which count more than the
+    hour and the sky."""
     rows = await session.execute(
         select(OrderItem.name, Restaurant.cuisine)
         .join(Order, OrderItem.order_id == Order.id)
@@ -80,10 +88,12 @@ async def taste_of(session: AsyncSession, user: User, meal: str | None = None) -
         .limit(50)
     )
     past = rows.all()
+    outside = weather.now_in(user.city)
     return Taste(
         Counter(base_name(name) for name, _ in past),
         Counter(c for _, c in past),
         meal or meal_now(),
+        said or (outside.kind if outside else None),
     )
 
 
@@ -98,6 +108,9 @@ def score(
     elif restaurant.cuisine in taste.cuisines:
         points += 0.7
         why.append(f"You order {restaurant.cuisine}")
+    if taste.weather and moods.is_good_in(dish.name, taste.weather):
+        points += 0.7
+        why.append(moods.WHY[taste.weather])
     if base_name(dish.name) in SIDES:
         points -= 1
     elif restaurant.cuisine in _GOOD_FOR[taste.meal]:
