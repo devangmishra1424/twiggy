@@ -11,10 +11,12 @@ import { Button } from "../ui/Button";
 import { DIETS, listed, rupees } from "../ui/format";
 import { Logo } from "../ui/Logo";
 import { Loading, Problem } from "../ui/States";
+import { useTitle } from "../ui/useTitle";
 
 /** The first screen. One tap on a person, and everything works. */
 export function Start() {
   const why = reason.use();
+  useTitle("");
   return (
     <div className="min-h-dvh overflow-hidden text-white">
       <div className="mx-auto max-w-6xl px-5 pb-16">

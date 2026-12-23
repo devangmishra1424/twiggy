@@ -10,9 +10,11 @@ import { Button } from "../ui/Button";
 import { Field, INPUT } from "../ui/Field";
 import { say } from "../ui/notice";
 import { Loading, Problem } from "../ui/States";
+import { useTitle } from "../ui/useTitle";
 
 export function ProfilePage() {
   const { data: me, error, refetch } = useMe();
+  useTitle("Your profile");
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-5 flex items-center justify-between gap-4">

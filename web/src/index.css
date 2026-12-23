@@ -1,8 +1,28 @@
 @import "tailwindcss";
 
+/* What stands there until a font has arrived: one of the system's, stretched to the same size, so
+ * that nothing moves when it is replaced. */
+@font-face {
+  font-family: "Mukta Stand-in";
+  src: local("Arial"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 93%;
+  ascent-override: 121.5%;
+  descent-override: 57.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Baloo Stand-in";
+  src: local("Arial Bold"), local("Roboto Bold"), local("Liberation Sans Bold");
+  font-weight: 400 800;
+  size-adjust: 92.8%;
+  ascent-override: 116.1%;
+  descent-override: 56.4%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-sans: "Mukta", system-ui, sans-serif;
-  --font-display: "Baloo 2 Variable", "Mukta", system-ui, sans-serif;
+  --font-sans: "Mukta", "Mukta Stand-in", system-ui, sans-serif;
+  --font-display: "Baloo 2 Variable", "Baloo Stand-in", system-ui, sans-serif;
 
   /* A meal on a banana leaf: leaf green, turmeric, and red chilli. */
   --color-leaf-50: #f1f5ec;

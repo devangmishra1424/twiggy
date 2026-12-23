@@ -194,7 +194,7 @@ function SortBy({ value, onChange }: { value: Sort; onChange: (sort: Sort) => vo
       <select
         value={value}
         onChange={(event) => onChange(event.target.value as Sort)}
-        className="min-h-10 cursor-pointer appearance-none rounded-full border border-line bg-white pr-9 pl-4 text-sm font-semibold hover:border-leaf-500"
+        className="min-h-10 cursor-pointer appearance-none rounded-full border border-line bg-white pr-9 pl-4 text-sm font-semibold hover:border-leaf-500 pointer-coarse:text-base" // iPhones zoom in on smaller letters
       >
         {Object.entries(SORTS).map(([sort, name]) => (
           <option key={sort} value={sort}>

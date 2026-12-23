@@ -12,7 +12,7 @@ export const Toggle = ({ on, onChange, children }: Props) => (
     type="button"
     aria-pressed={on}
     onClick={() => onChange(!on)}
-    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition active:scale-95 ${
+    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition active:scale-95 pointer-coarse:text-base ${
       on
         ? "border-leaf-700 bg-leaf-700 text-white"
         : "border-line bg-white text-ink hover:border-leaf-500"

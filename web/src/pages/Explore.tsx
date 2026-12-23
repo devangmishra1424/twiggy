@@ -10,12 +10,14 @@ import { Results } from "../dishes/Results";
 import { Button } from "../ui/Button";
 import { DIETS, listed, rupees } from "../ui/format";
 import { Loading, Problem } from "../ui/States";
+import { useTitle } from "../ui/useTitle";
 
 export function Explore() {
   const { data: me } = useMe();
   const { data: catalogue, error, refetch } = useCatalogue();
   const [address, changeAddress] = useAddress();
   const words = address.get("q") ?? "";
+  useTitle(words || "Explore");
   const search = useDishSearch(words);
   const problem = error ?? search.error;
 
@@ -65,7 +67,7 @@ function Greeting({ me }: { me?: Profile }) {
         {part === "night" ? "Still up" : `Good ${part}`}
         {me && `, ${me.name.split(" ")[0]}`}
       </h1>
-      {me && (
+      {me ? (
         <Link
           to="/profile"
           className="flex gap-1.5 text-sm text-muted underline-offset-2 hover:text-leaf-700 hover:underline"
@@ -77,6 +79,8 @@ function Greeting({ me }: { me?: Profile }) {
             {me.budget && `, usually up to ${rupees(me.budget)}`}.
           </span>
         </Link>
+      ) : (
+        <div className="loading h-5 w-72" />
       )}
     </header>
   );

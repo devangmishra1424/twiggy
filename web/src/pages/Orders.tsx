@@ -7,9 +7,11 @@ import { DishArt } from "../art/DishArt";
 import { isOver } from "../orders/live";
 import { count, rupees, STATUS, when } from "../ui/format";
 import { Empty, Loading, Problem } from "../ui/States";
+import { useTitle } from "../ui/useTitle";
 
 export function Orders() {
   const { data: orders, error, refetch } = useOrders();
+  useTitle("Your orders");
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-5 text-3xl font-bold sm:text-4xl">Your orders</h1>

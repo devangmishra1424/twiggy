@@ -13,10 +13,12 @@ import { Dialog } from "../ui/Dialog";
 import { count, rupees, stageOf, STATUS, when } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Empty, Loading, Problem } from "../ui/States";
+import { useTitle } from "../ui/useTitle";
 
 export function OrderPage() {
   const { id = "" } = useParams();
   const { data: order, error, refetch } = useLiveOrder(id);
+  useTitle(order ? headline(order) : "Your order"); // so the tab says how long it still takes
 
   return (
     <div className="mx-auto max-w-3xl">

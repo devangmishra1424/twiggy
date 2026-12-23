@@ -13,12 +13,12 @@ import { useCartChange } from "./change";
 import { ReviewOrder } from "./ReviewOrder";
 
 interface Props {
-  /** The page of the cart has this heading already. */
-  hasTitle?: boolean;
+  /** Beside another page, where it has less room and needs a heading. */
+  isAside?: boolean;
 }
 
 /** The same cart that Genie and every MCP client work on. */
-export function CartPanel({ hasTitle = true }: Props) {
+export function CartPanel({ isAside = false }: Props) {
   const { data: cart, error, refetch } = useCart();
   const [isReviewing, setReviewing] = useState(false);
   const change = useCartChange();
@@ -31,7 +31,7 @@ export function CartPanel({ hasTitle = true }: Props) {
       {error ? (
         <Problem error={error} onRetry={refetch} />
       ) : !cart ? (
-        <div className="loading m-4 h-16" />
+        <div className="loading m-4 h-6" />
       ) : cart.items.length === 0 ? (
         <p className="flex items-center gap-3 px-5 py-4 text-muted">
           <ShoppingBag className="size-5 text-leaf-600" aria-hidden />
@@ -39,17 +39,27 @@ export function CartPanel({ hasTitle = true }: Props) {
         </p>
       ) : (
         <>
-          <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
-            <div className="min-w-0">
-              {hasTitle && <h2 className="text-lg font-bold">Your cart</h2>}
-              <p className="truncate">{cart.restaurant_name}</p>
-              <Link
-                to={`/restaurants/${cart.restaurant_id}`}
-                className="inline-flex items-center gap-1 text-sm font-semibold text-leaf-700 hover:underline"
-              >
-                <Plus className="size-3.5" aria-hidden />
-                Add more from here
-              </Link>
+          <header className="flex items-start gap-3 pt-3 pr-3 pl-5">
+            <div className="min-w-0 flex-1 pt-0.5">
+              {isAside && (
+                <h2 className="text-lg font-bold">
+                  <Link to="/cart" className="hover:underline">
+                    Your cart
+                  </Link>
+                </h2>
+              )}
+              <p className="flex flex-wrap items-baseline gap-x-4">
+                <span className={isAside ? "" : "font-display text-lg font-bold"}>
+                  {cart.restaurant_name}
+                </span>
+                <Link
+                  to={`/restaurants/${cart.restaurant_id}`}
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-leaf-700 hover:underline"
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                  Add more
+                </Link>
+              </p>
             </div>
             <button
               type="button"
@@ -73,9 +83,9 @@ export function CartPanel({ hasTitle = true }: Props) {
 }
 
 const Lines = ({ cart }: { cart: Cart }) => (
-  <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5">
+  <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5 [@container(height<31rem)]:hidden">
     {cart.items.map((line) => (
-      <li key={line.dish_id} className="flex items-center gap-3 py-2.5">
+      <li key={line.dish_id} className="flex items-center gap-3 py-2">
         <VegMark type={line.veg_type} />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="font-semibold">{line.name}</p>
@@ -90,23 +100,28 @@ const Lines = ({ cart }: { cart: Cart }) => (
 function Total({ cart, onReview }: { cart: Cart; onReview: () => void }) {
   const portions = cart.items.reduce((sum, line) => sum + line.quantity, 0);
   return (
-    <footer className="border-t border-dashed border-leaf-300 bg-leaf-50 px-5 py-4">
+    <footer className="border-t border-dashed border-leaf-300 bg-leaf-50 px-5 py-3">
       {cart.note && (
-        <p className="mb-3 rounded-xl bg-turmeric-100 px-3 py-2 text-sm text-turmeric-800">
+        <p className="mb-2 rounded-xl bg-turmeric-100 px-3 py-1.5 text-sm leading-snug text-turmeric-800">
           {cart.note}
         </p>
       )}
-      <p className="flex items-baseline justify-between">
-        <span className="text-muted">{count(portions, "portion")}</span>
-        <strong className="font-display text-2xl tabular-nums">{rupees(cart.total)}</strong>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <strong className="font-display text-2xl leading-7 tabular-nums">
+            {rupees(cart.total)}
+          </strong>
+          <p className="text-sm leading-tight text-muted">
+            {count(portions, "portion")}, about {cart.eta_minutes} min
+          </p>
+        </div>
+        <Button look="main" onClick={onReview}>
+          Review order
+        </Button>
+      </div>
+      <p className="mt-1.5 text-sm leading-snug text-muted">
+        {cart.contains.length > 0 ? `Contains ${listed(cart.contains)}` : "No listed allergens"}
       </p>
-      <p className="mb-3 text-sm text-muted">
-        About {cart.eta_minutes} min.{" "}
-        {cart.contains.length > 0 ? `Contains ${listed(cart.contains)}.` : "No listed allergens."}
-      </p>
-      <Button look="main" className="w-full" onClick={onReview}>
-        Review order
-      </Button>
     </footer>
   );
 }

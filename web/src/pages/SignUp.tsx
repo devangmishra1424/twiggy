@@ -25,7 +25,7 @@ export function SignUp() {
   const signUp = useMutation({ mutationFn: () => enter("signup", { ...sent(form), ...account }) });
 
   return (
-    <DoorPage title="Tell Twiggy what you like" isWide>
+    <DoorPage name="Sign up" title="Tell Twiggy what you like" isWide>
       <form
         onSubmit={(event) => {
           event.preventDefault();

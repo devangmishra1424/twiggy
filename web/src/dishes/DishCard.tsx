@@ -1,4 +1,5 @@
 import { Clock } from "lucide-react";
+import { memo } from "react";
 import { Link } from "react-router";
 
 import type { CatalogueDish, Restaurant } from "../api/types";
@@ -15,7 +16,8 @@ interface Props {
   showPlace?: boolean;
 }
 
-export function DishCard({ dish, place, showPlace = true }: Props) {
+/** Not drawn anew as long as its dish stays the same, since a page has many of them. */
+export const DishCard = memo(({ dish, place, showPlace = true }: Props) => {
   const canOrder = place.is_open && !dish.blocked;
   return (
     <article
@@ -69,7 +71,7 @@ export function DishCard({ dish, place, showPlace = true }: Props) {
       </div>
     </article>
   );
-}
+});
 
 export const DishGrid = ({ children }: { children: React.ReactNode }) => (
   <div className="grid gap-4 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">{children}</div>

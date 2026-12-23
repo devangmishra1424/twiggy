@@ -29,10 +29,10 @@ export function Shell() {
           <Outlet />
         </main>
         {isWide && (
-          <aside className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col gap-3 px-3 pb-3">
+          <aside className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col gap-3 px-3 pb-3 [container-type:size]">
             {pathname !== "/cart" && (
-              <div className="flex max-h-[48%] shrink-0 flex-col">
-                <CartPanel />
+              <div className="flex max-h-1/2 shrink-0 flex-col">
+                <CartPanel isAside />
               </div>
             )}
             {pathname !== "/genie" && <Genie />}

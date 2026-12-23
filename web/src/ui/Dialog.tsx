@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 interface Props {
   title: string;
@@ -10,9 +10,11 @@ interface Props {
 /** The browser's own dialog: it keeps the focus inside and closes with Escape. */
 export function Dialog({ title, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // A layout effect ends while the dialog is still on the page. Only then does closing it give the
+  // focus back to the button that opened it.
+  useLayoutEffect(() => {
     const element = dialog.current!;
-    if (!element.open) element.showModal();
+    element.showModal();
     return () => element.close();
   }, []);
 

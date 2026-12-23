@@ -11,7 +11,7 @@ export function LogIn() {
   const [form, setForm] = useState({ email: "", password: "" });
   const logIn = useMutation({ mutationFn: () => enter("login", form) });
   return (
-    <DoorPage title="Welcome back">
+    <DoorPage name="Log in" title="Welcome back">
       <form
         onSubmit={(event) => {
           event.preventDefault();

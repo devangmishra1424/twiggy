@@ -11,11 +11,15 @@ import { DishArt } from "../art/DishArt";
 import { Button } from "../ui/Button";
 import { count } from "../ui/format";
 import { Empty, Loading, Problem } from "../ui/States";
+import { useTitle } from "../ui/useTitle";
 
 export function RestaurantPage() {
   const { id } = useParams();
   const { data: catalogue, error, refetch } = useCatalogue();
   const [address, changeAddress] = useAddress();
+
+  const place = catalogue?.restaurants.find((r) => r.restaurant_id === id);
+  useTitle(place?.name ?? "Restaurant");
 
   if (error) return <Problem error={error} onRetry={refetch} />;
   if (!catalogue) {
@@ -26,7 +30,6 @@ export function RestaurantPage() {
       </Loading>
     );
   }
-  const place = catalogue.restaurants.find((r) => r.restaurant_id === id);
   if (!place) {
     return (
       <Empty

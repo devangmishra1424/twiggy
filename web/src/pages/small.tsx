@@ -7,33 +7,43 @@ import { CartPanel } from "../cart/CartPanel";
 import { Genie } from "../genie/Genie";
 import { Button } from "../ui/Button";
 import { Empty } from "../ui/States";
+import { useTitle } from "../ui/useTitle";
 
 /** On a phone the chat fills the screen between the two bars. */
-export const GeniePage = () => (
-  <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-6 max-lg:-mb-28 max-lg:sm:-mx-7 lg:h-[calc(100dvh-7.5rem)]">
-    <Genie heading="h1" />
-  </div>
-);
+export function GeniePage() {
+  useTitle("Genie");
+  return (
+    <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-6 max-lg:-mb-28 max-lg:sm:-mx-7 lg:h-[calc(100dvh-7.5rem)]">
+      <Genie heading="h1" />
+    </div>
+  );
+}
 
-export const CartPage = () => (
-  <div className="mx-auto max-w-xl">
-    <h1 className="mb-5 text-3xl font-bold sm:text-4xl">Your cart</h1>
-    <CartPanel hasTitle={false} />
-  </div>
-);
+export function CartPage() {
+  useTitle("Your cart");
+  return (
+    <div className="mx-auto max-w-xl">
+      <h1 className="mb-5 text-3xl font-bold sm:text-4xl">Your cart</h1>
+      <CartPanel />
+    </div>
+  );
+}
 
-export const NotFound = () => (
-  <Empty
-    heading="h1"
-    title="There is nothing here"
-    text="The address may have a typing mistake."
-    art={<DishArt name="Idli Sambar" className="w-40" />}
-  >
-    <Link to="/" className="font-semibold text-leaf-700 underline">
-      To the food
-    </Link>
-  </Empty>
-);
+export function NotFound() {
+  useTitle("Nothing here");
+  return (
+    <Empty
+      heading="h1"
+      title="There is nothing here"
+      text="The address may have a typing mistake."
+      art={<DishArt name="Idli Sambar" className="w-40" />}
+    >
+      <Link to="/" className="font-semibold text-leaf-700 underline">
+        To the food
+      </Link>
+    </Empty>
+  );
+}
 
 /** For a mistake in our own code, so that nobody has to look at an empty page. */
 export function Broken() {
