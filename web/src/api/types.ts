@@ -101,6 +101,9 @@ export interface Meal {
   why: string[];
 }
 
+/** A meal that Genie shows. */
+export type PlanChoice = Omit<Meal, "others">;
+
 export interface Meals {
   people: number;
   meals: Meal[];
@@ -211,6 +214,7 @@ export type ChatEvent =
   | { type: "text"; text: string }
   | ToolCall
   | { type: "dishes"; dishes: CardDish[]; exact: boolean }
+  | { type: "meals"; meals: PlanChoice[]; people: number; eaters: Partial<Record<Diet, number>> }
   | ({ type: "cart" } & Cart)
   | ({ type: "preview" } & Preview)
   | ({ type: "order" } & Order)

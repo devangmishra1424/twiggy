@@ -4,15 +4,16 @@ import { Clock, Plus } from "lucide-react";
 import { Link } from "react-router";
 
 import { useCart } from "../api/queries";
-import type { CardDish, Order, Preview } from "../api/types";
+import type { CardDish, Order, PlanChoice, PlannedDish, Preview } from "../api/types";
 import { DishArt } from "../art/DishArt";
+import { Leaf } from "../art/Leaf";
 import { Receipt } from "../cart/ReviewOrder";
 import { isWarning } from "../dishes/DishCard";
 import { DishLink } from "../dishes/DishLink";
 import { isOver, useLiveOrder } from "../orders/live";
 import { Road } from "../orders/Road";
 import { Button } from "../ui/Button";
-import { count, rupees, stageOf } from "../ui/format";
+import { count, DIETS, rupees, stageOf } from "../ui/format";
 import { Spice, VegMark } from "../ui/marks";
 import { ask } from "./chat";
 
@@ -65,19 +66,99 @@ export const DishChoices = ({ dishes, canChoose }: DishesProps) => (
             )}
           </div>
           {canChoose && (
-            <button
-              type="button"
-              aria-label={`Choose ${dish.name} from ${dish.restaurant_name}`}
+            <Choose
+              what={`${dish.name} from ${dish.restaurant_name}`}
               onClick={() => ask(isOnlyOne ? dish.name : `Option ${i + 1}`)}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 transition hover:bg-turmeric-300 active:scale-95"
-            >
-              <Plus className="size-5" aria-hidden />
-            </button>
+            />
           )}
         </li>
       );
     })}
   </ol>
+);
+
+const Choose = ({ what, onClick }: { what: string; onClick: () => void }) => (
+  <button
+    type="button"
+    aria-label={`Choose ${what}`}
+    onClick={onClick}
+    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 transition hover:bg-turmeric-300 active:scale-95"
+  >
+    <Plus className="size-5" aria-hidden />
+  </button>
+);
+
+/** Whole meals for several people, each from one kitchen. */
+export const MealChoices = ({ meals, canChoose }: { meals: PlanChoice[]; canChoose: boolean }) => (
+  <ol className="space-y-2">
+    {meals.map((meal, i) => {
+      const diets = new Set(meal.dishes.map((dish) => dish.picked_for));
+      return (
+        <li key={meal.restaurant_id} className="animate-rise rounded-2xl bg-white p-2.5 text-ink">
+          <div className="flex items-center gap-3">
+            <OnALeaf dishes={meal.dishes} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="font-semibold">
+                <span className="text-muted">{i + 1}.</span>{" "}
+                <Link
+                  to={`/restaurants/${meal.restaurant_id}`}
+                  className="underline-offset-2 hover:underline"
+                >
+                  {meal.restaurant_name}
+                </Link>
+              </p>
+              <p className="flex flex-wrap items-center gap-x-2.5 text-sm text-muted">
+                <strong className="text-ink">{rupees(meal.total)}</strong>
+                {rupees(meal.each)} each
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3.5" aria-hidden />
+                  {meal.eta_minutes} min
+                </span>
+              </p>
+              {(meal.best_at[0] ?? meal.why[0]) && (
+                <p className="text-sm font-semibold text-leaf-700">
+                  {meal.best_at[0] ?? meal.why[0]}
+                </p>
+              )}
+            </div>
+            {canChoose && (
+              <Choose
+                what={`the meal from ${meal.restaurant_name}`}
+                onClick={() => ask(`The meal from ${meal.restaurant_name}`)}
+              />
+            )}
+          </div>
+          <ul className="mt-2 space-y-0.5 text-sm leading-snug">
+            {meal.dishes.map((dish) => (
+              <li key={dish.dish_id} className="flex items-start gap-1.5">
+                <VegMark type={dish.veg_type} className="mt-0.5 size-3.5" />
+                <span className="min-w-0 flex-1">
+                  {dish.quantity} x{" "}
+                  <DishLink id={dish.dish_id} className="underline-offset-2 hover:underline">
+                    {dish.name}
+                  </DishLink>
+                </span>
+                {diets.size > 1 && dish.picked_for !== "nonveg" && (
+                  <span className="rounded-md bg-leaf-100 px-1.5 text-leaf-700">
+                    {DIETS[dish.picked_for].name}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </li>
+      );
+    })}
+  </ol>
+);
+
+const OnALeaf = ({ dishes }: { dishes: PlannedDish[] }) => (
+  <div className="relative flex size-20 shrink-0 flex-wrap items-center justify-center overflow-hidden rounded-xl bg-leaf-900">
+    <Leaf className="absolute w-56 max-w-none -rotate-12" />
+    {dishes.slice(0, 4).map((dish) => (
+      <DishArt key={dish.dish_id} name={dish.name} className="relative size-9" />
+    ))}
+  </div>
 );
 
 /** The buttons only say yes or no for the person. The server reads the word and decides. */

@@ -2,7 +2,7 @@ import { memo } from "react";
 
 import type { ChatEvent, ChatLine, ToolCall } from "../api/types";
 import { listed } from "../ui/format";
-import { DishChoices, OrderCard, PreviewCard } from "./cards";
+import { DishChoices, MealChoices, OrderCard, PreviewCard } from "./cards";
 import { ask } from "./chat";
 import { ToolTrace } from "./ToolTrace";
 
@@ -28,8 +28,9 @@ export const Message = memo(({ line, isNewest, isWriting }: Props) => {
   }
 
   const calls = line.events.filter((event): event is ToolCall => event.type === "tool");
-  const [dishes, preview, order, question, noted] = [
+  const [dishes, meals, preview, order, question, noted] = [
     last(line, "dishes"),
+    last(line, "meals"),
     last(line, "preview"),
     last(line, "order"),
     last(line, "question"),
@@ -49,6 +50,7 @@ export const Message = memo(({ line, isNewest, isWriting }: Props) => {
         </p>
       )}
       {dishes && !preview && !order && <DishChoices dishes={dishes.dishes} canChoose={canAnswer} />}
+      {meals && !preview && !order && <MealChoices meals={meals.meals} canChoose={canAnswer} />}
       {preview && !order && <PreviewCard preview={preview} canAnswer={canAnswer} />}
       {order && <OrderCard order={order} />}
       {question && canAnswer && question.options.length > 0 && (

@@ -72,9 +72,8 @@ test("add from the window, and more from the same kitchen", async ({ logIn, page
   const more = about.getByRole("region", { name: /^More from/ }).getByRole("listitem");
   await more.first().getByRole("button", { name: /^Add/ }).click();
   await expect(more.first().getByRole("status")).toHaveText("1");
-  const cart = await user.cart();
-  expect(cart.items).toHaveLength(2);
-  expect(new Set(cart.items.map((line) => kindOf(line.name))).size).toBe(2);
+  const kinds = async () => new Set((await user.cart()).items.map((line) => kindOf(line.name)));
+  await expect.poll(async () => (await kinds()).size).toBe(2);
 });
 
 test("a dish that can't be had says why", async ({ logIn, page }) => {

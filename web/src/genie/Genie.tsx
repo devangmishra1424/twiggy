@@ -1,8 +1,8 @@
 import { SquarePen, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 import { queries, useIdeas, useMe } from "../api/queries";
-import type { ChatLine } from "../api/types";
+import type { ChatEvent, ChatLine } from "../api/types";
 import { DIETS, listed } from "../ui/format";
 import { Problem } from "../ui/States";
 import { ask, startNewChat, useChat } from "./chat";
@@ -14,14 +14,43 @@ import { aloud, canSpeak, hush, read, whileOnScreen } from "./speak";
 export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   const { data: chat, error, refetch } = useChat();
   const isAnswering = chat?.answering ?? false;
-  const list = useRef<HTMLDivElement>(null);
+  const messages = chat?.lines.length ?? 0;
+  const hasChoice = offersChoice(chat?.lines.at(-1));
+  const log = useRef<HTMLDivElement>(null);
+  const lines = useRef<HTMLDivElement>(null);
   const follows = useRef(true);
-  const lastTop = useRef(0);
+  const place = useRef(0);
+  const known = useRef(0);
 
-  // Follows the answer while it grows, unless someone has scrolled up to read.
-  useEffect(() => {
-    if (follows.current) list.current?.scrollTo({ top: list.current.scrollHeight });
+  // Follows the answer while it grows, unless someone has scrolled away to read. If there is
+  // something to choose, it stays at the first words, because the best comes right below them.
+  const follow = useEffectEvent((at: HTMLElement, all: HTMLElement) => {
+    if (known.current !== messages) follows.current = true; // they have said something
+    known.current = messages;
+    if (!follows.current) return;
+    const words = hasChoice && all.querySelector(":scope > :last-child > p");
+    const top = words
+      ? at.scrollTop + words.getBoundingClientRect().top - at.getBoundingClientRect().top - 12
+      : Infinity;
+    place.current = Math.min(top, at.scrollHeight - at.clientHeight);
+    at.scrollTo({ top: place.current });
   });
+  useEffect(() => {
+    const [at, all] = [log.current!, lines.current!];
+    // The place for it changes as well: the cart above it grows, or a keyboard opens.
+    const sizes = new ResizeObserver(() => follow(at, all));
+    sizes.observe(at);
+    sizes.observe(all);
+    const stay = ({ target }: Event) => {
+      // Whoever opens the list of tool calls wants to read it.
+      if ((target as Element).closest("summary")) follows.current = false;
+    };
+    at.addEventListener("click", stay);
+    return () => {
+      sizes.disconnect();
+      at.removeEventListener("click", stay);
+    };
+  }, []);
 
   // An answer can change the cart, also one that nobody watched.
   useEffect(() => {
@@ -58,35 +87,43 @@ export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
       </header>
 
       <div
-        ref={list}
+        ref={log}
         role="log"
         aria-label="Conversation with Genie"
         aria-busy={isAnswering}
         onScroll={({ currentTarget: at }) => {
           const isAtEnd = at.scrollHeight - at.scrollTop - at.clientHeight < 40;
-          if (isAtEnd || at.scrollTop < lastTop.current) follows.current = isAtEnd;
-          lastTop.current = at.scrollTop;
+          const isWhereWeLeftIt = Math.abs(at.scrollTop - place.current) < 2;
+          follows.current = isWhereWeLeftIt || (isAtEnd && !hasChoice);
         }}
-        className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-color:var(--color-leaf-700)_transparent]"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-color:var(--color-leaf-700)_transparent]"
       >
-        {error && !chat && <Problem error={error} onRetry={refetch} />}
-        {chat?.lines.length === 0 && <Welcome />}
-        {chat?.lines.map((line, i) => {
-          const isNewest = i === chat.lines.length - 1;
-          return (
-            <Message key={i} line={line} isNewest={isNewest} isWriting={isNewest && isAnswering} />
-          );
-        })}
+        <div ref={lines} className="space-y-5">
+          {error && !chat && <Problem error={error} onRetry={refetch} />}
+          {chat?.lines.length === 0 && <Welcome />}
+          {chat?.lines.map((line, i) => {
+            const isNewest = i === chat.lines.length - 1;
+            return (
+              <Message
+                key={i}
+                line={line}
+                isNewest={isNewest}
+                isWriting={isNewest && isAnswering}
+              />
+            );
+          })}
+        </div>
       </div>
 
-      <Say
-        isAnswering={isAnswering}
-        onSend={() => {
-          follows.current = true;
-        }}
-      />
+      <Say isAnswering={isAnswering} />
     </section>
   );
+}
+
+function offersChoice(line: ChatLine | undefined) {
+  const has = (...types: ChatEvent["type"][]) =>
+    line?.events.some(({ type }) => types.includes(type)) ?? false;
+  return has("dishes", "meals") && !has("preview", "order");
 }
 
 /** Whether answers are read aloud. Switched on, it starts with the one on the screen. */

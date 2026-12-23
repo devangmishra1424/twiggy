@@ -46,12 +46,20 @@ const event = <T extends ChatEvent["type"]>(line: ChatLine, type: T) =>
 
 /** The answer for someone who can't see the cards: with the dishes and the choices on them. */
 export function inSpeech(line: ChatLine): string {
-  const [dishes, question] = [event(line, "dishes")?.dishes ?? [], event(line, "question")];
+  const [dishes, meals] = [event(line, "dishes")?.dishes ?? [], event(line, "meals")?.meals ?? []];
   const isSettled = event(line, "preview") || event(line, "order");
-  const cards = dishes
+  const choices = [
+    ...dishes.map((dish) => `${dish.name} from ${dish.restaurant_name}, ₹${dish.price}.`),
+    ...meals.map((meal) => {
+      const food = meal.dishes.map(({ quantity, name }) => `${quantity} x ${name}`);
+      return `From ${meal.restaurant_name}, for ₹${meal.total}: ${listed(food)}.`;
+    }),
+  ];
+  const cards = choices
     .slice(0, 3)
-    .map((dish, i) => `Number ${i + 1}: ${dish.name} from ${dish.restaurant_name}, ₹${dish.price}.`)
+    .map((choice, i) => `Number ${i + 1}: ${choice}`)
     .join(" ");
+  const question = event(line, "question");
   const options = question?.options.length ? `You can say: ${listed(question.options, "or")}.` : "";
   // The cards come before the question about them.
   const [, text, asks] = line.text.match(/^([\s\S]*?)([^.!?\n]*\?)?\s*$/)!;

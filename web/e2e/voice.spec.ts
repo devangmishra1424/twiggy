@@ -103,6 +103,22 @@ test("the dishes are read before the question about them", async ({ logIn, page 
   await expect(await user.answer()).toContainText("Shall I place this order?");
 });
 
+test("whole meals are read too, with what is in them", async ({ logIn, page }) => {
+  const user = await logIn();
+  await page.goto("/genie");
+  await sayAloud(user, "plan a dinner for four");
+  await user.answer();
+  await expect
+    .poll(() => voice(page))
+    .toMatch(
+      /Number 1: From .*, for \d+ rupees: \d .* and \d .*Number 3: From .*Which one shall I take\?/,
+    );
+  await sayAloud(user, "the last one");
+  await expect(await user.answer()).toContainText("Shall I place this order?");
+  const { items } = await user.cart();
+  expect(items.reduce((sum, line) => sum + line.quantity, 0)).toBe(4);
+});
+
 test("changing one's mind sends nothing", async ({ logIn, page }) => {
   const user = await logIn();
   await page.goto("/genie");

@@ -6,13 +6,8 @@ import { canHear, finishListening, heard, listen, spokenLanguage, stopListening 
 
 const LONGEST = 500; // characters, as on the server
 
-interface Props {
-  isAnswering: boolean;
-  onSend: () => void;
-}
-
 /** Type it or say it. */
-export function Say({ isAnswering, onSend }: Props) {
+export function Say({ isAnswering }: { isAnswering: boolean }) {
   const [text, setText] = useState("");
   const words = heard.use();
   const isListening = words !== null;
@@ -20,7 +15,6 @@ export function Say({ isAnswering, onSend }: Props) {
 
   const send = async (message: string) => {
     if (!message || isAnswering) return;
-    onSend();
     setText("");
     if (!(await ask(message))) setText((typed) => typed || message);
   };

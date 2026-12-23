@@ -99,7 +99,7 @@ test("a reload shows the same conversation, and it goes on", async ({ logIn, pag
   const offer = await (await user.answer()).innerText();
   await page.reload();
   await expect(user.chat).toContainText("idli please");
-  expect(await (await user.answer()).innerText()).toBe(offer);
+  await expect.poll(async () => (await user.answer()).innerText()).toBe(offer);
   await user.say("yes");
   await expect(await user.answer()).toContainText("is placed");
 });

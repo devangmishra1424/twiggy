@@ -69,7 +69,7 @@ export class User {
   /** Genie's answer to what was said last, once it is complete. */
   async answer() {
     await expect(this.chat).toHaveAttribute("aria-busy", "false");
-    return this.chat.locator("> *").last();
+    return this.chat.locator("> div > *").last();
   }
 }
 

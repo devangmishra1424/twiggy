@@ -34,6 +34,20 @@ for (const [path, title] of Object.entries(INSIDE))
     expect(await findings(page)).toEqual([]);
   });
 
+test("everyone can use the cards in the chat", async ({ logIn, page }) => {
+  const user = await logIn();
+  await page.goto("/genie");
+  for (const [message, answer] of [
+    ["plan a dinner for 5, one of us is Jain", "Which one shall I take?"],
+    ["the first one", "Shall I place this order?"],
+    ["show me some dosas", "Which one shall I add?"],
+  ] as const) {
+    await user.say(message);
+    await expect(await user.answer()).toContainText(answer);
+    expect(await findings(page)).toEqual([]);
+  }
+});
+
 for (const path of ["/", "/login", "/signup"])
   test(`everyone can use ${path} before logging in`, async ({ page }) => {
     await page.goto(path);
