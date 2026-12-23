@@ -93,7 +93,7 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
           closed={howMany(filters) || matches ? [] : restaurants.filter((r) => !r.is_open)}
         />
       ) : (
-        <Dishes key={address.toString()} dishes={shown} place={place} />
+        <Dishes key={withWord(address, "dish", "").toString()} dishes={shown} place={place} />
       )}
       {!matches && <Hidden dishes={open} />}
     </>

@@ -6,7 +6,7 @@ import pytest
 
 from app import seed
 from app.config import get_settings
-from app.core import cart, catalog, checkout
+from app.core import cart, catalog, checkout, recommend
 from app.core.explain import _by_reason
 from app.core.recommend import Taste, score
 from tests.conftest import TEST_DATA
@@ -280,6 +280,22 @@ async def test_the_web_catalogue_has_everything_and_says_what_is_blocked(new_use
     assert {r.restaurant_id for r in everything.restaurants} == {"R901", "R902", "R903", "R904"}
     blocked = {d.dish_id: d.blocked for d in everything.dishes if d.blocked}
     assert set(blocked) == {"D9003"} and "peanut" in blocked["D9003"]
+
+
+async def test_the_web_catalogue_gives_the_reasons_that_a_card_does_not_show(
+    new_user, run, monkeypatch
+):
+    monkeypatch.setattr(recommend, "meal_now", lambda: "dinner")
+    user = await new_user()
+    await run(cart.change_cart, user, "D9021")
+    shown = await run(checkout.preview, user)
+    await run(checkout.place, user, shown.confirmation_id)
+    why = {d.dish_id: d.why for d in (await run(catalog.catalogue, user)).dishes}
+    assert why["D9021"][0] == "Ordered before"
+    assert why["D9022"][0] == "You order South Indian"
+    assert why["D9041"] == ["Good for dinner"]
+    said = " ".join(sum(why.values(), []))
+    assert "Rated" not in said and "Here in" not in said
 
 
 async def test_menu_separates_what_the_user_cannot_eat(new_user, run):

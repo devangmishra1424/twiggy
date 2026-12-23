@@ -4,7 +4,7 @@ import { Flame, Star } from "lucide-react";
 
 import type { VegType } from "../api/types";
 
-const VEG = { veg: "Vegetarian", egg: "Contains egg", nonveg: "Non-vegetarian" };
+export const VEG = { veg: "Vegetarian", egg: "Contains egg", nonveg: "Non-vegetarian" };
 const COLOR = { veg: "text-veg", egg: "text-egg", nonveg: "text-nonveg" };
 
 /** The mark that Indian food packets carry: a dot for veg, a triangle for non-veg. */
@@ -36,7 +36,7 @@ export function VegMark({ type, className = "size-4" }: { type: VegType; classNa
   );
 }
 
-const HEAT = ["Not spicy", "Mild", "A little spicy", "Spicy", "Hot", "Very hot"];
+export const HEAT = ["Not spicy", "Mild", "A little spicy", "Spicy", "Hot", "Very hot"];
 
 export function Spice({ level }: { level: number }) {
   return (

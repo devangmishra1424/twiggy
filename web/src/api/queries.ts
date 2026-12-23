@@ -61,6 +61,9 @@ export const showCart = (cart: Cart) => show(["cart"], cart);
 export function showOrder(order: Order) {
   show(["order", order.order_id], order);
   void queries.invalidateQueries({ queryKey: ["orders"] });
+  // What was ordered before changes what is suggested.
+  if (order.status === "PLACED" || order.status === "CANCELLED")
+    void queries.invalidateQueries({ queryKey: ["catalogue"] });
 }
 
 /** For logging in, signing up and trying it as a guest. */

@@ -45,6 +45,7 @@ export interface Dish {
   spice_level: number;
   allergens: string[];
   rating: number;
+  prep_minutes: number;
   eta_minutes: number;
   why: string[];
 }

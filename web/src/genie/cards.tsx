@@ -6,6 +6,8 @@ import { Link } from "react-router";
 import type { CardDish, Order, Preview } from "../api/types";
 import { DishArt } from "../art/DishArt";
 import { Receipt } from "../cart/ReviewOrder";
+import { isWarning } from "../dishes/DishCard";
+import { DishLink } from "../dishes/DishLink";
 import { isOver, useLiveOrder } from "../orders/live";
 import { Road } from "../orders/Road";
 import { Button } from "../ui/Button";
@@ -33,7 +35,10 @@ export const DishChoices = ({ dishes, canChoose }: DishesProps) => (
             <p className="flex items-start gap-1.5 font-semibold">
               <VegMark type={dish.veg_type} className="mt-0.5 size-3.5" />
               <span>
-                <span className="text-muted">{i + 1}.</span> {dish.name}
+                <span className="text-muted">{i + 1}.</span>{" "}
+                <DishLink id={dish.dish_id} className="underline-offset-2 hover:underline">
+                  {dish.name}
+                </DishLink>
               </span>
             </p>
             <Link
@@ -50,6 +55,13 @@ export const DishChoices = ({ dishes, canChoose }: DishesProps) => (
               </span>
               <Spice level={dish.spice_level} />
             </p>
+            {dish.why?.[0] && (
+              <p
+                className={`text-sm font-semibold ${isWarning(dish.why[0]) ? "" : "text-leaf-700"}`}
+              >
+                {dish.why[0]}
+              </p>
+            )}
           </div>
           {canChoose && (
             <button

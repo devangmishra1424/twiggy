@@ -7,7 +7,11 @@ import { DishArt } from "../art/DishArt";
 import { AddToCart } from "../cart/AddToCart";
 import { listed, rupees } from "../ui/format";
 import { Rating, Spice, VegMark } from "../ui/marks";
+import { DishLink } from "./DishLink";
 import { tintOf } from "./tints";
+
+/** "₹40 over the usual budget" is no reason to take it. */
+export const isWarning = (why: string) => why.includes(" over ");
 
 interface Props {
   dish: CatalogueDish;
@@ -19,6 +23,8 @@ interface Props {
 /** Not drawn anew as long as its dish stays the same, since a page has many of them. */
 export const DishCard = memo(({ dish, place, showPlace = true }: Props) => {
   const canOrder = place.is_open && !dish.blocked;
+  // What is true of the whole restaurant would only repeat on its page.
+  const why = dish.why.find((one) => showPlace || !/^(You order|Good for) /.test(one));
   return (
     <article
       aria-label={`${dish.name}, ${rupees(dish.price)}`} // a menu can have the same name twice
@@ -31,17 +37,29 @@ export const DishCard = memo(({ dish, place, showPlace = true }: Props) => {
           name={dish.name}
           className="absolute top-1/2 left-1/2 w-36 -translate-1/2 transition duration-500 group-hover:rotate-6 sm:w-44"
         />
+        {canOrder && why && (
+          <p
+            className={`absolute inset-x-0 bottom-0 px-2 py-0.5 text-center text-xs leading-snug font-semibold ${isWarning(why) ? "bg-turmeric-300" : "bg-white/85 text-leaf-700"}`}
+          >
+            {why}
+          </p>
+        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-4">
         <h3 className="flex items-start gap-2 text-lg leading-snug font-semibold">
           <VegMark type={dish.veg_type} className="mt-1 size-4" />
-          <span className="min-w-0">{dish.name}</span>
+          <DishLink
+            id={dish.dish_id}
+            className="min-w-0 after:absolute after:inset-0 after:rounded-3xl"
+          >
+            {dish.name}
+          </DishLink>
         </h3>
         {showPlace && (
           <Link
             to={`/restaurants/${place.restaurant_id}`}
-            className="truncate text-sm text-muted underline-offset-2 hover:text-leaf-700 hover:underline"
+            className="z-10 w-fit max-w-full truncate text-sm text-muted underline-offset-2 hover:text-leaf-700 hover:underline"
           >
             {place.name}
           </Link>
@@ -66,7 +84,11 @@ export const DishCard = memo(({ dish, place, showPlace = true }: Props) => {
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <span className="font-display text-xl font-bold">{rupees(dish.price)}</span>
-          {canOrder && <AddToCart dish={dish} />}
+          {canOrder && (
+            <span className="z-10">
+              <AddToCart dish={dish} />
+            </span>
+          )}
         </div>
       </div>
     </article>

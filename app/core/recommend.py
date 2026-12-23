@@ -34,6 +34,10 @@ _MEAL_WORDS = {
 }
 
 
+# How the reasons begin that only repeat what a card shows anyway.
+PLAIN_FACTS = ("Rated ", "Here in ")
+
+
 class Taste(NamedTuple):
     """What we know about this person right now."""
 
@@ -91,7 +95,7 @@ def score(
         why.append("Ordered before")
     elif restaurant.cuisine in taste.cuisines:
         points += 0.7
-        why.append(f"From a cuisine you order ({restaurant.cuisine})")
+        why.append(f"You order {restaurant.cuisine}")
     if base_name(dish.name) in _SIDES:
         points -= 1
     elif restaurant.cuisine in _GOOD_FOR[taste.meal]:

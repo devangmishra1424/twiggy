@@ -40,7 +40,7 @@ test("filters and sorting work together and survive the back button", async ({ l
   const first = page.getByRole("article").first();
   await expect(first).toContainText(`₹${fits[0]!.price}`);
 
-  await first.getByRole("link").click();
+  await first.getByRole("link").last().click();
   await expect(page).toHaveURL(/\/restaurants\//);
   await page.goBack();
   await expect(main).toContainText(`${fits.length} dishes that you can have`);

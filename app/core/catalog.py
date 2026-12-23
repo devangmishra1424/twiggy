@@ -309,7 +309,7 @@ async def catalogue(session: AsyncSession, user: User) -> Catalogue:
         dishes=[
             CatalogueDish(
                 **_dish_fields(o),
-                why=o.why,
+                why=[reason for reason in o.why if not reason.startswith(recommend.PLAIN_FACTS)],
                 restaurant_id=o.restaurant.id,
                 blocked=o.block.reason if o.block else None,
             )

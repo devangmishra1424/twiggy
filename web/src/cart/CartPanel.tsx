@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { useCart } from "../api/queries";
 import type { Cart } from "../api/types";
+import { DishLink } from "../dishes/DishLink";
 import { Button } from "../ui/Button";
 import { count, listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
@@ -86,7 +87,9 @@ const Lines = ({ cart }: { cart: Cart }) => (
       <li key={line.dish_id} className="flex items-center gap-3 py-2">
         <VegMark type={line.veg_type} />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="font-semibold">{line.name}</p>
+          <DishLink id={line.dish_id} className="font-semibold underline-offset-2 hover:underline">
+            {line.name}
+          </DishLink>
           <p className="text-sm text-muted tabular-nums">{rupees(line.line_total)}</p>
         </div>
         <AddToCart dish={line} size="small" />

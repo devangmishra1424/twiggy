@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-rou
 import { useCart, useMe } from "./api/queries";
 import { CartDialogs } from "./cart/CartDialogs";
 import { CartPanel } from "./cart/CartPanel";
+import { DishWindow } from "./dishes/DishWindow";
 import { Genie } from "./genie/Genie";
 import { Logo } from "./ui/Logo";
 import { useWide } from "./ui/useWide";
@@ -40,6 +41,7 @@ export function Shell() {
         )}
       </div>
       {!isWide && <BottomBar />}
+      <DishWindow />
       <CartDialogs />
       <ScrollRestoration />
     </>
