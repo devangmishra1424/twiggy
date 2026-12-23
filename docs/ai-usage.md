@@ -27,5 +27,7 @@
   than 300". A grid of 31,000 sentences found the rest of its kind.
 - Optional tool inputs were published in a form that Gemini's API refuses. Our own tests could not see
   that, because the clients they use accept it.
+- Antigravity ran the tests on Windows and three files failed to load, because Windows has no list of
+  time zones. Fixed, and Windows is now part of the automatic checks.
 - To check the tests themselves, we broke 44 rules one at a time. Six went unnoticed at first, such as
   a price change between preview and order. Each now has a test.

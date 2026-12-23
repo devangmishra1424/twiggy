@@ -49,11 +49,14 @@ SQLite and on Postgres, and the Docker image builds and runs with the free host'
 ## Next for Claude
 
 1. Genie's loop and streaming.
-2. The web app, after Devang has agreed on the plan.
+2. Research and a full feature and flow plan for the web app, when Devang asks for it.
+3. The web app.
 
 ## Good to know
 
 - To change a menu, edit `data/` and restart. The server keeps menus in memory.
 - There are no migrations. New tables appear by themselves, but a changed column needs a manual step
   or an empty database.
+- Compression and live events: checked, no change needed. Our Starlette version never compresses
+  `text/event-stream`, and a test holds that.
 - `/api/eval/token` allows 120 calls a minute from one address.

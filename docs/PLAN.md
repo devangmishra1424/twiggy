@@ -18,7 +18,10 @@ a reload or a restart of the free host loses nothing.
    Genie calls them over `/mcp` with the user's own token.
 4. **`place_order` is not among the model's tools.** Code calls it, and only when the last thing shown
    was a preview and the user's new message is a clear yes. "Yes, but make it two" is not one.
-5. After every `add_to_cart`, code compares the cart's allergens with those said in the chat. If they
+5. A yes that can't go through leads to a new preview, never to a guess. Code previews again by
+   itself when the order is above ₹2,000 (the second round), when the id has expired, and when the
+   cart changed in the meantime, for example with the buttons beside the chat.
+6. After every `add_to_cart`, code compares the cart's allergens with those said in the chat. If they
    overlap, the dish comes out again and the model is told why.
 
 **When it asks and when it acts**
@@ -44,6 +47,11 @@ cards, the cart or the preview; then the text. Cards are drawn from tool replies
 the model writes, so a made-up dish or price can't appear on one.
 
 ## Web app
+
+**First, on Devang's word:** a full plan of features and flows, as for an app that stands next to
+Swiggy and Zomato. It starts with research into how such apps work, and ends in a complete list:
+every feature and sub-feature, each user flow and task flow, what every button and option leads to,
+menus, ordering, editing an order and reading it back. What follows here is only a sketch.
 
 React, Vite and TypeScript with Tailwind, built into static files that the same server sends out.
 
@@ -71,6 +79,8 @@ follows.
 **Track.** A timeline that moves by itself, and a cancel button until the food leaves the kitchen.
 
 **Genie** is docked beside all of this, and both sides share one cart.
+
+Live updates are read with `fetch`, because the browser's `EventSource` can't send the user's token.
 
 It has to work on a phone, with a keyboard and with a screen reader. The dataset has no photos,
 portion sizes or add-ons, and we don't invent any. The look comes from layout, type and our own
