@@ -81,9 +81,9 @@ class Turn:
         # one it talks about.
         self._shown = {d["dish_id"] for d in [*self.memory.on_screen, *self.cart["items"]]}
         # The last answer was about an order they placed, so "when will it come?" is, too.
-        self.just_ordered = bool(now.history) and any(
-            event["type"] == "order" for event in now.history[-1].events
-        )
+        last_answer = now.history[-1].events if now.history else []
+        self.last_order = next((e for e in last_answer if e["type"] == "order"), None)
+        self.just_ordered = self.last_order is not None
         self._already_done: dict[str, str] = {}
         self._from_elsewhere: dict[str, int] = {}  # refused, as the cart has another restaurant
 

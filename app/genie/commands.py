@@ -4,15 +4,16 @@ order"."""
 import re
 
 from app import db
-from app.core import catalog, diet, menus, orders
+from app.core import catalog, diet, menus, orders, wording
 from app.core.cart import MAX_QUANTITY
 from app.core.match import named_places
-from app.core.views import OrderView
+from app.core.views import OrderStatus, OrderView
 from app.core.wishes import JAIN_AVOIDS
 from app.genie import listen
 from app.genie.listen import Command
 from app.genie.memory import Waiting
 from app.genie.swap import swap
+from app.genie.tools import Refused
 from app.genie.turn import Turn
 
 _HELLO = re.compile(r"\b(?:hi+|hello|hey+|namaste|help|who are you|what (?:can|do) you do)\b")
@@ -114,6 +115,8 @@ async def run(turn: Turn, command: Command) -> bool:
             await turn.show_order()
         case "quantity" | "one_more":
             await _how_many(turn, command)
+        case "again" if turn.last_order or turn.usual:
+            await _order_again(turn)
         case "swap" if lines:
             return await swap(turn)
         case "others" if turn.memory.last_request or turn.memory.on_screen:
@@ -132,6 +135,34 @@ async def run(turn: Turn, command: Command) -> bool:
         case _:
             return False
     return True
+
+
+async def _order_again(turn: Turn) -> None:
+    """ "The same as last time": every dish of the last order, and as many of each."""
+    order = turn.last_order or await _last_that_came(turn)
+    if turn.only_an_idea:
+        await turn.take_out(line["dish_id"] for line in turn.cart["items"])
+    turn.their_choice = True
+    refused = []
+    for line in order["items"]:
+        try:
+            await turn.change_cart(line["dish_id"], line["quantity"], "set")
+        except Refused as refusal:
+            if refusal.code != "DIFFERENT_RESTAURANT":  # that one becomes a question
+                refused.append(wording.for_person(refusal.message))
+    for reason in dict.fromkeys(refused):
+        turn.say(reason)
+    if len(refused) == len(order["items"]):
+        turn.ask("What would you like instead?", [])
+        return
+    await turn.finish(show_order=True)
+
+
+async def _last_that_came(turn: Turn) -> dict:
+    async with db.transaction() as session:
+        past = await orders.list_orders(session, turn.user)
+    came = (order for order in past if order.status is not OrderStatus.CANCELLED)
+    return next(came, past[0]).model_dump()
 
 
 async def show_others(turn: Turn) -> None:

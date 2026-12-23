@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.api.deps import CurrentUser
-from app.core import cart, catalog, checkout, guests, orders, wording
+from app.core import again, cart, catalog, checkout, guests, orders, wording
 from app.core.diet import ALLERGENS, DIETS
 from app.core.places import AREAS
 from app.core.views import (
@@ -22,6 +22,7 @@ from app.core.views import (
     OrderView,
     PlaceOrderResult,
     Preview,
+    Refilled,
     SearchResult,
     Words,
 )
@@ -35,6 +36,10 @@ class CartChange(BaseModel):
     dish_id: Id
     quantity: int = Field(default=1, ge=0, le=cart.MAX_QUANTITY)
     mode: cart.Mode = "add"
+    start_new_cart: bool = False
+
+
+class OrderAgain(BaseModel):
     start_new_cart: bool = False
 
 
@@ -216,3 +221,25 @@ async def follow_order(order_id: Id, user: CurrentUser) -> StreamingResponse:
 async def cancel_order(order_id: Id, user: CurrentUser) -> OrderView:
     async with db.transaction() as session:
         return await orders.cancel(session, user, order_id)
+
+
+@router.post("/orders/{order_id}/again")
+async def order_again(order_id: Id, body: OrderAgain, user: CurrentUser) -> Refilled:
+    """Fills the cart with the dishes of a past order. It orders nothing."""
+    async with db.transaction() as session:
+        filled = await again.order_again(session, user, order_id, body.start_new_cart)
+    return _refilled_for_person(filled)
+
+
+@router.post("/orders/{order_id}/change")
+async def change_order(order_id: Id, body: OrderAgain, user: CurrentUser) -> Refilled:
+    """Cancels an order that was just sent, and puts its dishes back into the cart."""
+    async with db.transaction() as session:
+        filled = await again.change_order(session, user, order_id, body.start_new_cart)
+    return _refilled_for_person(filled)
+
+
+def _refilled_for_person(filled: Refilled) -> Refilled:
+    filled.cart.note = _for_person(filled.cart.note)
+    filled.left_out = [wording.for_person(reason) for reason in filled.left_out]
+    return filled

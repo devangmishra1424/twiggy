@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from app.config import get_settings
-from app.core import accounts, cart, checkout, orders
+from app.core import accounts, again, cart, checkout, orders
 from app.core.errors import RuleError
 from app.models import Dish, User
 
@@ -15,6 +15,15 @@ async def refused(code, awaitable):
         await awaitable
     assert error.value.code == code
     return error.value.message
+
+
+async def change_profile(session, user, **changes):
+    stored = await session.get(User, user.id)
+    return await accounts.update_profile(session, stored, accounts.ProfileUpdate(**changes))
+
+
+def portions(view):
+    return {line.dish_id: line.quantity for line in view.items}
 
 
 async def test_blocked_dishes_never_reach_the_cart(new_user, run):
@@ -142,23 +151,11 @@ async def test_a_profile_change_after_the_preview_is_rechecked(new_user, run):
     await run(cart.change_cart, user, "D9003")
     shown = await run(checkout.preview, user)
 
-    async def become_allergic(session):
-        stored = await session.get(User, user.id)
-        return await accounts.update_profile(
-            session, stored, accounts.ProfileUpdate(allergens=["peanut"])
-        )
-
-    allergic = await run(become_allergic)
+    allergic = await run(change_profile, user, allergens=["peanut"])
     assert "peanut" in (await run(cart.cart_view, allergic)).note
     await refused("ALLERGEN_BLOCKED", run(checkout.place, allergic, shown.confirmation_id))
 
-    async def move_house(session):
-        stored = await session.get(User, user.id)
-        return await accounts.update_profile(
-            session, stored, accounts.ProfileUpdate(address="12 New Road", allergens=[])
-        )
-
-    moved = await run(move_house)
+    moved = await run(change_profile, user, address="12 New Road", allergens=[])
     await refused("ORDER_CHANGED", run(checkout.place, moved, shown.confirmation_id))
 
 
@@ -258,10 +255,14 @@ async def test_exactly_2000_does_not_ask_twice(new_user, run):
     assert (await run(checkout.place, user, shown.confirmation_id)).status == "placed"
 
 
-async def order_upma(user, run):
-    await run(cart.change_cart, user, "D9001")
+async def place(user, run):
     shown = await run(checkout.preview, user)
     return (await run(checkout.place, user, shown.confirmation_id)).order
+
+
+async def order_upma(user, run):
+    await run(cart.change_cart, user, "D9001")
+    return await place(user, run)
 
 
 async def test_the_order_moves_through_every_status(new_user, run, move_clock):
@@ -298,3 +299,79 @@ async def test_orders_are_private(new_user, run):
     await refused("UNKNOWN_ORDER", run(orders.track, bob, order.order_id))
     await refused("UNKNOWN_ORDER", run(orders.cancel, bob, order.order_id))
     await refused("NO_ORDERS", run(orders.track, bob))
+
+
+async def test_order_again_fills_the_cart_like_last_time(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9006", 2)
+    await run(cart.change_cart, user, "D9001")
+    order = await place(user, run)
+
+    filled = await run(again.order_again, user, order.order_id)
+    assert portions(filled.cart) == {"D9001": 1, "D9006": 2}
+    assert filled.cart.total == order.total and filled.left_out == []
+    # It is only a cart. The order needs its own preview and yes.
+    assert len(await run(orders.list_orders, user)) == 1
+    shown = await run(checkout.preview, user)
+    # A second tap changes nothing, so the preview that is open stays good.
+    await run(again.order_again, user, order.order_id)
+    assert (await run(checkout.place, user, shown.confirmation_id)).status == "placed"
+
+
+async def test_order_again_asks_before_it_replaces_a_cart(new_user, run):
+    user = await new_user()
+    order = await order_upma(user, run)
+    for dish, quantity in (("D9021", 1), ("D9001", 5)):  # elsewhere, and the same dish
+        await run(cart.change_cart, user, dish, quantity, "set", start_new_cart=True)
+        message = await refused("CART_NOT_EMPTY", run(again.order_again, user, order.order_id))
+        assert "The cart already has food from" in message
+        assert portions(await run(cart.cart_view, user)) == {dish: quantity}
+        filled = await run(again.order_again, user, order.order_id, start_new_cart=True)
+        assert portions(filled.cart) == {"D9001": 1} and filled.cart.restaurant_id == "R901"
+
+
+async def test_order_again_leaves_out_what_is_not_allowed_any_more(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9003")  # with peanut
+    only_peanut = await place(user, run)
+    await run(cart.change_cart, user, "D9003")
+    await run(cart.change_cart, user, "D9001", 2)
+    mixed = await place(user, run)
+
+    allergic = await run(change_profile, user, allergens=["peanut"])
+    filled = await run(again.order_again, allergic, mixed.order_id)
+    assert portions(filled.cart) == {"D9001": 2}
+    [reason] = filled.left_out
+    assert "Peanut Podi Dosa" in reason and "contains peanut" in reason
+
+    await refused("ALLERGEN_BLOCKED", run(again.order_again, allergic, only_peanut.order_id))
+    moved = await run(change_profile, user, city="Mumbai", address="1 Marine Drive")
+    message = await refused("OUT_OF_AREA", run(again.order_again, moved, mixed.order_id))
+    assert message.count("is in Bengaluru") == 1  # and not once for every dish
+    assert portions(await run(cart.cart_view, moved)) == {"D9001": 2}  # as it was
+
+
+async def test_changing_an_order_cancels_it_and_refills_the_cart(new_user, run, move_clock):
+    user = await new_user()
+    order = await order_upma(user, run)
+    await run(cart.change_cart, user, "D9021")
+    # If the cart can't be filled, the order stays.
+    await refused("CART_NOT_EMPTY", run(again.change_order, user, order.order_id))
+    assert (await run(orders.track, user, order.order_id)).status == "PLACED"
+
+    filled = await run(again.change_order, user, order.order_id, start_new_cart=True)
+    assert portions(filled.cart) == {"D9001": 1}
+    assert (await run(orders.track, user, order.order_id)).status == "CANCELLED"
+
+    late = await place(user, run)
+    move_clock(minutes=late.eta_minutes / get_settings().order_sim_speed - 0.1)
+    await refused("TOO_LATE_TO_CANCEL", run(again.change_order, user, late.order_id))
+    assert (await run(cart.cart_view, user)).items == []
+
+
+async def test_someone_elses_order_can_not_be_repeated(new_user, run):
+    alice, bob = await new_user(), await new_user()
+    order = await order_upma(alice, run)
+    await refused("UNKNOWN_ORDER", run(again.order_again, bob, order.order_id))
+    await refused("UNKNOWN_ORDER", run(again.change_order, bob, order.order_id))
+    assert (await run(orders.track, alice, order.order_id)).status == "PLACED"

@@ -134,6 +134,9 @@ _COMPARED = (
 )
 _ONE = r"(?: (?:one|dish|option|version|thing|food))?"
 
+_GET = r"(?:order|get|give|send|repeat|re ?order|have|i want|i will have|ill have)(?: me)?"
+_THING = r"(?: (?:thing|order|food|meal|dish|dishes))?"
+
 _COMMANDS = {
     "quantity": [
         rf"(?:make|change|set|keep) {_IT}(?: to)? {_NUMBER}{_UNIT}",
@@ -161,6 +164,13 @@ _COMMANDS = {
         r"(?:options?|choices|ones|dishes|suggestions|ideas)",
         r"what else(?: (?:do you have|have you got|is there|can i (?:get|have|order)))?",
         r"show (?:me )?more|(?:kuch )?aur (?:dikhao|batao|options?)|kuch (?:aur|alag)",
+    ],
+    "again": [
+        rf"(?:{_GET} )?(?:the )?same{_THING}(?: again| as (?:before|last time|yesterday|always))",
+        rf"{_GET}(?: (?:it|that|this|the same))? again|re ?order(?: it| this| that)?",
+        rf"{_GET} (?:my |the )?(?:last |previous )order(?: again)?",
+        r"(?:my |the )?(?:last|previous) order again|(?:repeat|re ?order) (?:my |the )?order",
+        r"(?:wahi|wohi|same)(?: order)? (?:phir se|dobara)(?: (?:kar|bhej|mangwa) do)?",
     ],
     "track": [
         rf"(?:where is|wheres|track|show|check) {_ORDER}(?: status)?",

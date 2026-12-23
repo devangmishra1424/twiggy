@@ -121,7 +121,7 @@ async def list_orders(session: AsyncSession, user: User, limit: int = 20) -> lis
 async def track(session: AsyncSession, user: User, order_id: str | None = None) -> OrderView:
     """One order, or the latest one when no id is given."""
     if order_id:
-        return order_view(await _own_order(session, user, order_id))
+        return order_view(await own_order(session, user, order_id))
     latest = await list_orders(session, user, limit=1)
     if not latest:
         raise not_found("NO_ORDERS", "This user has no orders yet.")
@@ -129,7 +129,7 @@ async def track(session: AsyncSession, user: User, order_id: str | None = None) 
 
 
 async def cancel(session: AsyncSession, user: User, order_id: str) -> OrderView:
-    order = await _own_order(session, user, order_id, lock=True)
+    order = await own_order(session, user, order_id, lock=True)
     status = current_status(order)
     if status is OrderStatus.CANCELLED:
         return order_view(order)  # already in the state the user asked for
@@ -140,7 +140,7 @@ async def cancel(session: AsyncSession, user: User, order_id: str) -> OrderView:
     return order_view(order)
 
 
-async def _own_order(session: AsyncSession, user: User, order_id: str, lock: bool = False) -> Order:
+async def own_order(session: AsyncSession, user: User, order_id: str, lock: bool = False) -> Order:
     """Someone else's order looks exactly like one that doesn't exist."""
     query = select(Order).where(Order.id == order_id.strip().upper(), Order.user_id == user.id)
     if lock:

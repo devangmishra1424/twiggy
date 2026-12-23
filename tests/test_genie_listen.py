@@ -101,6 +101,8 @@ def test_not_a_no(text):
         ("something else | show me something different please | other options?", ("others", 0)),
         ("No, something else", ("others", 0)),
         ("what else do you have? | show more | any other dishes | aur dikhao", ("others", 0)),
+        ("the same again please | get me the same as last time | order again", ("again", 0)),
+        ("last order again | repeat my last order | reorder | wahi dobara", ("again", 0)),
         ("where is my order | Where's my food? | track it | order status", ("track", 0)),
         ("mera order kahan hai | mera order kab aayega", ("track", 0)),
         ("cancel my order | please cancel the order | order cancel kar do", ("cancel", 0)),
@@ -121,8 +123,9 @@ NOT_SIMPLE = """
 make it two and add a coke | make the dosa two | make it spicy | order 2 dosas
 two masala dosas | make it under 300 | chicken biryani for two | order food | hi
 i want the second one but bigger | remove onions and add extra cheese to the 2nd | something nice
-where is spice house | show me biryani | good food near me | last order again | second hand | do
+where is spice house | show me biryani | good food near me | my last order | second hand | do
 cancel | status | swap the paneer for a chicken dosa | something less spicy with rice
+the same | the same but without egg | order again from spice house | say that again
 is it cheaper | is there a cheaper restaurant | why is it not so spicy | which one is less spicy
 two milder dosas
 """

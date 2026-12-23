@@ -201,6 +201,13 @@ class OrderView(BaseModel):
     timeline: list[TimelineStep]
 
 
+class Refilled(BaseModel):
+    """The cart, filled from a past order."""
+
+    cart: CartView
+    left_out: list[str] = Field(description="Which of its dishes can't be had now, and why")
+
+
 class PlaceOrderResult(BaseModel):
     status: Literal["placed", "needs_second_yes"]
     message: str

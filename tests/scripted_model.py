@@ -107,3 +107,16 @@ class Chat:
 
     async def get(self, path: str):
         return (await self.http.get(path, headers=self.headers)).json()
+
+    async def post(self, path: str, body: dict) -> dict:
+        reply = await self.http.post(path, json=body, headers=self.headers)
+        assert reply.status_code == 200, reply.text
+        return reply.json()
+
+    async def order(self, dishes: dict[str, int]) -> str:
+        """An order from the pages, without Genie. Returns its id."""
+        for dish_id, quantity in dishes.items():
+            await self.post("/api/cart", {"dish_id": dish_id, "quantity": quantity})
+        shown = await self.post("/api/orders/preview", {})
+        placed = await self.post("/api/orders", {"confirmation_id": shown["confirmation_id"]})
+        return placed["order_id"]

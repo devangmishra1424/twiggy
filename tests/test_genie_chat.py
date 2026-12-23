@@ -33,6 +33,59 @@ async def test_from_a_wish_to_a_delivery(chat):
     assert [o["order_id"] for o in await me.get("/api/orders")] == [order_id]
 
 
+async def test_the_same_as_last_time(chat):
+    """The whole order, and not only the dish that they order most."""
+    me = await chat(allergens=["soy"])
+    assert "You have not ordered anything" in (await me.say("the same as last time")).text
+    await me.order({"D9001": 2, "D9003": 1})
+
+    shown = await me.say("the same as last time please")
+    assert shown.cart == {"Rava Upma": 2, "Peanut Podi Dosa": 1} and shown.text.endswith(ASKS)
+    # One of the two is not allowed any more.
+    await me.say("clear my cart")
+    await me.say("I'm allergic to peanuts")
+    shown = await me.say("repeat my last order")
+    assert shown.cart == {"Rava Upma": 2} and "Peanut Podi Dosa contains peanut" in shown.text
+
+    # And now nothing is left of it.
+    await me.say("clear my cart")
+    await me.order({"D9003": 1})
+    shown = await me.say("order again")
+    assert "Peanut Podi Dosa contains peanut" in shown.text and shown.cart == {}
+    assert shown.text.endswith("What would you like instead?")
+
+
+async def test_an_order_cancelled_by_mistake(chat):
+    me = await chat()
+    await me.order({"D9001": 2})
+    await me.say("cancel my order")
+    assert (await me.say("oh no, order it again")).cart == {"Rava Upma": 2}
+
+
+async def test_which_order_comes_again(chat):
+    me = await chat()
+    first = await me.order({"D9001": 1})
+    second = await me.order({"D9006": 1})
+    await me.post(f"/api/orders/{second}/cancel", {})
+    assert (await me.say("the same again")).cart == {"Rava Upma": 1}  # they never got the other
+
+    await me.say("clear my cart")
+    assert first in (await me.say("cancel my order")).text
+    await me.order({"D9022": 1})  # with the buttons, while the chat still shows the first one
+    assert (await me.say("order it again")).cart == {"Rava Upma": 1}
+
+
+async def test_the_same_again_with_something_else_in_the_cart(chat):
+    me = await chat()
+    await me.order({"D9001": 1})
+    await me.post("/api/cart", {"dish_id": "D9021"})
+    asked = await me.say("order again")
+    assert "Your cart has food from Dosa Junction 2" in asked.text
+    kept = await me.get("/api/cart")
+    assert [line["name"] for line in kept["items"]] == ["Plain Dosa"]
+    assert (await me.say("yes, switch")).cart == {"Rava Upma": 1}
+
+
 @pytest.mark.parametrize(
     "not_a_yes",
     ["yes, but make it spicy", "ok thanks", "is it spicy?", "hmm", "what's in my cart?"],
@@ -144,7 +197,7 @@ async def test_a_limit_turns_down_what_genie_proposed(chat):
 
 async def test_a_limit_does_not_turn_down_their_own_dish(chat):
     me = await chat()
-    await me.http.post("/api/cart", json={"dish_id": "D9006"}, headers=me.headers)
+    await me.post("/api/cart", {"dish_id": "D9006"})
     answer = await me.say("something under 150 please")
     assert answer.last("cart") is None and answer.text.endswith("Which one shall I add?")
 
@@ -461,7 +514,7 @@ async def test_something_else_from_the_place_they_named(chat):
 
 async def test_something_else_than_a_closed_place(chat):
     me = await chat()
-    await me.http.post("/api/cart", json={"dish_id": "D9001"}, headers=me.headers)
+    await me.post("/api/cart", {"dish_id": "D9001"})
     offer = await me.say("something from Curry Palace 3")
     assert "Curry Palace 3 is closed" in offer.text
     # Dosa Junction 2 has more to offer, but an order comes from one restaurant.
@@ -473,7 +526,7 @@ async def test_something_else_than_a_closed_place(chat):
 
 async def test_what_is_in_the_cart_is_not_offered(chat):
     me = await chat()
-    await me.http.post("/api/cart", json={"dish_id": "D9009"}, headers=me.headers)
+    await me.post("/api/cart", {"dish_id": "D9009"})
     offer = await me.say("something from Curry Palace 3")  # which is closed
     assert "The closest I can offer is" in offer.text and "Butter Cake" not in offer.text
 
@@ -649,7 +702,7 @@ async def test_which_one_of_two_dishes(chat, change, choice, gone):
     """Tapped or typed, the answer to "Which one?" is about these dishes and no others."""
     me = await chat()
     for dish_id in ("D9005", "D9004"):
-        await me.http.post("/api/cart", json={"dish_id": dish_id}, headers=me.headers)
+        await me.post("/api/cart", {"dish_id": dish_id})
     await me.say("show me dosas")  # "the second one" is not about those now
     asked = await me.say(change)
     assert asked.text == "Which one?" and asked.last("cart") is None
@@ -676,7 +729,7 @@ async def test_which_card(chat):
 
 async def test_something_cheaper_of_another_kind_is_no_swap(chat):
     me = await chat()
-    await me.http.post("/api/cart", json={"dish_id": "D9006"}, headers=me.headers)
+    await me.post("/api/cart", {"dish_id": "D9006"})
     answer = await me.say("a cheaper upma")
     assert answer.cart == {"Paneer Masala Dosa": 1, "Rava Upma": 1}
 
@@ -742,14 +795,14 @@ async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
 )
 async def test_swapping_a_single_dish(chat, first, change, text):
     me = await chat()
-    await me.http.post("/api/cart", json={"dish_id": first}, headers=me.headers)
+    await me.post("/api/cart", {"dish_id": first})
     answer = await me.say(change)
     assert text in answer.text and answer.text.endswith(ASKS)
 
 
 async def test_a_veg_dish_is_first_swapped_for_a_veg_dish(chat):
     me = await chat(allergens=["dairy"])
-    await me.http.post("/api/cart", json={"dish_id": "D9001"}, headers=me.headers)
+    await me.post("/api/cart", {"dish_id": "D9001"})
     answer = await me.say("swap it for a dosa")
     assert answer.cart == {"Peanut Podi Dosa": 1}  # the one with chicken is rated higher
 
