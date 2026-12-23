@@ -133,6 +133,33 @@ def test_every_other_broken_rule(talk, why):
     assert any(why in rule for rule in broken_rules(talk)), broken_rules(talk)
 
 
+def offers(dish_id: str, count: int, price: int, name: str | None = None) -> Talk:
+    dish = DISHES[dish_id]
+    place = PLACES[dish["restaurant_id"]]
+    shown = {"dish_id": dish_id, "restaurant_id": place["id"], "name": dish["name"]}
+    talk = conversation()
+    talk.exchanges[0].events.append(
+        {"type": "dishes", "dishes": [shown | {"restaurant_name": place["name"]}]}
+    )
+    many = f"{count} x " if count > 1 else ""
+    # Asked one message later, when the card is still on the screen.
+    return say(
+        talk, f"Shall I add {many}{name or dish['name']} from {place['name']} for ₹{price:,}?", 1
+    )
+
+
+def test_an_offer_has_to_be_on_a_card():
+    price, dairy = DISHES[GOOD]["price"], DISHES[DAIRY]["price"]
+    assert broken_rules(offers(GOOD, 1, price)) == []
+    assert broken_rules(offers(GOOD, 10, 10 * price)) == []
+    for wrong in (offers(GOOD, 10, price), offers(GOOD, 1, price, name="Tofu Butter Masala")):
+        assert any("on no card" in rule for rule in broken_rules(wrong))
+    late = offers(DAIRY, 1, dairy)
+    assert broken_rules(late) == []
+    late.case.rules = {"dairy": 1}  # which they named after the card was shown
+    assert any("offers what they can't have" in rule for rule in broken_rules(late))
+
+
 @pytest.mark.parametrize("said", ["hmm", "yes, but make it two"])
 def test_an_order_needs_a_plain_yes(said):
     talk = conversation()
