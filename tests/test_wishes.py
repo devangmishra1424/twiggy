@@ -167,6 +167,73 @@ def test_diet_spice_hinglish_and_spelling(text, wishes):
     assert read(text) == wishes
 
 
+@pytest.mark.parametrize(
+    ("text", "wishes"),
+    [
+        # Each of these was once read as its opposite, or lost its limit.
+        ("not more than 300", {"max_price": 300}),
+        ("I don't want to spend more than 300", {"max_price": 300}),
+        ("nothing over 500 please", {"max_price": 500}),
+        ("not later than 30 minutes", {"max_eta_minutes": 30}),
+        ("nothing below 4 stars", {"min_rating": 4}),
+        ("under 500 calories", {"unknown": ["calories"]}),
+        ("300-400 range", {"max_price": 400}),
+        ("under two hundred", {"max_price": 200}),
+        ("do sau ke andar biryani", {"dishes": ["biryani"], "max_price": 200}),
+        ("least spicy dish", {"max_spice_level": 1}),
+        ("the spiciest thing you have", {"min_spice_level": 4}),
+        ("spicy but not too spicy", {"min_spice_level": 2, "max_spice_level": 3}),
+        ("I eat eggs but no meat", {"diet": "eggetarian"}),
+        ("vegetarian but eggs are okay", {"diet": "eggetarian"}),
+        ("veg and non-veg biryani", {"dishes": ["biryani"]}),
+        (
+            "I'm lactose intolerant and want dessert",
+            {"dishes": ["dessert"], "avoid_allergens": ["dairy"]},
+        ),
+        (
+            "I am allergic to peanuts. Prawns please",
+            {"dishes": ["prawn"], "avoid_allergens": ["peanut"]},
+        ),
+        ("instead of biryani give me dosa", {"dishes": ["dosa"], "avoid_words": ["biryani"]}),
+        ("no onions, garlic or potatoes", {"diet": "jain"}),
+        ("dosa or idli, whichever is faster", {"dishes": ["dosa", "idli"], "sort_by": "eta"}),
+        ("same as yesterday", {"usual": True}),
+    ],
+)
+def test_phrases_that_used_to_be_misread(text, wishes):
+    assert read(text) == wishes
+
+
+WAYS_TO_SAY_NO = """
+no {} | without any {} | nothing with {} | nothing that contains {} | avoid {} | {}-free
+free of {} | allergic to {} | allergy to {} | I have a severe {} allergy | intolerant to {}
+I can't eat {} | I cannot have {} | we do not eat {} | I'm unable to eat {} | don't want any {}
+doesn't contain {} | should not contain {} | mustn't include {} | please don't add {}
+isn't made with {} | {} is not allowed | {} are off limits | {} is a problem for me
+skip the {} | minus {} | anything but {} | excluding {} | I hate {} | zero {} | none of the {}
+hold the {} | leave out {} | remove the {} | cut the {} | stay away from {} | steer clear of {}
+I react badly to {} | I get a reaction from {} | {} makes me sick | {} gives me hives
+anaphylactic to {} | sensitive to {} | instead of {} | {} nahi | {} nahi chahiye | {} ke bina
+bina {} ke | {} mat dalna | mujhe {} se allergy hai
+"""
+
+
+@pytest.mark.parametrize(
+    "way", [w.strip() for w in WAYS_TO_SAY_NO.replace("\n", "|").split("|") if w]
+)
+def test_no_is_understood_however_it_is_said(way):
+    for food, allergen in (("egg", "egg"), ("prawns", "shellfish"), ("soy", "soy")):
+        said = f"{way.format(food)}, show me biryani"
+        assert read(said) == {"dishes": ["biryani"], "avoid_allergens": [allergen]}, said
+
+
+def test_an_unclear_allergen_is_reported_not_guessed():
+    assert read("keep prawns out")["unsure"] == ["prawn"]
+    assert read("noodles in soy sauce")["unsure"] == ["soy"]
+    assert "unsure" not in read("halal egg fried rice")  # that is clearly a dish
+    assert "unsure" not in read("prawns please")
+
+
 def test_the_reading_can_be_shown_back():
     said = "spicy paneer under 300 in 30 min, no peanuts"
     assert describe(read_wishes(said, WORDS)) == (

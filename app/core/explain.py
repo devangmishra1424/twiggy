@@ -43,9 +43,15 @@ def why_empty(
 def what_was_not_checked(w: Wishes) -> list[str]:
     """Words we could not act on. Leaving them out in silence would look like a promise."""
     notes = []
-    if w.unknown and w.dishes:
+    if w.unsure:
         notes.append(
-            f"No menu mentions {_quoted(w.unknown)}, so these results leave it out. "
+            f"It was not clear if the user wants or avoids {_quoted(w.unsure)}, so dishes here can "
+            f"contain it. To avoid it, search again with 'no {w.unsure[0]}'."
+        )
+    unknown = [word for word in w.unknown if word not in w.unsure]
+    if unknown and w.dishes:
+        notes.append(
+            f"No menu mentions {_quoted(unknown)}, so that word did not affect these results. "
             "Tell the user if it matters."
         )
     if w.cannot_check:
