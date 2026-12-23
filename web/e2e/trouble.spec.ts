@@ -119,6 +119,29 @@ test("without a connection it says so, and goes on when it is back", async ({
   await expect(page.getByRole("heading", { name: "Your orders" })).toBeVisible();
 });
 
+test("what is known stays when a later look at it fails", async ({ logIn, page, expected }) => {
+  expected.push(LOST);
+  const user = await logIn();
+  const dish = await fillCart(user);
+  await user.post("/api/orders", await user.post("/api/orders/preview"));
+  await fillCart(user);
+  await page.clock.install();
+  for (const path of ["/", `/restaurants/${dish.restaurant_id}`, "/cart", "/orders"]) {
+    await page.goto(path);
+    const known = page.getByRole("main").getByText(dish.name).first();
+    await expect(known).toBeVisible();
+    await page.route("/api/**", (route) => route.abort());
+    const looksAgain = page.waitForRequest("/api/**");
+    await page.clock.fastForward("10:00"); // someone comes back to the tab after ten minutes
+    await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+    await looksAgain;
+    for (let i = 0; i < 4; i++) await page.clock.fastForward(3000); // and it gives up
+    await expect(known).toBeVisible();
+    await expect(page.getByText("That didn't work")).toHaveCount(0);
+    await page.unroute("/api/**");
+  }
+});
+
 test("a message that does not get through goes back into the box", async ({
   logIn,
   page,
@@ -171,22 +194,22 @@ test("a message sent before the page has loaded everything", async ({ logIn, pag
 
 test("a late reply does not undo what was tapped", async ({ logIn, page }) => {
   const user = await logIn();
-  const dish = await fillCart(user);
-  await page.goto(`/restaurants/${dish.restaurant_id}`);
-  const quantity = user.card(dish).getByRole("status");
-  await expect(quantity).toHaveText("1");
+  const [dish] = await user.dishes();
   await page.route("/api/cart", async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
-    const old = await route.fetch(); // read before the tap, and delivered after it
-    await page.waitForTimeout(1500);
-    await route.fulfill({ response: old });
+    const empty = await route.fetch(); // read before the tap, and delivered after it
+    await page.waitForTimeout(2000);
+    await route.fulfill({ response: empty });
   });
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // looks again
+  const lateReply = page.waitForResponse(
+    (reply) => reply.url().endsWith("/api/cart") && reply.request().method() === "GET",
+  );
+  await page.goto(`/restaurants/${dish!.restaurant_id}`);
+  await user.card(dish!).getByRole("button", { name: "Add" }).click();
+  await expect.poll(async () => (await user.cart()).items).toHaveLength(1);
+  await lateReply;
   await page.waitForTimeout(300);
-  await user.card(dish).getByRole("button", { name: "One more" }).click();
-  await expect(quantity).toHaveText("2");
-  await page.waitForTimeout(1800);
-  await expect(quantity).toHaveText("2");
+  await expect(user.card(dish!).getByRole("status")).toHaveText("1");
 });
 
 test("quick taps on several filters all count", async ({ logIn, page }) => {
@@ -203,22 +226,54 @@ test("quick taps on several filters all count", async ({ logIn, page }) => {
   await expect(page).toHaveURL(/show=restaurants/);
 });
 
-test("someone else logs in while an answer comes in", async ({ logIn, page, expected }) => {
-  expected.push(/401/); // the message comes too late for the login it was sent with
-  const user = await logIn();
-  await page.goto("/profile");
-  await page.route("/api/chat", async (route) => {
-    if (route.request().method() === "POST") await page.waitForTimeout(1500);
-    await route.fallback();
+for (const late of ["question", "answer"]) {
+  test(`someone else logs in while the ${late} is on its way`, async ({
+    logIn,
+    page,
+    expected,
+  }) => {
+    expected.push(/401/); // for a question that arrives after its login has ended
+    const user = await logIn();
+    await page.goto("/profile");
+    await page.route("/api/chat", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const response = late === "answer" ? await route.fetch() : undefined;
+      await page.waitForTimeout(1500);
+      await (response ? route.fulfill({ response }) : route.fallback());
+    });
+    await user.open("Genie");
+    await user.say("idli please");
+    await page.getByRole("link", { name: /Your profile/ }).click();
+    await page.getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("button", { name: "Start as Rohan" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Rohan|Your profile/);
+    await page.waitForTimeout(2000);
+    await user.open("Genie");
+    await expect(user.chat).toContainText("Namaste Rohan!");
+    await expect(user.chat).not.toContainText("idli please");
   });
-  await user.open("Genie");
-  await user.say("idli please");
-  await page.getByRole("link", { name: /Your profile/ }).click();
-  await page.getByRole("button", { name: "Log out" }).click();
-  await page.getByRole("button", { name: "Start as Rohan" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Rohan|Your profile/);
-  await page.waitForTimeout(2500);
-  await user.open("Genie");
-  await expect(user.chat).toContainText("Namaste Rohan!");
-  await expect(user.chat).not.toContainText("idli please");
+}
+
+test("a connection that dies without a sign is noticed", async ({ logIn, page }) => {
+  const user = await logIn();
+  await fillCart(user);
+  const { confirmation_id } = await user.post("/api/orders/preview");
+  const { order } = await user.post("/api/orders", { confirmation_id });
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = (input, init) => {
+      if (!String(input).endsWith("/live")) return real(input, init);
+      window.fetch = real;
+      return Promise.resolve(new Response(new ReadableStream())); // open, and silent for ever
+    };
+  });
+  await page.clock.install();
+  await page.goto(`/orders/${order.order_id}`);
+  const headline = page.getByRole("heading", { level: 1 });
+  const before = await headline.innerText();
+  await page.waitForTimeout(2500); // more than two minutes of an order pass
+  await expect(headline).toHaveText(before);
+  await page.clock.fastForward(26_000); // the longest silence
+  await page.clock.fastForward(4_000); // the pause before the next try
+  await expect(headline).not.toHaveText(before);
 });

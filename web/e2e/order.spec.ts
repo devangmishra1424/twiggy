@@ -100,13 +100,20 @@ test("a dish from another restaurant asks before it empties the cart", async ({
 test("many quick taps end at the right number", async ({ logIn, page }) => {
   const user = await logIn();
   const [dish] = await user.dishes();
+  await page.route("/api/cart", async (route) => {
+    await page.waitForTimeout(300);
+    await route.fallback();
+  });
   await page.goto(`/restaurants/${dish!.restaurant_id}`);
   await user.card(dish!).getByRole("button", { name: "Add" }).click();
   const more = user.card(dish!).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click({ delay: 0 });
   await user.card(dish!).getByRole("button", { name: "One less" }).click();
-  await expect(user.card(dish!).getByRole("status")).toHaveText("6");
+  const shown = user.card(dish!).getByRole("status");
+  await expect(shown).toHaveText("6", { timeout: 300 }); // long before the server knows
   await expect.poll(async () => (await user.cart()).items[0]?.quantity).toBe(6);
+  await page.waitForTimeout(500);
+  await expect(shown).toHaveText("6");
 });
 
 test("change and empty the cart", async ({ logIn, page }) => {

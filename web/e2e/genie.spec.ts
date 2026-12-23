@@ -28,10 +28,28 @@ test("ask, change it, say yes, and follow the order", async ({ logIn, page }) =>
   await expect(page).toHaveURL(`/orders/${order!.order_id}`);
 });
 
-test("the cart beside the chat follows it", async ({ logIn, page }) => {
+test("an order through Genie is in the list of orders at once", async ({ logIn, page }) => {
+  const user = await logIn();
+  await page.goto("/orders");
+  await expect(page.getByText("No orders yet")).toBeVisible();
+  await user.open("Genie");
+  await user.say("idli please");
+  await expect(await user.answer()).toContainText("Shall I place this order?");
+  await user.say("yes");
+  await expect(await user.answer()).toContainText("is placed");
+  if (await page.getByText("No orders yet").isHidden())
+    await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await expect(page.getByRole("main").getByText(/x .*Idli/)).toBeVisible();
+});
+
+test("the cart beside the chat follows it", async ({ logIn, page, expected }) => {
+  expected.push(/ERR_FAILED/);
   const user = await logIn();
   await page.goto("/");
   await user.open("Genie");
+  await expect(user.chat).toContainText("What do you feel like?");
+  // What the answer brings has to be enough, without another look at the server.
+  await page.route("/api/cart", (route) => route.abort());
   await user.say("two gulab jamun");
   await user.answer();
   await user.open("Cart");
