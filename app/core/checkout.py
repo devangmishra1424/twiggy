@@ -7,9 +7,12 @@ It can't invent a database row.
 A confirmation is refused when it is unknown, belongs to someone else, has expired, was already
 used, or no longer matches the cart, the prices or the address the user was shown.
 
-An order above ₹2,000 or over the user's budget takes two rounds of preview and yes. The first
-yes orders nothing. It is only remembered, and the next preview then gives an id that works. A
-"the user is sure" flag would be weaker: a model could set it on the first try.
+An order above ₹2,000 takes two rounds of preview and yes. The first yes orders nothing. It is only
+remembered, and the next preview then gives an id that works. A "the user is sure" flag would be
+weaker: a model could set it on the first try.
+
+An order over the user's usual budget takes one yes, but the preview says by how much it is over,
+right before the question.
 """
 
 import secrets
@@ -40,7 +43,7 @@ async def preview(session: AsyncSession, user: User, max_total: int | None = Non
     """Check the whole cart again and issue a confirmation id for exactly this order.
 
     `max_total` is a limit the user named for this order. It is firm, unlike the usual budget in
-    their profile, which only leads to a second question.
+    their profile.
     """
     cart = await lock_cart(session, user)
     items, restaurant = await _checked_items(session, user, cart)
@@ -52,19 +55,22 @@ async def preview(session: AsyncSession, user: User, max_total: int | None = Non
             f"{rupees(max_total)} limit the user set for this order. No confirmation id was "
             "issued. Swap or remove a dish, or ask the user if they want to raise the limit.",
         )
-    reasons = second_yes_reasons(user, total)
-    second_check = bool(reasons) and await _said_yes_once(session, user, cart, total)
+    second_check = _is_large(total) and await _said_yes_once(session, user, cart, total)
     confirmation = _new_confirmation(user, cart, total, step=2 if second_check else 1)
     session.add(confirmation)
 
     lines = [cart_line(i) for i in items]
     contains = allergens_in(items)
     minutes = _prep(items) + _travel(user, restaurant)
+    over = over_budget_by(user, total)
+    remarks = [f"above {rupees(get_settings().high_value_rupees)}"] if _is_large(total) else []
+    if over:
+        remarks.append(f"{rupees(over)} over the usual {rupees(user.budget)} budget")
     question = "Are you sure you want to" if second_check else "Shall I"
     summary = [
         f"{', '.join(f'{i.quantity} x {i.name} ({rupees(i.line_total)})' for i in lines)} "
         f"from {restaurant.name}. Total {rupees(total)}.",
-        f"That is {' and '.join(reasons)}." if reasons else "",
+        f"That is {' and '.join(remarks)}." if remarks else "",
         f"Contains {diet.in_words(contains)}." if contains else "",
         f"Delivery to {user.address} in about {minutes} minutes.",
         f"{question} place this order?",
@@ -79,15 +85,15 @@ async def preview(session: AsyncSession, user: User, max_total: int | None = Non
         contains=contains,
         delivery_address=user.address,
         eta_minutes=minutes,
-        over_budget_by=over_budget_by(user, total),
-        second_yes_reasons=reasons,
+        over_budget_by=over,
+        needs_second_yes=_is_large(total),
         is_second_check=second_check,
         summary=" ".join(filter(None, summary)),
     )
 
 
 async def place(session: AsyncSession, user: User, confirmation_id: str) -> PlaceOrderResult:
-    """Spend a confirmation. For a large or over-budget order, a first yes is not enough."""
+    """Spend a confirmation. For a large order, a first yes is not enough."""
     cart = await lock_cart(session, user)
     confirmation = await _valid_confirmation(session, user, cart, confirmation_id)
     items, restaurant = await _checked_items(session, user, cart)
@@ -97,13 +103,13 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
 
     confirmation.used_at = clock.now()
 
-    reasons = second_yes_reasons(user, total)
-    if reasons and confirmation.step == 1:
+    if _is_large(total) and confirmation.step == 1:
+        limit = rupees(get_settings().high_value_rupees)
         return PlaceOrderResult(
             status="needs_second_yes",
-            message=f"Not ordered yet. {rupees(total)} is {' and '.join(reasons)}, so the user has "
-            "to say yes twice. Call preview_order again, show them the result and ask if they are "
-            "sure. Use the new confirmation id only after that second yes.",
+            message=f"Not ordered yet. {rupees(total)} is above {limit}, so the user has to say "
+            "yes twice. Call preview_order again, show them the result and ask if they are sure. "
+            "Use the new confirmation id only after that second yes.",
         )
 
     order = Order(
@@ -142,15 +148,8 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
     )
 
 
-def second_yes_reasons(user: User, total: int) -> list[str]:
-    limit = get_settings().high_value_rupees
-    reasons = []
-    if total > limit:
-        reasons.append(f"above {rupees(limit)}")
-    over = over_budget_by(user, total)
-    if over:
-        reasons.append(f"{rupees(over)} over the usual {rupees(user.budget)} budget")
-    return reasons
+def _is_large(total: int) -> bool:
+    return total > get_settings().high_value_rupees
 
 
 async def _said_yes_once(session: AsyncSession, user: User, cart: Cart, total: int) -> bool:

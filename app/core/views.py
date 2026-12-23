@@ -152,9 +152,8 @@ class Preview(BaseModel):
     delivery_address: str = Field(description="From the user's profile")
     eta_minutes: int
     over_budget_by: int
-    second_yes_reasons: list[str] = Field(
-        description="Such as 'above ₹2,000'. If there are any, this order needs two rounds of "
-        "preview and yes"
+    needs_second_yes: bool = Field(
+        description="True above ₹2,000. Such an order takes two rounds of preview and yes"
     )
     is_second_check: bool = Field(
         description="True if the user already said yes once, and this is the second round"

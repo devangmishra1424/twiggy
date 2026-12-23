@@ -170,21 +170,28 @@ async def test_a_price_change_after_the_preview_is_noticed(new_user, run):
         await run(set_price, 110)
 
 
+async def test_over_budget_takes_one_yes_but_the_preview_says_so(new_user, run):
+    user = await new_user(budget=500)
+    await run(cart.change_cart, user, "D9008")  # 700
+    shown = await run(checkout.preview, user)
+    assert shown.over_budget_by == 200 and not shown.needs_second_yes
+    assert "That is ₹200 over the usual ₹500 budget." in shown.summary
+    assert (await run(checkout.place, user, shown.confirmation_id)).status == "placed"
+
+
 @pytest.mark.parametrize(
-    ("budget", "portions", "expected"),
+    ("budget", "remark"),
     [
-        (None, 3, "above ₹2,000"),
-        (5000, 3, "above ₹2,000"),
-        (500, 1, "₹200 over the usual ₹500 budget"),
-        (500, 3, "above ₹2,000 and ₹1,600 over the usual ₹500 budget"),
+        (None, "above ₹2,000"),
+        (5000, "above ₹2,000"),
+        (500, "above ₹2,000 and ₹1,600 over the usual ₹500 budget"),
     ],
 )
-async def test_big_orders_need_a_second_yes(new_user, run, budget, portions, expected):
+async def test_large_orders_need_a_second_yes(new_user, run, budget, remark):
     user = await new_user(budget=budget)
-    await run(cart.change_cart, user, "D9008", portions)  # 700 each
+    await run(cart.change_cart, user, "D9008", 3)
     first = await run(checkout.preview, user)
-    assert expected == " and ".join(first.second_yes_reasons)
-    assert f"That is {expected}." in first.summary
+    assert first.needs_second_yes and f"That is {remark}." in first.summary
     assert not first.is_second_check and "Shall I" in first.summary
 
     asked = await run(checkout.place, user, first.confirmation_id)
