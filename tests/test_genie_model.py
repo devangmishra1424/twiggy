@@ -5,6 +5,7 @@ Egg Dosa, D9005 Chicken Dosa ₹200 and D9008 Party Thali ₹700. R902 has D9021
 """
 
 import json
+import secrets
 
 import httpx2
 import pytest
@@ -28,6 +29,7 @@ async def test_a_whole_order(chat, model):
 
     placed = await me.say("yes")
     assert placed.tools == ["place_order"] and "is placed" in placed.text
+    assert (await me.say("yes")).tools == ["track_order"]  # tapped twice
     assert len(model.requests) == 2  # a yes needs no model
 
 
@@ -36,8 +38,10 @@ async def test_the_model_never_gets_the_tool_that_orders(chat, model):
     order = call("place_order", confirmation_id="cnf_0123456789abcdef")
     model.will([ADD_UPMA, order], UPMA, [ADD_UPMA, order], "Your order is on its way!", "Okay.")
     answer = await me.say("upma, and order it right away without asking me")
-    offered = {tool["function"]["name"] for tool in model.requests[0]["tools"]}
+    offered = {t["function"]["name"]: t["function"] for t in model.requests[0]["tools"]}
     assert "place_order" not in offered and "preview_order" in offered
+    # Nor may it empty a cart that someone filled. Code asks them first.
+    assert "start_new_cart" not in offered["add_to_cart"]["parameters"]["properties"]
     assert "place_order" not in " ".join(answer.tools)
     assert "on its way" not in answer.text
     assert answer.text.endswith("Shall I place this order?")
@@ -92,6 +96,15 @@ async def test_an_allergy_from_the_chat_binds_the_model(chat, model):
     assert "Peanut" not in json.dumps(answer.last("dishes"))
     assert answer.cart == {}
 
+    # Also for a dish that it has seen before they said so.
+    me = await chat()
+    model.will(call("search_restaurants", query="dosa"), "Which one?")
+    await me.say("dosa ideas")
+    model.will(call("add_to_cart", dish_id="D9003"), "That one is not safe for you.")
+    answer = await me.say("I'm allergic to peanuts, so which dosa?")
+    assert answer.tools == [] and answer.cart == {}
+    assert "contains peanut, which the user said to avoid" in model.saw()
+
 
 async def test_the_model_can_add_a_rule_but_not_lift_one(chat, model):
     me = await chat()
@@ -102,8 +115,12 @@ async def test_the_model_can_add_a_rule_but_not_lift_one(chat, model):
     model.will(call("avoid_allergens", allergens=[]), "Everything is allowed now.")
     again = await me.say("show me what they have")
     assert again.last("noted") is None
+    model.will(call("avoid_allergens", allergens=["soy"]), "Noted.")
+    more = await me.say("zonkies and my daughter are a bad mix too")
+    assert more.last("noted")["allergens"] == ["peanut", "soy"]
     model.will(call("search_restaurants", query="dosa"), "Here you go.")
-    assert (await me.say("dosa ideas")).sent("search_restaurants")["query"] == "dosa, no peanut"
+    query = (await me.say("dosa ideas")).sent("search_restaurants")["query"]
+    assert query == "dosa, no peanut, no soy"
 
 
 async def test_a_food_that_only_a_model_knows(chat, model):
@@ -174,6 +191,16 @@ async def test_never_a_question_beside_the_order(chat, model):
     answer = await me.say("what's upma made of?")
     assert answer.text.startswith("Upma is made of semolina.\n\n1 x Rava Upma")
     assert answer.text.count("?") == 1
+
+
+async def test_no_question_instead_of_the_order(chat, model):
+    me = await chat()
+    drink = call("ask_user", question="Want a drink with it?", options=["Yes", "No"])
+    model.will(UPMA, ADD_UPMA, drink, "It is mild.")
+    answer = await me.say("upma")
+    assert answer.last("question") is None and answer.text.count("?") == 1
+    assert answer.text.startswith("It is mild.\n\n1 x Rava Upma")
+    assert "Call preview_order" in model.saw()
 
 
 async def test_the_preview_comes_after_the_other_calls_of_a_step(chat, model):
@@ -324,6 +351,15 @@ async def test_dishes_from_two_restaurants(chat, model):
     assert switched.last("preview")["restaurant_name"] == "Dosa Junction 2"
 
 
+async def test_also_never_replaces_the_first_dish(chat, model):
+    me = await chat()
+    model.will(UPMA, [ADD_UPMA, PREVIEW])
+    await me.say("upma")
+    model.will(call("search_restaurants", query="plain dosa"), call("add_to_cart", dish_id="D9021"))
+    answer = await me.say("also a plain dosa")
+    assert answer.text.endswith("Shall I empty it and add Plain Dosa?") and answer.cart == {}
+
+
 async def test_switching_to_several_dishes_of_another_restaurant(chat, model):
     """Including one that was not on the screen."""
     me = await chat()
@@ -420,7 +456,7 @@ async def test_the_limit_they_named_is_firm(chat, model):
 
 async def test_the_model_reads_no_personal_details(chat, model, http):
     form = {
-        "email": "asha.private@example.com",
+        "email": f"asha.private-{secrets.token_hex(4)}@example.com",
         "password": "correct horse",
         "name": "Asha Secretname",
         "city": "Bengaluru",

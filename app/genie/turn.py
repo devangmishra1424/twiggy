@@ -148,7 +148,7 @@ class Turn:
         asked_for = (has.diet_for_all and has.diet) or "nonveg"
         if diet.stricter(asked_for, needed) != asked_for:
             missing.append(f"only {speak.DIETS[needed].lower()}")
-        allergens = {*self.memory.allergens, *said.avoid_allergens} - set(has.avoid_allergens)
+        allergens = set(self.memory.allergens) - set(has.avoid_allergens)
         missing += [f"no {a.replace('_', ' ')}" for a in sorted(allergens)]
         disliked = dict.fromkeys([*self.memory.dislikes, *said.avoid_words])
         missing += [f"no {word}" for word in disliked if word not in has.avoid_words]

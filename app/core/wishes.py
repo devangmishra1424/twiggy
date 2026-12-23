@@ -379,8 +379,9 @@ def _read_diet(reader: _Reader, wishes: Wishes) -> None:
         wishes.diet = "veg"
         wishes.avoid_allergens += ["dairy", "egg"]
     if reader.take(rf"\b(?:pure )?{_VEG}\b") and not eggs_are_fine:
-        # "Veg and non-veg" rules nothing out. The user's own diet applies in any case.
-        wishes.diet = None if wishes.diet == "nonveg" else "veg"
+        # "Veg and non-veg" rules nothing out, but "only veg" does. The user's own diet applies in
+        # any case.
+        wishes.diet = "veg" if wishes.diet != "nonveg" or wishes.diet_for_all else None
     if reader.take(r"\bjain\b"):
         wishes.diet = "jain"
 

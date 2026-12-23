@@ -6,8 +6,9 @@ import json
 import pytest
 
 from app.api import chat_routes
+from app.core import checkout
 from app.core.errors import RuleError
-from app.genie import agent
+from app.genie import agent, turn
 
 ASKS = "Shall I place this order?"
 
@@ -94,6 +95,26 @@ async def test_a_limit_they_name_is_firm(chat):
     assert allowed.text.endswith(ASKS)
 
 
+async def test_what_is_within_the_limit_is_offered_first(chat):
+    me = await chat()
+    offer = await me.say("chicken dosa under 150")
+    assert "the cheapest costs ₹200" in offer.text
+    assert "The closest I can offer is Plain Dosa" in offer.text
+
+
+async def test_a_limit_for_each_portion(chat):
+    me = await chat()
+    answer = await me.say("two upmas under 150 each")
+    assert answer.cart == {"Rava Upma": 2} and answer.text.endswith(ASKS)
+
+
+async def test_the_same_limit_is_not_told_twice(chat):
+    me = await chat(budget=150)
+    await me.say("upma under 150")
+    answer = await me.say("make it two")
+    assert answer.text.count("₹50") == 1  # over the usual budget, and over what they named
+
+
 async def test_a_limit_turns_down_what_genie_proposed(chat):
     me = await chat()
     await me.say("paneer masala dosa")
@@ -123,6 +144,34 @@ async def test_an_allergy_said_in_the_chat_counts_from_then_on(chat):
         assert "no longer" not in (await me.say(unclear)).text
     back = await me.say("actually peanuts are fine")
     assert back.last("noted")["allergens"] == [] and "no longer leave out peanut" in back.text
+
+
+async def test_what_was_shown_before_they_named_an_allergy(chat):
+    me = await chat()
+    assert "Peanut Podi Dosa" in str((await me.say("show me dosas")).last("dishes"))
+    await me.say("I'm allergic to peanuts")
+    refused = await me.say("Peanut Podi Dosa")
+    assert refused.cart == {} and "Peanut Podi Dosa (contains peanut)" in refused.text
+
+
+async def test_an_allergy_holds_after_an_order_too(chat):
+    me = await chat()
+    await me.say("I'm allergic to peanuts, and I don't like paneer")
+    await me.say("upma")
+    assert "is placed" in (await me.say("yes")).text
+    later = await me.say("show me dosas")
+    assert later.sent("search_restaurants")["query"] == "show me dosas, no peanut, no paneer"
+    shown = str(later.last("dishes"))
+    assert "Dosa" in shown and "Peanut" not in shown and "Paneer" not in shown
+
+
+async def test_a_rule_that_gets_lost_on_the_way_to_the_search(chat, monkeypatch):
+    """The second lock: what comes back is checked as well."""
+    me = await chat()
+    await me.say("I'm allergic to peanuts, and I don't like paneer")
+    monkeypatch.setattr(turn.Turn, "_with_their_rules", lambda self, query: query)
+    shown = str((await me.say("show me dosas")).last("dishes"))
+    assert "Dosa" in shown and "Peanut" not in shown and "Paneer" not in shown
 
 
 async def test_genie_takes_back_an_idea_that_breaks_a_new_rule(chat):
@@ -273,6 +322,24 @@ async def test_questions_right_after_ordering(chat, question):
     assert answer.tools == ["track_order"] and "minutes left" in answer.text
 
 
+async def test_cancelling_never_hits_another_order(chat):
+    me = await chat()
+    await me.say("upma")
+    first = (await me.say("yes")).last("order")["order_id"]
+    await me.say("egg dosa")
+    # They mean the one on the screen, which is not placed yet.
+    assert "nothing is ordered" in (await me.say("cancel that order")).text
+    assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
+
+    await me.say("yes")  # the order is shown again
+    second = (await me.say("yes")).last("order")["order_id"]
+    asked = await me.say("cancel my order")
+    assert asked.text.endswith("Which one?") and len(asked.last("question")["options"]) == 2
+    assert {o["status"] for o in await me.get("/api/orders")} == {"PLACED"}
+    assert (await me.say(f"cancel {second}")).last("order")["status"] == "CANCELLED"
+    assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
+
+
 async def test_something_else_after_ordering_is_a_new_request(chat):
     me = await chat()
     await me.say("upma")
@@ -317,6 +384,15 @@ async def test_taking_out_what_is_not_there(chat):
     assert rule.last("noted")["allergens"] == ["peanut"]
 
 
+async def test_taking_out_one_of_two(chat):
+    me = await chat()
+    await me.say("an egg dosa and a chicken dosa")
+    asked = await me.say("remove the dosa")
+    assert asked.text == "Which one?" and asked.cart == {}
+    left = await me.say(asked.last("question")["options"][0])
+    assert len(left.cart) == 1 and left.text.endswith(ASKS)
+
+
 async def test_no_onion_means_jain_food(chat):
     me = await chat()
     answer = await me.say("I don't eat onion or garlic")
@@ -336,6 +412,14 @@ async def test_more_than_fits_in_an_order(chat):
     answer = await me.say("order 80 upmas for the office")
     assert "I can order up to 50 portions of one dish." in answer.text
     assert answer.cart == {"Rava Upma": 50}
+
+
+async def test_more_than_fits_of_a_dish_in_the_cart(chat):
+    me = await chat()
+    await me.say("an upma and an egg dosa")
+    assert (await me.say("make it 100")).text == "100 of what?"
+    answer = await me.say("upma")
+    assert answer.text == "The most of one dish in an order is 50." and answer.tools == []
 
 
 async def test_swapping(chat):
@@ -470,6 +554,33 @@ async def test_a_lost_connection_loses_nothing(chat, http):
     while (kept := await me.get("/api/chat"))["answering"]:
         await asyncio.sleep(0.01)
     assert kept["lines"][-1]["text"].endswith(ASKS)
+    assert (await me.say("yes")).tools == ["place_order"]
+
+
+async def test_a_failure_before_the_answer_begins(chat, http, monkeypatch):
+    me = await chat()
+
+    async def fail(*args):
+        raise RuleError("TRY_AGAIN", "The database is not reachable.", http_status=503)
+
+    with monkeypatch.context() as broken:
+        broken.setattr(agent, "begin", fail)
+        upma = {"json": {"message": "upma"}, "headers": me.headers}
+        assert (await http.post("/api/chat", **upma)).status_code == 503
+    assert (await me.say("upma")).text.endswith(ASKS)  # and not "still answering"
+
+
+async def test_twiggy_cannot_be_reached_at_the_yes(chat, monkeypatch):
+    me = await chat()
+    await me.say("upma")
+
+    async def fail(*args):
+        raise RuleError("TRY_AGAIN", "The database is not reachable.", http_status=503)
+
+    with monkeypatch.context() as broken:
+        broken.setattr(checkout, "place", fail)
+        answer = await me.say("yes")
+    assert answer.text == "I couldn't reach Twiggy just now. Say yes again in a few seconds."
     assert (await me.say("yes")).tools == ["place_order"]
 
 
