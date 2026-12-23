@@ -163,7 +163,8 @@ def named_places(query: str, every_place: list[Restaurant]) -> Named:
             query = re.sub(re.escape(with_cuisine), r.name, query, flags=re.IGNORECASE)
     if by_id := re.search(r"\br\d{3}\b", query, re.IGNORECASE):
         places = [r for r in every_place if r.id == by_id[0].upper()]
-        return Named(by_id[0].upper(), places, query.replace(by_id[0], " "))
+        label = places[0].name if places else by_id[0].upper()
+        return Named(label, places, query.replace(by_id[0], " "))
     for base in sorted({_without_number(r.name) for r in every_place}, key=len, reverse=True):
         pattern = r"\b" + r"\s+".join(re.escape(w) for w in base.split()) + r"\b(?:\s+(\d+))?"
         if found := re.search(pattern, query, re.IGNORECASE):

@@ -217,8 +217,12 @@ async def test_restaurant_names_do_not_describe_the_food(new_user, run):
         assert ids(await run(catalog.search, user, query=query)) == ["R902"]
     from_there = await run(catalog.search, user, query="uttapam from dosa junction")
     assert [d.dish_id for d in from_there.restaurants[0].matching_dishes] == ["D9022"]
-    wrong_place = await run(catalog.search, user, query="chicken from wok express")
-    assert "Wok Express has no chicken" in wrong_place.note
+    for place in ("wok express", "R904"):  # said by its name, as nobody knows it by its id
+        wrong_place = await run(catalog.search, user, query=f"chicken from {place}")
+        assert "Wok Express" in wrong_place.note and "has no chicken" in wrong_place.note
+        assert place not in wrong_place.note
+    far = await run(catalog.search, user, query="R905")
+    assert "There is no Harbour Kitchen 5 in Bengaluru" in far.note
     # The 'spice' and the number in a name are not a spice level or a price.
     assert (await run(catalog.search, user, query="Spice House 7")).understood_as != "spice"
 
