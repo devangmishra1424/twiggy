@@ -37,8 +37,8 @@ test("an order through Genie is in the list of orders at once", async ({ logIn, 
   await expect(await user.answer()).toContainText("Shall I place this order?");
   await user.say("yes");
   await expect(await user.answer()).toContainText("is placed");
-  if (await page.getByText("No orders yet").isHidden())
-    await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your orders");
   await expect(page.getByRole("main").getByText(/x .*Idli/)).toBeVisible();
 });
 
