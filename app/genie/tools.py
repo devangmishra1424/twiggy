@@ -12,6 +12,8 @@ import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
+from app.core.views import rupees
+from app.core.wording import for_person
 from app.mcp_server.server import mcp, mcp_app
 
 Emit = Callable[[str, dict], None]
@@ -56,18 +58,33 @@ class Tools:
         self._emit("tool", {**shown, "status": "running"})
         started = time.perf_counter()
         result = await self._client.call_tool(name, arguments)
-        refused = Refused(result.content[0].text) if result.is_error else None
-        self._emit(
-            "tool",
-            {
-                **shown,
-                "status": refused.code if refused else "ok",
-                "ms": round(1000 * (time.perf_counter() - started)),
-            },
-        )
-        if refused:
+        ended = {**shown, "ms": round(1000 * (time.perf_counter() - started))}
+        if result.is_error:
+            refused = Refused(result.content[0].text)
+            why = for_person(refused.message) or refused.message
+            self._emit("tool", {**ended, "status": refused.code, "result": why})
             raise refused
-        return result.structured_content
+        reply = result.structured_content
+        self._emit("tool", {**ended, "status": "ok", "result": in_short(name, reply)})
+        return reply
+
+
+def in_short(tool: str, reply: dict) -> str:
+    """What came back, for the list of calls that the user can open."""
+    match tool:
+        case "search_restaurants":
+            names = [place["name"] for place in reply["restaurants"]]
+            return ", ".join(names) or "nothing fits"
+        case "get_menu":
+            fits, blocked = len(reply["dishes"]), len(reply["blocked_dishes"])
+            return f"{fits} dishes that you can have, {blocked} that you can't"
+        case "add_to_cart" | "view_cart" | "preview_order":
+            lines = [f"{line['quantity']} x {line['name']}" for line in reply["items"]]
+            return f"{', '.join(lines) or 'empty'}: {rupees(reply['total'])}"
+        case "place_order":
+            return reply["order_id"] or "asks for a second yes"
+        case _:
+            return f"{reply['order_id']}: {reply['message']}"
 
 
 # --- What the model is offered ---

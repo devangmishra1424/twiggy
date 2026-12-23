@@ -261,7 +261,7 @@ async def test_past_orders_move_a_dish_up(new_user, run):
     await run(checkout.place, user, shown.confirmation_id)
     after = await run(catalog.search, user, cuisine="south indian")
     first = after.restaurants[0].matching_dishes[0]
-    assert first.name == "Onion Uttapam" and "ordered this before" in first.why[0]
+    assert first.name == "Onion Uttapam" and first.why[0] == "Ordered before"
 
 
 async def test_closer_to_the_budget_comes_first(new_user, run):

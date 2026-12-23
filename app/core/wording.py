@@ -1,4 +1,7 @@
-"""Our notes and refusals are written for assistants. This rewords them for people."""
+"""Our notes and refusals are written for assistants. This rewords them for people.
+
+Genie uses it in the chat, and the REST API for the web app. The MCP tools don't.
+"""
 
 import re
 

@@ -53,6 +53,11 @@ class Meta(BaseModel):
     people: list[guests.Persona]
 
 
+def _for_person(text: str | None) -> str | None:
+    """The web app shows these texts as they are, and app/core writes them for assistants."""
+    return wording.for_person(text or "") or None
+
+
 @router.get("/meta")
 async def choices() -> Meta:
     """The choices for the start page and the sign-up form. Needs no login."""
@@ -68,7 +73,10 @@ async def choices() -> Meta:
 async def get_catalogue(user: CurrentUser) -> Catalogue:
     """Every dish in the user's city, about 500, so filters and sliders react at once."""
     async with db.transaction() as session:
-        return await catalog.catalogue(session, user)
+        everything = await catalog.catalogue(session, user)
+    for dish in everything.dishes:
+        dish.blocked = _for_person(dish.blocked)
+    return everything
 
 
 @router.get("/dishes")
@@ -76,7 +84,9 @@ async def search_dishes(user: CurrentUser, q: Words) -> DishMatches:
     """For the search box: every dish that "spicy veg under 300" points at."""
     async with db.transaction() as session:
         found = await catalog.matching_dishes(session, user, q)
-    found.note = wording.for_person(found.note or "") or None
+    for match in found.blocked_matches:
+        match.reason = wording.for_person(match.reason)
+    found.note = _for_person(found.note)
     return found
 
 
@@ -143,13 +153,17 @@ async def get_menu(
 @router.get("/cart")
 async def view_cart(user: CurrentUser) -> CartView:
     async with db.transaction() as session:
-        return await cart.cart_view(session, user)
+        now = await cart.cart_view(session, user)
+    now.note = _for_person(now.note)
+    return now
 
 
 @router.post("/cart")
 async def change_cart(change: CartChange, user: CurrentUser) -> CartView:
     async with db.transaction() as session:
-        return await cart.change_cart(session, user, **change.model_dump())
+        now = await cart.change_cart(session, user, **change.model_dump())
+    now.note = _for_person(now.note)
+    return now
 
 
 @router.post("/orders/preview")

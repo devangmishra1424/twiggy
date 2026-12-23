@@ -228,6 +228,20 @@ async def test_the_search_box(http, eval_token):
     assert (await search("surprise me"))["note"] is None  # advice to assistants
 
 
+async def test_notes_and_reasons_are_worded_for_people(http, eval_token):
+    headers = bearer(await eval_token(allergens=["peanut"], budget=150))
+    everything = (await http.get("/api/catalogue", headers=headers)).json()
+    [dish] = [dish for dish in everything["dishes"] if dish["blocked"]]
+    assert dish["blocked"] == "contains peanut, which is on your allergy list"
+    found = await http.get("/api/dishes", params={"q": "dosa"}, headers=headers)
+    assert found.json()["blocked_matches"][0]["reason"] == dish["blocked"]
+
+    order = {"dish_id": "D9001", "quantity": 2}
+    over = "This is ₹50 over your ₹150 budget."
+    assert (await http.post("/api/cart", json=order, headers=headers)).json()["note"] == over
+    assert (await http.get("/api/cart", headers=headers)).json()["note"] == over
+
+
 async def test_refusals_are_worded_for_people(http, eval_token):
     headers = bearer(await eval_token(allergens=["peanut"]))
     refused = await http.post("/api/cart", json={"dish_id": "D9003"}, headers=headers)

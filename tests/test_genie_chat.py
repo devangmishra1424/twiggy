@@ -824,6 +824,26 @@ async def test_a_reload_shows_the_same_conversation(chat):
     assert (await me.say("yes")).tools == ["place_order"]
 
 
+async def test_every_tool_call_says_what_came_back(chat):
+    def came_back(answer) -> dict:
+        calls = [e for e in answer.events if e["type"] == "tool"]
+        assert all("result" not in call for call in calls if call["status"] == "running")
+        return {call["name"]: call["result"] for call in calls if call["status"] != "running"}
+
+    me = await chat(allergens=["peanut"])
+    upma = came_back(await me.say("two upma"))
+    assert upma["search_restaurants"].startswith("Masala Street 1")
+    assert upma["add_to_cart"] == upma["preview_order"] == "2 x Rava Upma: ₹200"
+    placed = await me.say("yes")
+    order_id = placed.last("order")["order_id"]
+    assert came_back(placed) == {"place_order": order_id}
+    tracked = came_back(await me.say("where is my order?"))
+    assert tracked["track_order"].startswith(f"{order_id}: Sent to Masala Street 1.")
+    again = await me.say("upma")
+    assert "I picked Rava Upma from Masala Street 1: ordered before" in again.text
+    assert came_back(await me.say("clear the cart"))["add_to_cart"] == "empty: ₹0"
+
+
 async def test_a_new_conversation_keeps_the_cart(chat, http):
     me = await chat()
     await me.say("I'm allergic to soy")
