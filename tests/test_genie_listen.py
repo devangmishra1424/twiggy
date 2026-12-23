@@ -91,6 +91,7 @@ def test_not_a_no(text):
         ("checkout | place my order | that's all | bas", ("checkout", 0)),
         ("clear my cart | start over | remove everything", ("empty", 0)),
         ("remove the dosa | dosa hata do | take out the dosa from my cart", ("remove", 0, "dosa")),
+        ("cancel the dosa", ("remove", 0, "dosa")),
         ("thanks | thank you so much | ok thanks | great", ("thanks", 0)),
     ],
 )
@@ -101,7 +102,7 @@ def test_simple_commands(texts, command):
 
 NOT_SIMPLE = """
 make it two and add a coke | make the dosa two | make it spicy | make it less spicy | order 2 dosas
-two masala dosas | make it under 300 | chicken biryani for two | cancel the dosa | order food | hi
+two masala dosas | make it under 300 | chicken biryani for two | order food | hi
 i want the second one but bigger | remove onions and add extra cheese to the 2nd | something nice
 where is spice house | show me biryani | good food near me | last order again | second hand | do
 swap the paneer for something less spicy | cancel | status
@@ -132,10 +133,46 @@ def test_who_they_are_is_not_what_they_order(text, diet):
     assert diet_of_speaker(text) == diet
 
 
-def test_a_rule_can_be_taken_back():
-    assert taken_back("peanuts are fine") == ["peanuts"]
-    assert taken_back("actually non-veg is ok now") == ["nonveg"]
-    assert taken_back("no peanuts") == []
+@pytest.mark.parametrize(
+    ("kind", "yes", "no"),
+    [
+        ("add", "Yes, add it | add that one | I'll take it | switch", "No, something else"),
+        ("add", "Yes, switch | yes, empty it", "No, keep my cart"),
+        ("take_out", "Yes, take it out | remove them", "No, keep it"),
+        ("cancel", "Yes, cancel it | cancel | cancel my order", "No, keep it | keep my order"),
+        ("over_limit", "Yes, that's fine | show me the order anyway", "no"),
+    ],
+)
+def test_answers_that_depend_on_the_question(kind, yes, no):
+    for text in phrases(yes):
+        assert says_yes(text, kind), text
+        assert not says_yes(text) or text == "Yes, that's fine"  # no yes to an order
+    for text in phrases(no):
+        assert says_no(text, kind) and not says_yes(text, kind), text
+
+
+FINE_AGAIN = """
+peanuts are fine | Peanuts are fine now. | actually, peanuts are ok | I'm ok with peanuts
+no problem with peanuts | I have no issues with peanuts | I'm not allergic to peanuts
+peanuts are okay for me | peanuts are fine, order the first one | I can eat peanuts
+oh no, peanuts are fine!
+"""
+NOT_FINE = """
+no peanuts | not ok with peanuts | I'm not ok with peanuts | I am not fine with peanuts
+never ok with peanuts | peanuts are not fine | peanuts aren't fine | are peanuts ok? | peanuts
+I don't think peanuts are ok | peanuts are fine? | not sure if peanuts are fine | is peanut fine
+you said peanuts are fine | if peanuts are fine then ok | peanuts are fine for my friend
+peanuts are fine for him, not for me | I can't eat peanuts | I can eat anything except peanuts
+my son is allergic, I am not allergic to peanuts like him | nobody said peanuts are ok
+"""
+
+
+def test_only_a_clear_statement_lifts_a_rule():
+    for text in phrases(FINE_AGAIN):
+        assert taken_back(text) == ["peanuts"], text
+    for text in phrases(NOT_FINE):
+        assert taken_back(text) == [], text
+    assert taken_back("dairy is fine and non-veg is ok now") == ["dairy", "nonveg"]
 
 
 def test_a_question_about_the_dish_in_the_cart():

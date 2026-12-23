@@ -5,14 +5,14 @@ working. It is also the yardstick in the evals: a model has to do better to be w
 """
 
 import re
-from types import SimpleNamespace
 
 from app.core import catalog, diet, menus
 from app.core.cart import MAX_QUANTITY
 from app.core.match import named_places
 from app.core.views import rupees
 from app.core.wishes import MEAT, Wishes, food_words, tokens
-from app.genie import listen, speak
+from app.genie import commands, listen, speak
+from app.genie.listen import Command
 from app.genie.memory import Waiting
 from app.genie.turn import Turn
 
@@ -37,14 +37,25 @@ _COMPARED = {
 
 
 async def answer(turn: Turn, portions: int = 0) -> None:
-    said = turn.said.lower()
-    if turn.cart["items"] and listen.asks_about_it(said):
-        await _tell_about_the_cart(turn)
+    said, wishes = turn.said.lower(), turn.wishes
+    if listen.asks_about_it(said) and await _told_about_it(turn):
+        return
+    # "Order a dosa, I don't want onion in it" is not about an order they have.
+    asks_for_food = wishes.dishes or wishes.avoid_allergens or wishes.cannot_check
+    if listen.MAY_CANCEL.search(said) and (
+        "cancel" in said or ("order" in said and not asks_for_food)
+    ):
+        if turn.waits_for("order"):
+            commands.no(turn, Waiting(kind="order"))
+        else:
+            await commands.ask_to_cancel(turn)
         return
     if await _swapped(turn):
         return
     if _SOMETHING_ELSE.search(said):
         await _show_others(turn)
+    elif turn.just_ordered and (turn.names_nothing or listen.asks_about_it(said)):
+        await commands.run(turn, Command("track"))  # "how long will it take?"
     elif turn.names_nothing and turn.cart["items"]:
         await turn.show_order()
     elif turn.names_nothing and turn.memory.on_screen and not _JUST_LOOKING.search(said):
@@ -65,7 +76,7 @@ async def _look_for_it(turn: Turn, portions: int) -> None:
         turn.say(f"I can order up to {MAX_QUANTITY} portions of one dish.")
         portions = min(portions, MAX_QUANTITY)
         counts = {dish: min(n, MAX_QUANTITY) for dish, n in counts.items()}
-    in_all = sum(counts.values()) or portions
+    in_all = (max if wishes.either else sum)(counts.values() or [portions])
     limit = {"max_price": turn.new_limit // in_all} if turn.new_limit else {}
 
     if turn.cart["items"] and turn.wishes.dishes and listen.ALSO.search(said):
@@ -122,15 +133,23 @@ async def _show_others(turn: Turn) -> None:
         turn.ask("Nothing else fits. What would you like instead?", ["Surprise me"])
 
 
-async def _tell_about_the_cart(turn: Turn) -> None:
-    kinds = {"veg": "vegetarian", "egg": "with egg", "nonveg": "not vegetarian"}
-    for line in turn.cart["items"]:
-        inside = speak.listed(a.replace("_", " ") for a in line["allergens"])
+async def _told_about_it(turn: Turn) -> bool:
+    """ "Is it spicy?", about the dish that Genie has just offered, or else about the cart."""
+    offer = turn.waiting if turn.waits_for("add") else None
+    dishes = offer.dishes if offer else [line["dish_id"] for line in turn.cart["items"]]
+    for dish_id in dishes:
+        dish = menus.current().dish[dish_id]
+        kind = {"veg": "vegetarian", "egg": "with egg", "nonveg": "not vegetarian"}[dish.veg_type]
+        inside = diet.in_words(sorted(diet.dish_allergens(dish)))
         turn.say(
-            f"{line['name']}: {kinds[line['veg_type']]}, spice {line['spice_level']} of 5, "
+            f"{dish.name}: {rupees(dish.price)}, {kind}, spice {dish.spice_level} of 5, "
             f"{f'contains {inside}' if inside else 'no listed allergens'}."
         )
-    await turn.show_order()
+    if offer:
+        turn.ask("Shall I add it?", ["Yes, add it", "No, something else"], offer)
+    elif dishes:
+        await turn.show_order()
+    return bool(dishes)
 
 
 # --- Adding ---
@@ -155,7 +174,7 @@ async def _add(
             for d in dishes
             if words <= food_words(d["name"], place["cuisine"])
             and d["dish_id"] not in chosen
-            and diet.fits_diet(its_diet, SimpleNamespace(**d))
+            and diet.fits_diet(its_diet, menus.current().dish[d["dish_id"]])
         ]
         if fits:
             chosen[fits[0]] = count
@@ -163,6 +182,9 @@ async def _add(
             missing.append(wanted if its_diet == "nonveg" else f"{its_diet} {wanted}")
     if not chosen:  # no dish was named, or its words are spread over the name and the cuisine
         chosen, missing = {dishes[0]["dish_id"]: next(iter(counts.values()), portions)}, []
+
+    if wishes.either:
+        chosen, missing = dict([next(iter(chosen.items()))]), []
 
     names = {d["dish_id"]: d["name"] for d in dishes}
     picked = f"I picked {speak.listed(names[d] for d in chosen)} from {place['name']}"
@@ -237,9 +259,10 @@ async def _swapped(turn: Turn) -> bool:
     turn.their_choice = True
     await turn.take_out([old["dish_id"]])
     await turn.add_all({best["dish_id"]: old["quantity"]})
-    turn.say(
-        f"I swapped {old['name']} (spice {old['spice_level']} of 5) for {best['name']} "
-        f"(spice {best['spice_level']} of 5)."
-    )
+    if compared == {"cheaper"}:
+        was, now = rupees(old["unit_price"]), rupees(best["price"])
+    else:
+        was, now = (f"spice {dish['spice_level']} of 5" for dish in (old, best))
+    turn.say(f"I swapped {old['name']} ({was}) for {best['name']} ({now}).")
     await turn.show_order()
     return True

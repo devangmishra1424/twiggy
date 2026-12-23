@@ -7,14 +7,13 @@ written once, and none of the three can skip it.
 import json
 import re
 from collections.abc import Container, Iterable
-from types import SimpleNamespace
 from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
 from app.core import catalog, diet, menus
 from app.core.cart import MAX_QUANTITY
-from app.core.match import named_places
+from app.core.match import answers_to, named_places
 from app.core.views import rupees
 from app.core.wishes import MEAT, describe, tokens
 from app.genie import listen, prompt, speak
@@ -24,7 +23,6 @@ from app.genie.tools import Emit, Refused, Tools
 
 CARDS = 6
 _PER_PERSON = re.compile(r"\b(?:each|apiece|per (?:person|head|plate|portion|dish|piece))\b")
-_CANCEL = re.compile(r"\bcancel|\b(?:stop|don'?t want|nahi chahiye|mat bhej|band karo|rok do)\b")
 
 
 class Turn:
@@ -52,15 +50,26 @@ class Turn:
         self.replies: list[Reply] = []  # of the models, for the evals
         self.finished = False  # after a preview, a question or an order, nothing may follow
         self.showed_dishes = False
-        self.order_was_waiting = False  # for a yes, when this message came in
-        self.order_status: str | None = None  # of an order that a tool has just shown
+        self.waiting, self.memory.waiting = self.memory.waiting, None  # for this message
+        self.withdrew = False  # took back its own idea, as it breaks a rule they named
+        self.order: dict | None = None  # that a tool has just shown
         self.their_choice = False  # they picked it themselves, so it is not just Genie's idea
         self._new_paragraph = False
         self._emit = emit
         self._cart_at_start = _portions(self.cart)
-        self._known = {d["dish_id"]: d for d in [*self.memory.on_screen, *self.cart["items"]]}
+        # Ids that a tool has shown. A model that makes one up may hit a real dish, just not the
+        # one it talks about.
+        self._shown = {d["dish_id"] for d in [*self.memory.on_screen, *self.cart["items"]]}
+        # The last answer was about an order they placed, so "when will it come?" is, too.
+        self.just_ordered = bool(now.history) and any(
+            event["type"] == "order" for event in now.history[-1].events
+        )
         self._already_done: dict[str, str] = {}
         self._from_elsewhere: dict[str, int] = {}  # refused, as the cart has another restaurant
+
+    def waits_for(self, kind: str) -> bool:
+        """Whether the last message of Genie ended with this kind of question."""
+        return self.waiting is not None and self.waiting.kind == kind
 
     @property
     def cart_changed(self) -> bool:
@@ -75,7 +84,7 @@ class Turn:
     def order_comes_next(self) -> bool:
         """This answer ends with the order and "Shall I place it?", so it can't ask anything else.
         After two questions, nobody knows what a yes means."""
-        still_waiting = self.order_was_waiting and not self.showed_dishes
+        still_waiting = self.waits_for("order") and not self.showed_dishes
         return bool(self.cart["items"]) and (self.cart_changed or still_waiting)
 
     # --- Talking ---
@@ -120,7 +129,7 @@ class Turn:
 
         result = self._that_they_can_have(await self.tools.call(tool, **wanted), skip)
         dishes, exact = _dishes_in(result)
-        self._known |= {d["dish_id"]: d for d in dishes}
+        self._shown |= {d["dish_id"] for d in dishes}
         if dishes:
             self.memory.on_screen = dishes[:CARDS]
             self.memory.seen += [d["dish_id"] for d in dishes[:CARDS]]
@@ -141,16 +150,16 @@ class Turn:
             missing.append(f"only {speak.DIETS[needed].lower()}")
         allergens = {*self.memory.allergens, *said.avoid_allergens} - set(has.avoid_allergens)
         missing += [f"no {a.replace('_', ' ')}" for a in sorted(allergens)]
-        missing += [f"no {word}" for word in said.avoid_words if word not in has.avoid_words]
+        disliked = dict.fromkeys([*self.memory.dislikes, *said.avoid_words])
+        missing += [f"no {word}" for word in disliked if word not in has.avoid_words]
         return ", ".join(filter(None, [query, *missing]))
 
     def _that_they_can_have(self, result: dict, skip: Container[str]) -> dict:
         """The profile's rules are already applied. This adds those said in the chat."""
 
         def fine(dishes: list[dict]) -> list[dict]:
-            return [
-                d for d in dishes if d["dish_id"] not in skip and not self.against_chat_rules(d)
-            ]
+            ids = {d["dish_id"] for d in dishes if not self.against_chat_rules(d["dish_id"])}
+            return [d for d in dishes if d["dish_id"] in ids and d["dish_id"] not in skip]
 
         if "restaurant" in result:
             return result | {"dishes": fine(result["dishes"])}
@@ -163,17 +172,17 @@ class Turn:
 
     # --- The cart ---
 
-    async def change_cart(self, dish_id: str, quantity: int = 1, mode: str = "add") -> None:
-        dish_id = dish_id.strip().upper()
-        dish = self._known.get(dish_id)
-        if dish is None and dish_id not in self.said.upper():
-            # A model that makes up an id may hit a real dish, just not the one it talks about.
-            raise Refused("UNKNOWN_DISH: Use a dish id from a search or a menu in this chat.")
+    async def change_cart(
+        self, dish_id: str, quantity: int = 1, mode: str = "add", *, new_cart: bool = False
+    ) -> None:
         if quantity > MAX_QUANTITY:
             raise Refused(f"TOO_MANY: The most of one dish in an order is {MAX_QUANTITY}.")
-        if quantity and dish and (why := self.against_chat_rules(dish, "the user")):
-            raise Refused(f"BLOCKED_IN_THIS_CHAT: {dish['name']} {why}. Suggest another dish.")
+        if quantity and (why := self.against_chat_rules(dish_id, "the user")):
+            name = menus.current().dish[dish_id].name
+            raise Refused(f"BLOCKED_IN_THIS_CHAT: {name} {why}. Suggest another dish.")
         change = {"dish_id": dish_id, "quantity": quantity, "mode": mode}
+        if new_cart:
+            change["start_new_cart"] = True
         try:
             cart = await self.tools.call("add_to_cart", **change)
         except Refused as refusal:
@@ -189,26 +198,19 @@ class Turn:
             old = speak.listed(line["name"] for line in self.cart["items"])
             cart = await self.tools.call("add_to_cart", **change, start_new_cart=True)
             self.say(f"I took {old} out, because an order comes from one restaurant.")
-        self._now_in_cart(cart)
-
-    def _now_in_cart(self, cart: dict) -> None:
         self.cart = cart
-        self._known |= {line["dish_id"]: line for line in cart["items"]}
+        self._shown |= {line["dish_id"] for line in cart["items"]}
         self._emit("cart", cart)
 
     async def add_all(self, dishes: dict[str, int], new_cart: bool = False) -> bool:
         """False if they come from another restaurant than what is in the cart."""
         for dish_id, quantity in dishes.items():
-            if new_cart:
-                change = {"dish_id": dish_id, "quantity": quantity, "start_new_cart": True}
-                self._now_in_cart(await self.tools.call("add_to_cart", **change))
-                new_cart = False
-                continue
             try:
-                await self.change_cart(dish_id, quantity)
+                await self.change_cart(dish_id, quantity, new_cart=new_cart)
             except Refused as refusal:
                 if refusal.code != "DIFFERENT_RESTAURANT":
                     raise
+            new_cart = False
         return not self._from_elsewhere
 
     async def take_out(self, dish_ids: Iterable[str]) -> None:
@@ -218,34 +220,49 @@ class Turn:
     def in_cart(self, words: str) -> list[dict]:
         """The dishes in the cart that "the masala dosa" can mean."""
         named = [set(dish.split()) for dish in catalog.understand(words).dishes]
-        return [
-            line
-            for line in self.cart["items"]
-            if any(dish <= set(tokens(line["name"])) for dish in named)
-        ]
+        lines = [(line, set(tokens(line["name"]))) for line in self.cart["items"]]
+        exact = [line for line, name in lines if name == set(tokens(words))]
+        return exact or [line for line, name in lines if any(dish <= name for dish in named)]
 
     async def settle_restaurant(self) -> None:
         """Asks before a cart that someone filled is emptied for another restaurant."""
         wanted, self._from_elsewhere = self._from_elsewhere, {}
+        wanted = {d: n for d, n in wanted.items() if not self.against_chat_rules(d)}
         if wanted and not self.cart["items"]:
             # A model may add the new dish first and take the old one out after that.
             await self.add_all(wanted)
         elif wanted:
+            names = speak.listed(menus.current().dish[dish_id].name for dish_id in wanted)
             self.ask(
                 f"Your cart has food from {self.cart['restaurant_name']}, and an order comes from "
-                f"one restaurant. Shall I empty it and add "
-                f"{speak.listed(self._known[d]['name'] for d in wanted)}?",
+                f"one restaurant. Shall I empty it and add {names}?",
                 ["Yes, switch", "No, keep my cart"],
                 Waiting(kind="add", dishes=wanted, new_cart=True),
             )
 
-    def against_chat_rules(self, dish: dict, who: str = "you") -> str | None:
+    def against_chat_rules(self, dish_id: str, who: str = "you") -> str | None:
         """Why a dish breaks something said in this chat. The profile is checked by the tools."""
-        if diet.why_blocked(self.memory, SimpleNamespace(**dish)) is None:
-            return None
-        if unsafe := [a for a in self.memory.allergens if a in dish["allergens"]]:
-            return f"contains {diet.in_words(unsafe)}, which {who} said to avoid in this chat"
-        return f"does not fit the {speak.DIETS[self.memory.diet]} diet {who} named in this chat"
+        dish, m = menus.current().dish.get(dish_id), self.memory
+        if dish is None:
+            return None  # the tool will say that it doesn't exist
+        inside = sorted(diet.dish_allergens(dish) & set(m.allergens))
+        inside += [word for word in m.dislikes if answers_to(tokens(dish.name), word)]
+        if inside:
+            return f"contains {diet.in_words(inside)}, which {who} said to avoid in this chat"
+        if not diet.fits_diet(m.diet, dish):
+            return f"does not fit the {speak.DIETS[m.diet]} diet {who} named in this chat"
+        return None
+
+    async def withdraw(self) -> bool:
+        """Takes out what Genie itself proposed, if it breaks a rule that they have just named."""
+        ids = [line["dish_id"] for line in self.cart["items"]]
+        if not (self.only_an_idea and any(self.against_chat_rules(d) for d in ids)):
+            return False
+        names = speak.listed(line["name"] for line in self.cart["items"])
+        await self.take_out(ids)
+        self.say(f"Then {names} {'is' if len(ids) == 1 else 'are'} out.")
+        self.withdrew = True
+        return True
 
     # --- Ordering ---
 
@@ -256,9 +273,9 @@ class Turn:
             return
         limit = {"max_total": self.new_limit} if self.new_limit else {}
         preview = await self.tools.call("preview_order", **limit)
-        if unsafe := [i for i in preview["items"] if self.against_chat_rules(i)]:
+        if unsafe := [i for i in preview["items"] if self.against_chat_rules(i["dish_id"])]:
             # Added with the buttons, or before they mentioned the allergy.
-            reasons = [f"{i['name']} {self.against_chat_rules(i)}." for i in unsafe]
+            reasons = [f"{i['name']} {self.against_chat_rules(i['dish_id'])}." for i in unsafe]
             self.ask(
                 f"{' '.join(reasons)} Shall I take {'that' if len(unsafe) == 1 else 'them'} out?",
                 ["Yes, take it out", "No, keep it"],
@@ -307,7 +324,8 @@ class Turn:
         )
         self.cart = {**self.cart, "items": [], "total": 0}
         # The next request starts from a clean slate, apart from what they can't eat.
-        self.memory = Memory(diet=self.memory.diet, allergens=self.memory.allergens)
+        m = self.memory
+        self.memory = Memory(diet=m.diet, allergens=m.allergens, dislikes=m.dislikes)
 
     async def _could_not_place(self, refusal: Refused, waiting: Waiting) -> None:
         again = {
@@ -332,7 +350,7 @@ class Turn:
             raise refusal
 
     def order_is(self, order: dict) -> None:
-        self.order_status = order["status"]
+        self.order = order
         self._emit("order", order)
 
     # --- What a model may do ---
@@ -365,7 +383,10 @@ class Turn:
                 return prompt.in_short(name, await self.find(name, sent))
             case "add_to_cart":
                 change = _Change.model_validate(sent)
-                await self.change_cart(change.dish_id, change.quantity, change.mode)
+                dish_id = change.dish_id.strip().upper()
+                if dish_id not in self._shown and dish_id not in self.said.upper():
+                    raise Refused("UNKNOWN_DISH: Use a dish id that a tool gave you in this chat.")
+                await self.change_cart(dish_id, change.quantity, change.mode)
                 return prompt.cart_in_short(self.cart)
             case "view_cart":
                 self.cart = await self.tools.call(name)
@@ -373,7 +394,7 @@ class Turn:
             case "preview_order":
                 await self.preview()
                 return "Shown to the user."
-            case "cancel_order" if not _CANCEL.search(self.said.lower()):
+            case "cancel_order" if not listen.MAY_CANCEL.search(self.said.lower()):
                 raise Refused("NOT_ASKED: The user did not ask to cancel anything.")
             case "track_order" | "cancel_order":
                 order = await self.tools.call(name, **sent)
@@ -404,7 +425,8 @@ class Turn:
         return text.strip() or "Nothing to note."
 
     def rules_changed(self) -> None:
-        self._emit("noted", {"diet": self.memory.diet, "allergens": self.memory.allergens})
+        m = self.memory
+        self._emit("noted", {"diet": m.diet, "allergens": m.allergens, "dislikes": m.dislikes})
 
     # --- At the end ---
 
@@ -417,14 +439,8 @@ class Turn:
             return
         if self.order_comes_next or (show_order and self.cart["items"]):
             await self.show_order()
-        elif self.cart_changed:
+        elif self.cart_changed and not self.withdrew:
             self.say("Your cart is empty now. What would you like instead?")
-        elif not self.text:
-            self.say(
-                "Here is what I found. Which one shall I add?"
-                if self.showed_dishes
-                else "I didn't get that. Tell me a dish, a cuisine or a price, and I'll find it."
-            )
 
     def remember_whose_idea(self) -> None:
         """A cart that holds only Genie's own idea can be replaced without asking first."""

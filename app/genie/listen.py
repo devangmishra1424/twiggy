@@ -31,18 +31,37 @@ _NO_PHRASES = (
     r"do not(?: (?:place|order|do))?|dont (?:place|order|do)|(?:abhi )?nahi(?: karo| chahiye)?|"
     r"mat karo|rehne do"
 )
+# What else means yes or no to one kind of question. "Add it" is no yes to an order.
+_THAT = r"(?:that one|this one|it|that|this|them|those)"
+_YES_TO = {
+    "add": rf"add {_THAT}|(?:ill|i will) (?:take|have) {_THAT}|switch|empty (?:it|the cart)",
+    "take_out": rf"take {_THAT} out|take out {_THAT}|remove {_THAT}|leave {_THAT} out",
+    "over_limit": r"show (?:me )?(?:it|the order)(?: anyway)?",
+    "cancel": rf"cancel(?: (?:{_THAT}|the order|my order))?",
+}
+_NO_TO = {
+    "add": r"something else|keep my cart",
+    "take_out": rf"keep {_THAT}",
+    "cancel": rf"keep (?:{_THAT}|the order|my order)",
+}
 # Words that change nothing around a yes or a no.
 _POLITE = r"please|pls|plz|it|this|the|my|order|now|genie|bhai|yaar|sir|maam|hai"
 
 
-def says_yes(text: str) -> bool:
+def says_yes(text: str, to: str = "order") -> bool:
     """A clear yes and nothing else. "Ok?" is a question, and "ok thanks" could mean anything."""
     text, laughter = _clean(text) if "?" not in text else "", r"(?:ha ?){2,}"
-    return not re.fullmatch(laughter, text) and _only(text, _YES, _YES_PHRASES)
+    phrases = f"{_YES_TO[to]}|{_YES_PHRASES}" if to in _YES_TO else _YES_PHRASES
+    return not re.fullmatch(laughter, text) and _only(text, _YES, phrases)
 
 
-def says_no(text: str) -> bool:
-    return "?" not in text and _only(_clean(text), _NO, _NO_PHRASES)
+def says_no(text: str, to: str = "order") -> bool:
+    phrases = f"{_NO_TO[to]}|{_NO_PHRASES}" if to in _NO_TO else _NO_PHRASES
+    return "?" not in text and _only(_clean(text), _NO, phrases)
+
+
+# Not as clear as "cancel my order", but a model may cancel after this, and code may ask.
+MAY_CANCEL = re.compile(r"\bcancel|\b(?:stop|don'?t want|nahi chahiye|mat bhej|band karo|rok do)\b")
 
 
 # "Also a raita" adds to the cart. "A raita" may replace what Genie only proposed.
@@ -123,7 +142,7 @@ _COMMANDS = {
         r"start (?:over|again|fresh)|remove (?:everything|all)|cart (?:khali|saaf) kar do",
     ],
     "remove": [
-        r"(?:remove|delete|drop|take out|hata do|hatao) (?:the |my )?(?P<words>[a-z ]+?)"
+        r"(?:remove|delete|drop|cancel|take out|hata do|hatao) (?:the |my )?(?P<words>[a-z ]+?)"
         r"(?: from (?:the |my )?cart)?",
         r"(?P<words>[a-z ]+?) (?:hata do|hatao|nikal do|remove kar do|remove karo)",
     ],
@@ -179,8 +198,31 @@ def diet_of_speaker(text: str) -> str | None:
     return _DIETS[said[2]] if said and not said[1] else None
 
 
+_FINE = r"(?:fine|ok|okay|allowed|alright|no problem)"
+_FOOD = r"(?P<food>\w+(?: nuts?)?)"
+_FINE_AGAIN = (
+    rf"{_FOOD} (?:is|are) (?:also |totally )?{_FINE}",
+    rf"(?:(?:i ?a?m|we ?a?re) )?(?:also )?(?:{_FINE}|not allergic) (?:with|to) (?:any )?{_FOOD}",
+    rf"(?:(?:i|we) have )?no (?:problem|issue|trouble)s? with {_FOOD}",
+    rf"(?:i|we) can (?:also )?(?:eat|have) {_FOOD}",
+)
+_BEFORE_FINE = r"(?:(?:actually|oh|well|no|ok|okay|yes|also|now|then|sorry|hey|genie) )*"
+_AFTER_FINE = (
+    r"(?: (?:now|again|too|also|today|then|after all|(?:for|with|by) (?:me|us)|actually))*"
+)
+
+
 def taken_back(text: str) -> list[str]:
-    """The foods in "peanuts are fine" or "non-veg is ok now"."""
-    text = _clean(text).replace("non veg", "nonveg")
-    pattern = r"\b(\w+(?: nuts?)?) (?:is|are) (?:also )?(?:fine|ok|okay|allowed|no problem)\b"
-    return re.findall(pattern, text)
+    """The foods in "peanuts are fine", "no problem with soy" or "non-veg is ok now".
+
+    This can lift an allergy, so like a yes it has to be clear. A part of the message has to match
+    as a whole, which "I don't think peanuts are ok" and "are peanuts ok?" don't.
+    """
+    foods = []
+    for part in re.split(r"(?<=[.,;!?\n])|\b(?:and|but|aur)\b", text.lower()):
+        said = _clean(part).replace("non veg", "nonveg") if "?" not in part else ""
+        for pattern in _FINE_AGAIN:
+            if m := re.fullmatch(rf"{_BEFORE_FINE}{pattern}{_AFTER_FINE}", said):
+                foods.append(m["food"])
+                break
+    return foods

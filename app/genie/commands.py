@@ -6,6 +6,7 @@ import re
 from app import db
 from app.core import catalog, diet, orders
 from app.core.cart import MAX_QUANTITY
+from app.core.views import OrderView
 from app.core.wishes import JAIN_AVOIDS
 from app.genie import listen
 from app.genie.listen import Command
@@ -29,9 +30,12 @@ async def yes(turn: Turn, waiting: Waiting) -> None:
         case "take_out":
             await turn.take_out(waiting.dishes)
             await turn.finish(show_order=True)
+        case "cancel":
+            await _cancel(turn, waiting.order_id)
 
 
 def no(turn: Turn, waiting: Waiting) -> None:
+    turn.finished = True
     match waiting.kind:
         case "order":
             turn.say("Okay, nothing is ordered. Your cart stays as it is. What should I change?")
@@ -44,6 +48,8 @@ def no(turn: Turn, waiting: Waiting) -> None:
             )
         case "over_limit":
             turn.say("Okay. Tell me what to take out, or say: find something cheaper.")
+        case "cancel":
+            turn.say("Okay, your order stays as it is.")
         case _:
             turn.memory.last_request = ""
             left = "I left your cart as it is" if turn.cart["items"] else "I didn't add it"
@@ -54,9 +60,11 @@ def find(turn: Turn) -> Command | None:
     if named := re.search(r"\bORD-[0-9A-F]{8}\b", turn.said.upper()):
         return Command("cancel" if "cancel" in turn.said.lower() else "track", words=named[0])
     # The second "yes" of someone who tapped twice comes after the order was placed.
-    just_ordered = turn.history and any(e["type"] == "order" for e in turn.history[-1].events)
-    if just_ordered and listen.says_yes(turn.said):
+    if turn.just_ordered and listen.says_yes(turn.said):
         return Command("track")
+    on_screen = [dish["name"].lower() for dish in turn.memory.on_screen]
+    if turn.said.lower() in on_screen:
+        return Command("pick", number=1 + on_screen.index(turn.said.lower()))
     return listen.read_command(turn.said)
 
 
@@ -66,14 +74,14 @@ async def run(turn: Turn, command: Command) -> bool:
     match command.kind:
         case "thanks":
             turn.say("You're welcome!")
-            if turn.order_was_waiting:
+            if turn.waits_for("order"):
                 turn.say("Your order is not placed yet.")
                 await turn.show_order()
         case "track":
             order = await _find_order(turn, command.words)
             turn.order_is(order)
             turn.say(order["message"])
-        case "cancel" if turn.order_was_waiting:
+        case "cancel" if turn.waits_for("order"):
             no(turn, Waiting(kind="order"))
         case "cancel":
             await _cancel(turn, command.words)
@@ -161,10 +169,28 @@ async def _find_order(turn: Turn, order_id: str) -> dict:
     return await turn.tools.call("track_order", **({"order_id": order_id} if order_id else {}))
 
 
-async def _cancel(turn: Turn, order_id: str) -> None:
+async def ask_to_cancel(turn: Turn) -> None:
+    """For "stop that thing I ordered", which is not clear enough to just do it."""
+    active = await _can_be_cancelled(turn)
+    if len(active) != 1:
+        await _cancel(turn, "")
+        return
+    order = active[0]
+    turn.ask(
+        f"Shall I cancel order {order.order_id} from {order.restaurant_name}?",
+        ["Yes, cancel it", "No, keep it"],
+        Waiting(kind="cancel", order_id=order.order_id),
+    )
+
+
+async def _can_be_cancelled(turn: Turn) -> list[OrderView]:
     async with db.transaction() as session:
         latest = await orders.list_orders(session, turn.user, limit=5)
-    active = [o for o in latest if o.can_cancel]
+    return [order for order in latest if order.can_cancel]
+
+
+async def _cancel(turn: Turn, order_id: str) -> None:
+    active = await _can_be_cancelled(turn)
     if len(active) > 1 and not order_id:
         turn.ask(
             "You have more than one order that can still be cancelled. Which one?",

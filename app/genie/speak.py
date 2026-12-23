@@ -22,6 +22,7 @@ _REWORD = (
     (r"^The cart\b", "Your cart"),
     (r"^The user's\b", "Your"),
     (r"\bthe user's\b", "your"),
+    (r"\bthe user (want|avoid|need)s\b", r"you \1"),
     (r"\bth(?:e|is) user\b", "you"),
 )
 _ID = r"[DR]\d{3,4}"
@@ -53,12 +54,12 @@ def listed(names: Iterable[str], word: str = "and") -> str:
 DIETS = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
 
 
-def rules_noted(avoid: list[str], fine_again: list[str], new_diet: str | None) -> str:
+def rules_noted(avoid: list[str], fine_again: list[str], stick_to: str | None) -> str:
     """ "Noted. I'll stick to vegetarian food and leave out anything with peanut." """
     parts = []
-    if new_diet in DIETS:
-        parts.append(f"stick to {DIETS[new_diet]} food")
-    elif new_diet:
+    if stick_to in DIETS:
+        parts.append(f"stick to {DIETS[stick_to]} food")
+    elif stick_to:
         parts.append("look at all food again")
     if avoid:
         parts.append(f"leave out anything with {diet.in_words(avoid)}")
@@ -100,8 +101,14 @@ _NOT_YET = re.compile(
     r"|\b(?:after|as soon as) you\b",
     re.IGNORECASE,
 )
-# Names of tools, code and the like. None of that belongs in a chat.
-_FOR_MACHINES = re.compile(r"[{}<>|\\]|\w_\w|\bREFUSED\b|\b(?:tool|function) call")
+# Names of tools, ids, code, and a model that thinks aloud ("The user wants a dosa, so ...").
+_FOR_MACHINES = re.compile(
+    rf"[{{}}<>|\\]|\w_\w|\bREFUSED\b|\b(?:tool|function) call|\b{_ID}\b|\b[Tt]he user\b"
+)
+# Also where a model forgets the space ("Added.Shall I order?Yes"), but not inside "₹1.5" or "Ok?!".
+_SENTENCE_ENDS = re.compile(
+    r"(?<=[.!?…।])(?=\s)|(?<=[.।])(?=[A-Z\u0900-\u097f])|(?<=[?!])(?=[^\s?!.…\"'’”)_])|(?<=\n)"
+)
 _AMOUNT = re.compile(
     r"(?:₹|\brs\.?|\binr) ?(\d[\d,]*)|\b(\d[\d,]*) ?(?:rs\b|rupees?\b|rupaye?\b)", re.IGNORECASE
 )
@@ -146,17 +153,18 @@ class ModelText:
         self._cannot_check = tuple(cannot_check)
         self._unfinished = ""
         self._held: list[str] = []
+        self.shown = False  # at least one sentence
         self.asked = False  # with a question that is shown
         self.asked_in_vain = False  # with one that was cut off
 
     def add(self, piece: str) -> None:
-        self._unfinished += piece
-        *complete, self._unfinished = re.split(r"(?<=[.!?…।])(?=\s)|(?<=\n)", self._unfinished)
+        self._unfinished += re.sub(r"[*`#]+", "", piece)
+        *complete, self._unfinished = _SENTENCE_ENDS.split(self._unfinished)
         for sentence in complete:
             self._take(sentence)
 
     def _take(self, sentence: str) -> None:
-        sentence = _without_ids(re.sub(r"[*`#]+", "", sentence))
+        sentence = _without_ids(sentence)
         if (
             not sentence.strip()
             or _FOR_MACHINES.search(sentence)
@@ -175,7 +183,7 @@ class ModelText:
     def _show(self, sentence: str) -> None:
         if self._last_character.strip() and sentence.lstrip() == sentence:
             sentence = " " + sentence  # the space went with a sentence that was dropped
-        self._last_character = sentence[-1]
+        self._last_character, self.shown = sentence[-1], True
         self._say(sentence)
 
     def finish(
@@ -184,14 +192,8 @@ class ModelText:
         """Lets the held sentences go, up to the first one that is false. Returns what is wrong
         with that one. With `questions` off, the text also stops at the first question.
         """
-        self._take(self._unfinished)
-        held, self._held, self._unfinished = self._held, [], ""
-        for sentence in held:
-            if _is_question(sentence):
-                if not questions:
-                    self.asked_in_vain = True
-                    break
-                self.asked = True
+
+        def wrong_with(sentence: str) -> str | None:
             if claims_an_order(sentence) and order_status in (None, "CANCELLED"):
                 return "Nothing is ordered. Only the user's yes to a preview places an order."
             if claims_a_cancellation(sentence) and order_status != "CANCELLED":
@@ -200,8 +202,21 @@ class ModelText:
                 cart_changed or any(name.lower() in sentence.lower() for name in in_cart)
             ):
                 return "The cart did not change. If they asked for a change, use add_to_cart."
+            return None
+
+        self._take(self._unfinished)
+        held, self._held, self._unfinished = self._held, [], ""
+        wrong = next(filter(None, map(wrong_with, held)), None)
+        for sentence in held:
+            if wrong_with(sentence):
+                break
+            if _is_question(sentence):
+                if wrong or not questions:  # after something false, the model answers once more
+                    self.asked_in_vain = True
+                    break
+                self.asked = True
             self._show(sentence)
-        return None
+        return wrong
 
 
 def _is_question(sentence: str) -> bool:

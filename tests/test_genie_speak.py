@@ -103,9 +103,33 @@ def test_a_models_text_is_checked_while_it_arrives(size):
         text.add(whole[i : i + size])
     wrong = text.finish(questions=True, **FACTS)
     assert re.sub(r"\s+", " ", "".join(said)) == (
-        "I picked Chilli Idli for ₹114. Three cost ₹342. It is rated 4.6. Want a drink?"
+        "I picked Chilli Idli for ₹114. Three cost ₹342. It is rated 4.6."
     )
-    assert wrong.startswith("Nothing is ordered") and text.asked
+    assert wrong.startswith("Nothing is ordered") and not text.asked
+
+
+def test_sentences_without_a_space_are_still_checked_one_by_one():
+    said = []
+    text = ModelText(said.append, has_read="Rs 1.5 or ₹100")
+    text.add('It is mild.It costs ₹100.Shall I order?Yes. "Hot?" is not a word for it.')
+    assert text.finish(questions=False, **FACTS) is None
+    assert "".join(said) == "It is mild. It costs ₹100."
+
+
+def test_marks_for_bold_text_do_not_hide_a_question():
+    said = []
+    text = ModelText(said.append, has_read="")
+    text.add("Mild.Shall I order?**Great choice!** It is `hot`.")
+    text.finish(questions=False, **FACTS)
+    assert "".join(said) == "Mild."
+
+
+def test_a_model_that_thinks_aloud():
+    said = []
+    text = ModelText(said.append, has_read="")
+    text.add("The user wants a dosa. D0123 is great. I'd take D0123. This one is mild.")
+    text.finish(questions=True, **FACTS)
+    assert "".join(said).strip() == "This one is mild."
 
 
 def test_true_claims_are_let_through():
@@ -123,6 +147,14 @@ def test_with_questions_off_the_text_stops_at_the_first_one():
     text.add("It is mild. Do you want chutney? It is good.")
     assert text.finish(questions=False, **FACTS) is None
     assert "".join(said) == "It is mild." and text.asked_in_vain and not text.asked
+
+
+def test_no_question_is_left_over_from_a_text_that_has_to_be_redone():
+    said = []
+    text = ModelText(said.append, has_read="")
+    text.add("It is mild. Mild or spicy? I like it. Your order is placed. Great choice.")
+    assert text.finish(questions=True, **FACTS).startswith("Nothing is ordered")
+    assert "".join(said) == "It is mild." and not text.asked
 
 
 def test_amounts_of_money():

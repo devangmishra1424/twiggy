@@ -28,7 +28,7 @@ class Step(NamedTuple):
 
 
 async def run(turn: Turn, portions: int = 0) -> bool:
-    """False if no model could do it, so that the plain rules have to."""
+    """False if no model brought it to an end, so that the plain rules have to."""
     chain = models.current()
     if not chain.awake():
         return False
@@ -62,7 +62,7 @@ async def run(turn: Turn, portions: int = 0) -> bool:
                 until - time.monotonic(),
             )
         except models.NoModel:
-            return turn.cart_changed  # then only the preview is missing, and code can do that
+            break
         turn.replies.append(reply)
 
         results = [""] * len(reply.calls)
@@ -86,19 +86,26 @@ async def run(turn: Turn, portions: int = 0) -> bool:
         if turn.finished:
             return True
         if not reply.calls:
-            if text.asked_in_vain and not may_ask:
+            if not wrong and text.asked_in_vain and not may_ask:
                 wrong = "You asked them last time too. Choose now, and say what you assumed."
-            if not wrong or any(step.correction for step in steps):
+            elif not (wrong or text.shown):
+                wrong = "They could not see any of that. Tell them in one or two plain sentences."
+            if not wrong:
                 turn.memory.asked = text.asked
                 return True
+            if any(step.correction for step in steps):
+                break  # it insists on something false
         steps.append(Step(reply, results, None if reply.calls else wrong))
-    return True
+    if turn.order:
+        turn.say(turn.order["message"])
+        return True
+    return turn.cart_changed  # then only the preview is missing, and code can do that
 
 
 def _finish(text: speak.ModelText, turn: Turn, *, questions: bool) -> str | None:
     return text.finish(
         questions=questions,
-        order_status=turn.order_status,
+        order_status=turn.order and turn.order["status"],
         cart_changed=turn.cart_changed,
         in_cart=[line["name"] for line in turn.cart["items"]],
     )
@@ -107,7 +114,7 @@ def _finish(text: speak.ModelText, turn: Turn, *, questions: bool) -> str | None
 def _hints(turn: Turn, portions: int) -> list[str]:
     """What code has noticed or done already."""
     hints = []
-    if turn.order_was_waiting:
+    if turn.waits_for("order"):
         hints.append(
             "The order above was waiting for their yes. This message is not a clear yes, so it is "
             "not ordered. Make the change they want or answer them. The order is shown again."
@@ -120,6 +127,8 @@ def _hints(turn: Turn, portions: int) -> list[str]:
         hints.append(f"The whole order may cost {rupees(turn.new_limit)}, all portions together.")
     if turn.text:
         hints.append(f"You have already answered them this, so don't repeat it: {turn.text}")
+    if turn.withdrew:
+        hints.append(f"So now find something else for this request: {turn.memory.last_request}")
     return hints
 
 

@@ -7,12 +7,13 @@ rules in plain.py take over.
 
 import logging
 from collections.abc import Iterable
+from contextlib import suppress
 
 from app import db
 from app.core import cart, diet, menus, recommend
 from app.core.match import similar_places
-from app.core.wishes import describe
-from app.genie import commands, listen, loop, memory, plain, speak
+from app.core.wishes import describe, tokens
+from app.genie import commands, foods, listen, loop, memory, plain, speak
 from app.genie.memory import ChatLine, Situation
 from app.genie.tools import Emit, Refused, Tools
 from app.genie.turn import Turn
@@ -47,35 +48,38 @@ async def answer(now: Situation, token: str, said: str, emit: Emit) -> Turn:
             logger.info("Refused: %s", refusal)
             reason = speak.for_person(refusal.message)
             turn.say(reason or "That didn't work. Could you say it another way?")
+            if turn.cart_changed:  # by an earlier step, and a changed cart is always shown
+                with suppress(Refused):
+                    await turn.show_order()
     turn.remember_whose_idea()
     return turn
 
 
 async def _answer(turn: Turn) -> None:
-    waiting, turn.memory.waiting = turn.memory.waiting, None
-    turn.order_was_waiting = waiting is not None and waiting.kind == "order"
+    waiting = turn.waiting
     if waiting and waiting.kind != "quantity":
-        if listen.says_yes(turn.said):
+        if listen.says_yes(turn.said, waiting.kind):
             await commands.yes(turn, waiting)
             return
-        if listen.says_no(turn.said):
+        if listen.says_no(turn.said, waiting.kind):
             commands.no(turn, waiting)
             return
     if (command := commands.find(turn)) and await commands.run(turn, command):
         return
 
-    earlier = turn.memory.last_request
+    if turn.wishes.cannot_check:
+        await foods.recognise(turn)
     only_rules = _note_rules(turn)  # "I'm allergic to nuts", and no word about what they want
     if _asks_about_an_allergen(turn) or _asks_which_place(turn):
         return
-    if only_rules and turn.cart["items"]:
+    if only_rules and turn.cart["items"] and not await turn.withdraw():
         await turn.show_order()  # this checks the cart against the new rule too
         return
-    if turn.may_ask and (not earlier if only_rules else _nothing_to_go_on(turn)):
+    if turn.may_ask and (not turn.memory.last_request if only_rules else _nothing_to_go_on(turn)):
         await commands.ask_what(turn)
         return
 
-    portions = waiting.quantity if waiting and waiting.kind == "quantity" else 0
+    portions = waiting.quantity if waiting and turn.waits_for("quantity") else 0
     named = turn.in_cart(turn.said) if portions else []
     if len(named) == 1:
         await turn.change_cart(named[0]["dish_id"], portions, "set")
@@ -88,7 +92,8 @@ async def _answer(turn: Turn) -> None:
 
 
 def _note_rules(turn: Turn) -> bool:
-    """Keeps an allergy or a diet for the rest of the chat. True if nothing else was said."""
+    """Keeps what they can't or won't eat, for the rest of the chat. True if they said nothing
+    else."""
     m, wishes, user = turn.memory, turn.wishes, turn.user
     m.limit = turn.new_limit or m.limit
     fine_again = listen.taken_back(turn.said)
@@ -96,16 +101,14 @@ def _note_rules(turn: Turn) -> bool:
     avoided = {*user.allergens, *m.allergens}
     wishes.unsure = [w for w in wishes.unsure if not _tags([w]) <= avoided]
     if wanted := [w for w in wishes.unsure if _tags([w]) <= set(m.asked_about)]:
-        fine_again += wanted  # "I want soy", after Genie asked
+        fine_again += wanted  # "I want egg", after Genie asked
         back |= _tags(wanted)
+        m.last_request = m.last_request or speak.listed(wanted)
+    liked_again = set(m.dislikes) & set(tokens(" ".join(fine_again)))
     for words in (wishes.dishes, wishes.unknown, wishes.unsure):  # "peanuts are fine"
-        words[:] = [w for w in words if not back & _tags([w])]
+        words[:] = [w for w in words if not back & _tags([w]) and w not in liked_again]
+    _what_the_profile_forbids(turn, fine_again)
 
-    if locked := sorted(back & set(user.allergens)):
-        turn.say(
-            f"Your profile says you avoid {diet.in_words(locked)}, so I still leave it out. You "
-            "can change that in your profile."
-        )
     rules = {"avoid_allergens": [], "avoid_words": [], "cannot_check": [], "diet": None}
     rest = wishes.model_copy(update=rules)
     asks_for_food = rest.unknown or describe(rest) or turn.wanted_place.label
@@ -115,31 +118,62 @@ def _note_rules(turn: Turn) -> bool:
         their_diet = wishes.diet  # "only veg please" is about the cart
     if wishes.only_sure_if_jain and not asks_for_food:  # "I don't eat onion or garlic"
         their_diet = "jain"
-    new_diet = "nonveg" if "nonveg" in fine_again else m.diet
-    if their_diet and diet.stricter(their_diet, user.diet) != user.diet:  # else the profile has it
-        new_diet = their_diet
-    allergens = sorted({*m.allergens, *wishes.avoid_allergens} - back - set(user.allergens))
-    if (allergens, new_diet) != (m.allergens, m.diet):
-        new = sorted(set(allergens) - set(m.allergens))
-        gone = sorted(set(m.allergens) - set(allergens))
-        turn.say(speak.rules_noted(new, gone, new_diet if new_diet != m.diet else None))
-        m.allergens, m.diet = allergens, new_diet
-        turn.rules_changed()
-    if wishes.cannot_check:
-        turn.say(
-            f"The menus don't say which dishes contain {speak.listed(wishes.cannot_check)}, so I "
-            "can't check that."
-        )
-
-    if vegetables := wishes.only_sure_if_jain:
-        turn.say(f"Only food marked Jain is sure to have no {speak.listed(vegetables, 'or')}.")
-
     # "Jain food, gluten free" does ask for food, unlike "I'm Jain and can't have gluten".
     avoids = wishes.avoid_allergens or wishes.avoid_words or wishes.cannot_check
-    if not asks_for_food and (their_diet or fine_again or (avoids and not wishes.diet)):
-        return True
-    _keep_request(turn)
-    return False
+    only_rules = not asks_for_food and bool(
+        their_diet or fine_again or (avoids and not wishes.diet)
+    )
+
+    new = m.model_copy()
+    if "nonveg" in fine_again:
+        new.diet = "nonveg"
+    if their_diet and diet.stricter(their_diet, user.diet) != user.diet:  # else the profile has it
+        new.diet = their_diet
+    new.allergens = sorted({*m.allergens, *wishes.avoid_allergens} - back - set(user.allergens))
+    # Who asks for paneer by name wants it after all.
+    wanted_words = {*liked_again, *" ".join(wishes.dishes).split()}
+    disliked = [w for w in wishes.avoid_words if w not in wishes.only_sure_if_jain]
+    new.dislikes = [w for w in m.dislikes if w not in wanted_words]
+    if only_rules:  # "dosa without paneer" is about the dosa only
+        new.dislikes = list(dict.fromkeys([*new.dislikes, *disliked]))
+
+    if only_rules:  # say so even if the profile has it already
+        stick_to = their_diet and diet.stricter(their_diet, user.diet)
+        avoid = [*sorted(set(wishes.avoid_allergens) - back), *disliked]
+    else:
+        stick_to, avoid = None, sorted(set(new.allergens) - set(m.allergens))
+    if new.diet != m.diet:
+        stick_to = diet.stricter(new.diet, user.diet)
+    gone = [*sorted(set(m.allergens) - set(new.allergens)), *sorted(liked_again)]
+    if avoid or gone or stick_to:
+        turn.say(speak.rules_noted(avoid, gone, stick_to))
+    if new != m:
+        m.diet, m.allergens, m.dislikes = new.diet, new.allergens, new.dislikes
+        turn.rules_changed()
+
+    if unlisted := wishes.cannot_check:
+        it = "it" if len(unlisted) == 1 else "them"
+        turn.say(f"I can't check for {speak.listed(unlisted)}, as the menus don't list {it}.")
+    if vegetables := wishes.only_sure_if_jain:
+        turn.say(f"Only food marked Jain is sure to have no {speak.listed(vegetables, 'or')}.")
+    if not only_rules:
+        _keep_request(turn)
+    return only_rules
+
+
+def _what_the_profile_forbids(turn: Turn, fine_again: list[str]) -> None:
+    """ "Peanuts are fine", from someone whose profile says that they are not."""
+    user = turn.user
+    rules = []
+    if locked := sorted(_tags(fine_again) & set(user.allergens)):
+        rules.append(f"avoid {diet.in_words(locked)}")
+    if "nonveg" in fine_again and user.diet != "nonveg":
+        rules.append(f"eat {speak.DIETS[user.diet]} food")
+    if rules:
+        turn.say(
+            f"Your profile says you {speak.listed(rules)}, so I keep to that. You can change it in "
+            "your profile."
+        )
 
 
 def _tags(words: Iterable[str]) -> set[str]:
@@ -190,6 +224,6 @@ def _asks_which_place(turn: Turn) -> bool:
 def _nothing_to_go_on(turn: Turn) -> bool:
     """True for "hi" and "something nice" when nothing else has been said yet."""
     m = turn.memory
-    started = turn.cart["items"] or m.on_screen or m.last_request
+    started = turn.cart["items"] or m.on_screen or m.last_request or turn.just_ordered
     you_choose = listen.YOU_CHOOSE.search(turn.said.lower())
     return turn.names_nothing and not started and not you_choose

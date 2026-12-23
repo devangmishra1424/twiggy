@@ -108,6 +108,7 @@ async def test_a_limit_turns_down_what_genie_proposed(chat):
 async def test_an_allergy_said_in_the_chat_counts_from_then_on(chat):
     me = await chat()
     await me.say("peanut dosa")
+    await me.say("make it two")  # so it is their choice, and not just an idea of Genie
     noted = await me.say("I'm allergic to peanuts by the way")
     assert noted.last("noted")["allergens"] == ["peanut"]
     assert noted.text.endswith("said to avoid in this chat. Shall I take that out?")
@@ -118,8 +119,44 @@ async def test_an_allergy_said_in_the_chat_counts_from_then_on(chat):
     await me.say("clear my cart")
     dosa = await me.say("a dosa please")
     assert "Peanut Podi Dosa" not in json.dumps(dosa.events) and dosa.cart
+    for unclear in ("I'm not ok with peanuts", "are peanuts ok?", "peanuts are ok for my friend"):
+        assert "no longer" not in (await me.say(unclear)).text
     back = await me.say("actually peanuts are fine")
     assert back.last("noted")["allergens"] == [] and "no longer leave out peanut" in back.text
+
+
+async def test_genie_takes_back_an_idea_that_breaks_a_new_rule(chat):
+    me = await chat()
+    assert "Paneer" in str((await me.say("something with paneer")).cart)
+    other = await me.say("I don't like paneer")
+    assert other.text.startswith("Noted. I'll leave out anything with paneer.\n\nThen Paneer")
+    assert other.last("noted")["dislikes"] == ["paneer"]
+    assert "Paneer" not in str(other.cart) and "Paneer" not in str(other.last("dishes"))
+
+
+async def test_a_dislike_holds_until_they_ask_for_it(chat):
+    me = await chat()
+    await me.say("no paneer for me")
+    assert "Paneer" not in json.dumps((await me.say("show me dosas")).last("dishes"))
+    wanted = await me.say("a paneer masala dosa after all")
+    assert wanted.cart == {"Paneer Masala Dosa": 1} and wanted.last("noted")["dislikes"] == []
+
+    once = await me.say("a dosa without paneer")  # this is about one dish
+    assert once.last("noted") is None and "Paneer" not in json.dumps(once.last("dishes"))
+    assert "Paneer" in json.dumps((await me.say("show me dosas")).last("dishes"))
+
+
+async def test_a_rule_gets_an_answer_even_if_the_profile_has_it(chat):
+    me = await chat(diet="veg", allergens=["peanut"])
+    known = await me.say("I'm allergic to peanuts and I am vegetarian")
+    assert known.text.startswith(
+        "Noted. I'll stick to vegetarian food and leave out anything with peanut."
+    )
+    assert known.last("noted") is None  # nothing new
+    several = await me.say("eggs and soy sauce make me ill")
+    assert several.last("noted")["allergens"] == ["egg", "soy"]
+    kept = await me.say("peanuts are fine and non-veg is ok")
+    assert "Your profile says you avoid peanut and eat vegetarian food" in kept.text
 
 
 async def test_the_profile_cannot_be_talked_away(chat):
@@ -137,7 +174,7 @@ async def test_a_diet_said_in_the_chat_holds_for_every_dish(chat):
     answer = await me.say("a chicken dosa and a paneer dosa")
     assert "Chicken Dosa" not in answer.cart and "Paneer" in str(answer.cart)
     refused = await me.say("chicken dosa")
-    assert "Chicken Dosa (not vegetarian)" in refused.text
+    assert "What matches is not what you want: Chicken Dosa (not vegetarian)" in refused.text
 
 
 async def test_a_diet_said_in_the_chat(chat):
@@ -159,6 +196,96 @@ async def test_it_asks_when_an_allergen_is_not_clear(chat, answer, allergens):
     then = await me.say(answer)
     assert (then.last("noted") or {}).get("allergens") == allergens
     assert ("Veg Hakka Noodles" in then.cart) == (allergens is None)
+
+
+async def test_a_vague_request_for_an_allergen(chat):
+    me = await chat()
+    assert (await me.say("eggs and my tummy")).text.endswith("or should I leave it out?")
+    assert (await me.say("I want egg")).cart == {"Egg Dosa": 1}
+
+
+@pytest.mark.parametrize(
+    ("before", "taps"),
+    [
+        (["prawn curry"], {"Yes, add it": ASKS, "No, something else": "like instead?"}),
+        (
+            ["upma", "make it two", "also a plain dosa"],
+            {"Yes, switch": ASKS, "No, keep my cart": "like instead?"},
+        ),
+        (
+            ["egg dosa", "make it two", "I'm allergic to egg"],
+            {"Yes, take it out": "like instead?", "No, keep it": "such as: egg is fine."},
+        ),
+        (["upma", "yes", "stop that thing I ordered"], {"Yes, cancel it": "is cancelled."}),
+        (["upma", "yes", "stop that thing I ordered"], {"No, keep it": "stays as it is."}),
+        (["something nice"], {"South Indian": ASKS, "Surprise me": ASKS}),
+        (
+            ["upma from Masala Street 9"],
+            {"Masala Street 1 (South Indian)": ASKS, "Any place is fine": ASKS},
+        ),
+        (["show me dosas"], {"Egg Dosa": ASKS}),
+    ],
+)
+async def test_every_answer_to_tap_is_understood(chat, before, taps):
+    for tap, ending in taps.items():
+        me = await chat()
+        for message in before:
+            asked = await me.say(message)
+        offered = asked.last("question")["options"] or [
+            dish["name"] for dish in asked.last("dishes")["dishes"]
+        ]
+        assert tap in offered, (tap, offered)
+        answer = await me.say(tap)
+        assert answer.text.endswith(ending), (tap, answer.text)
+
+
+async def test_a_tapped_dish_is_that_very_dish(chat):
+    me = await chat()
+    shown = (await me.say("show me upmas")).last("dishes")["dishes"]
+    assert [d["price"] for d in shown] == [100, 140]  # two sizes with the same name
+    assert (await me.say("the second one")).last("preview")["total"] == 140
+    assert (await me.say("Rava Upma")).last("preview")["total"] == 240
+
+
+@pytest.mark.parametrize(
+    "other_words",
+    ["hey I don't want that order any more", "I changed my mind, cancel that upma order"],
+)
+async def test_cancelling_in_other_words(chat, other_words):
+    me = await chat()
+    await me.say("upma")
+    refused = await me.say(other_words)  # not placed yet, so this is a no
+    assert refused.tools == [] and refused.text.startswith("Okay, nothing is ordered.")
+    await me.say("yes")
+    await me.say("yes")
+    asked = await me.say(other_words)
+    assert asked.tools == [] and asked.text.startswith("Shall I cancel order ORD-")
+    assert (await me.say("yes")).last("order")["status"] == "CANCELLED"
+    assert (await me.say("order a dosa, but I don't want paneer in it")).cart
+
+
+@pytest.mark.parametrize("question", ["how long will it take?", "when does it arrive", "hmm ok"])
+async def test_questions_right_after_ordering(chat, question):
+    me = await chat()
+    await me.say("upma")
+    await me.say("yes")
+    answer = await me.say(question)
+    assert answer.tools == ["track_order"] and "minutes left" in answer.text
+
+
+async def test_something_else_after_ordering_is_a_new_request(chat):
+    me = await chat()
+    await me.say("upma")
+    await me.say("yes")
+    more = await me.say("something else")
+    assert more.last("dishes")["dishes"] and "track_order" not in more.tools
+
+
+async def test_this_or_that(chat):
+    me = await chat()
+    assert len((await me.say("a dosa or an upma")).cart) == 1
+    me = await chat()
+    assert len((await me.say("a dosa and an upma")).cart) == 2
 
 
 async def test_a_place_that_does_not_exist_here(chat):
@@ -218,6 +345,15 @@ async def test_swapping(chat):
     assert "Paneer Masala Dosa" not in milder.cart and len(milder.cart) == 1
     assert "(spice 4 of 5)" in milder.text and milder.text.endswith(ASKS)
 
+    cheaper = await (await chat()).say("order a paneer butter dosa, and make it cheaper")
+    assert cheaper.cart  # "cheaper" than nothing in particular is just a wish
+    me = await chat()
+    await me.say("a paneer butter dosa")
+    cheaper = await me.say("make it cheaper")
+    assert cheaper.text.startswith(
+        "I swapped Paneer Butter Dosa (₹190) for Paneer Masala Dosa (₹180)"
+    )
+
 
 async def test_food_from_another_restaurant(chat):
     me = await chat()
@@ -234,8 +370,17 @@ async def test_a_question_about_the_dish(chat):
     me = await chat()
     await me.say("egg dosa")
     answer = await me.say("is it spicy?")
-    assert answer.text.startswith("Egg Dosa: with egg, spice 1 of 5, contains egg.")
+    assert answer.text.startswith("Egg Dosa: ₹130, with egg, spice 1 of 5, contains egg.")
     assert answer.text.endswith(ASKS)
+
+
+async def test_a_question_about_a_dish_that_genie_offers(chat):
+    me = await chat()
+    offer = await me.say("prawn curry")
+    assert offer.text.endswith("Shall I add it?") and not offer.cart
+    answer = await me.say("is it spicy?")
+    assert "spice" in answer.text and answer.tools == [] and answer.text.endswith("Shall I add it?")
+    assert len((await me.say("yes")).cart) == 1
 
 
 async def test_the_order_changed_while_they_were_reading(chat, http):

@@ -16,12 +16,13 @@ LONGEST_CHAT = 60  # messages shown after a reload
 class Waiting(BaseModel):
     """What the next message answers. Any other message makes Genie forget it."""
 
-    # A yes places this order, adds these dishes, takes them out, or lifts the price limit.
-    # "quantity" waits for a dish instead: "Two of what?"
-    kind: Literal["order", "add", "take_out", "over_limit", "quantity"]
+    # A yes places this order, adds these dishes, takes them out, lifts the price limit, or
+    # cancels an order. "quantity" waits for a dish instead: "Two of what?"
+    kind: Literal["order", "add", "take_out", "over_limit", "cancel", "quantity"]
     confirmation_id: str = ""
     dishes: dict[str, int] = {}  # dish id -> portions
     new_cart: bool = False
+    order_id: str = ""
     quantity: int = 0
 
 
@@ -30,6 +31,7 @@ class Memory(BaseModel):
     # checks both.
     diet: str = "nonveg"
     allergens: list[str] = []
+    dislikes: list[str] = []  # "I don't like paneer". Asking for paneer by name lifts it.
     limit: int | None = None  # "under 300"
 
     waiting: Waiting | None = None
@@ -43,7 +45,7 @@ class Memory(BaseModel):
     def rules(self) -> str:
         """The rules said in the chat, in words that search_restaurants understands."""
         diet = {"veg": "vegetarian", "nonveg": ""}.get(self.diet, self.diet)
-        avoid = [f"no {a.replace('_', ' ')}" for a in self.allergens]
+        avoid = [f"no {a.replace('_', ' ')}" for a in [*self.allergens, *self.dislikes]]
         return ", ".join(filter(None, [diet, *avoid]))
 
 

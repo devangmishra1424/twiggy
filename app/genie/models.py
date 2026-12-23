@@ -127,7 +127,7 @@ class Models:
         body = {
             "model": model.name,
             "messages": messages,
-            "tools": _with_null_allowed(tools) if model.provider == "groq" else tools,
+            **({"tools": _tools_for(model, tools)} if tools else {}),
             "reasoning_effort": "low",
             "max_tokens": 1500,  # includes the thinking
             "stream": True,
@@ -152,9 +152,11 @@ class Models:
                     raise _Failed(f"can't read {line[:200]!r}: {wrong!r}", 30) from wrong
 
 
-def _with_null_allowed(tools: list[dict]) -> list[dict]:
+def _tools_for(model: Model, tools: list[dict]) -> list[dict]:
     """Some models send null for an input they leave out. Groq refuses such a call, unless the
     type allows it. Google refuses a type that does."""
+    if model.provider != "groq":
+        return tools
     tools = copy.deepcopy(tools)
     for tool in tools:
         inputs = tool["function"]["parameters"]
