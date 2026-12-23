@@ -21,9 +21,10 @@ export function RestaurantPage() {
   const place = catalogue?.restaurants.find((r) => r.restaurant_id === id);
   useTitle(place?.name ?? "Restaurant");
 
-  if (error) return <Problem error={error} onRetry={refetch} />;
   if (!catalogue) {
-    return (
+    return error ? (
+      <Problem error={error} onRetry={refetch} />
+    ) : (
       <Loading>
         <div className="loading mb-6 h-40" />
         <LoadingDishes />

@@ -15,14 +15,16 @@ export function Orders() {
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-5 text-3xl font-bold sm:text-4xl">Your orders</h1>
-      {error ? (
-        <Problem error={error} onRetry={refetch} />
-      ) : !orders ? (
-        <Loading>
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="loading mb-3 h-24" />
-          ))}
-        </Loading>
+      {!orders ? (
+        error ? (
+          <Problem error={error} onRetry={refetch} />
+        ) : (
+          <Loading>
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="loading mb-3 h-24" />
+            ))}
+          </Loading>
+        )
       ) : orders.length === 0 ? (
         <Empty
           title="No orders yet"

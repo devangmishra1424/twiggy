@@ -29,10 +29,12 @@ export function CartPanel({ isAside = false }: Props) {
       aria-label="Your cart"
       className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card"
     >
-      {error ? (
-        <Problem error={error} onRetry={refetch} />
-      ) : !cart ? (
-        <div className="loading m-4 h-6" />
+      {!cart ? (
+        error ? (
+          <Problem error={error} onRetry={refetch} />
+        ) : (
+          <div className="loading m-4 h-6" />
+        )
       ) : cart.items.length === 0 ? (
         <p className="flex items-center gap-3 px-5 py-4 text-muted">
           <ShoppingBag className="size-5 text-leaf-600" aria-hidden />

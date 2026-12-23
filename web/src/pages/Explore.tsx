@@ -20,6 +20,7 @@ export function Explore() {
   useTitle(words || "Explore");
   const search = useDishSearch(words);
   const problem = error ?? search.error;
+  const isKnown = catalogue && (!words || search.data);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -29,7 +30,13 @@ export function Explore() {
         words={words}
         onSearch={(next) => changeAddress((now) => withWord(now, "q", next))}
       />
-      {problem ? (
+      {isKnown ? (
+        <Results
+          dishes={catalogue.dishes}
+          restaurants={catalogue.restaurants}
+          matches={words ? search.data : undefined}
+        />
+      ) : problem ? (
         <Problem
           error={problem}
           onRetry={() => {
@@ -37,16 +44,10 @@ export function Explore() {
             if (words) void search.refetch();
           }}
         />
-      ) : !catalogue || (words && !search.data) ? (
+      ) : (
         <Loading>
           <LoadingDishes />
         </Loading>
-      ) : (
-        <Results
-          dishes={catalogue.dishes}
-          restaurants={catalogue.restaurants}
-          matches={words ? search.data : undefined}
-        />
       )}
     </div>
   );

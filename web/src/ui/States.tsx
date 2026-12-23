@@ -43,6 +43,7 @@ export function Empty({ title, heading: Heading = "h2", text, art, children }: E
   );
 }
 
+/** Only for a page that knows nothing yet. What is known stays, even if a later look at it fails. */
 export function Problem({ error, onRetry }: { error: Error; onRetry: () => void }) {
   return (
     <Empty title="That didn't work" text={error.message}>
