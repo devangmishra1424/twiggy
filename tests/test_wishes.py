@@ -29,6 +29,7 @@ def read(text):
             "I am vegetarian",
             {
                 "diet": "veg",
+                "diet_for_all": True,
                 "avoid_allergens": ["peanut"],
                 "max_price": 300,
                 "max_eta_minutes": 30,
@@ -36,7 +37,10 @@ def read(text):
             },
         ),
         ("I want prawn curry", {"dishes": ["prawn curry"]}),
-        ("order 10 paneer biryanis for the office", {"dishes": ["paneer biryani"]}),
+        (
+            "order 10 paneer biryanis for the office",
+            {"dishes": ["paneer biryani"], "portions": {"paneer biryani": 10}},
+        ),
         ("get me a light jain lunch", {"dishes": ["light"], "diet": "jain"}),
         ("jain food, gluten free", {"diet": "jain", "avoid_allergens": ["gluten"]}),
         (
@@ -49,7 +53,7 @@ def read(text):
         ),
         ("egg fried rice please", {"dishes": ["egg fried rice"]}),
         ("a dessert under 150", {"dishes": ["dessert"], "max_price": 150}),
-        ("chicken biryani for two", {"dishes": ["chicken biryani"]}),
+        ("chicken biryani for two", {"dishes": ["chicken biryani"], "people": 2}),
         ("something nice", {}),
         ("make it two", {}),
     ],
@@ -69,7 +73,7 @@ def test_the_sample_requests(text, wishes):
         ("biryani 300", {"dishes": ["biryani"], "max_price": 300}),
         ("more than 500 rupees", {}),  # a wish to spend more is not a limit
         ("less than 200 rupees in half an hour", {"max_price": 200, "max_eta_minutes": 30}),
-        ("for 10 people within 45 mins", {"max_eta_minutes": 45}),
+        ("for 10 people within 45 mins", {"max_eta_minutes": 45, "people": 10}),
         ("in 30-40 min", {"max_eta_minutes": 40}),
         ("dinner by 8 pm", {}),
         ("rated 4.5 or higher", {"min_rating": 4.5}),
@@ -127,7 +131,7 @@ def test_allergies_however_they_are_said(text, allergens):
         ("halal chicken", {"dishes": ["chicken"], "unknown": ["halal"]}),
         ("large pizza", {"unknown": ["pizza"]}),
         # Jain food has no onion or garlic, so there is a tag for this one.
-        ("no onion no garlic", {"diet": "jain"}),
+        ("no onion no garlic", {"diet": "jain", "only_sure_if_jain": ["garlic", "onion"]}),
         ("chicken without onion", {"dishes": ["chicken"], "cannot_check": ["onion"]}),
     ],
 )
@@ -156,7 +160,10 @@ def test_every_kind_of_no(text, wishes):
         ("bina anda ka fried rice", {"dishes": ["fried rice"], "avoid_allergens": ["egg"]}),
         ("mirchi kam", {"max_spice_level": 2}),
         # Several dishes, and spelling.
-        ("two dosas and one vada", {"dishes": ["dosa", "vada"]}),
+        (
+            "two dosas and one vada",
+            {"dishes": ["dosa", "vada"], "portions": {"dosa": 2, "vada": 1}},
+        ),
         (
             "biriyani or noodels",
             {"dishes": ["biryani", "noodle"], "corrected": {"noodels": "noodle"}},
@@ -195,9 +202,19 @@ def test_diet_spice_hinglish_and_spelling(text, wishes):
             {"dishes": ["prawn"], "avoid_allergens": ["peanut"]},
         ),
         ("instead of biryani give me dosa", {"dishes": ["dosa"], "avoid_words": ["biryani"]}),
-        ("no onions, garlic or potatoes", {"diet": "jain"}),
+        (
+            "no onions, garlic or potatoes",
+            {"diet": "jain", "only_sure_if_jain": ["aloo", "garlic", "onion"]},
+        ),
         ("dosa or idli, whichever is faster", {"dishes": ["dosa", "idli"], "sort_by": "eta"}),
         ("same as yesterday", {"usual": True}),
+        ("I'm coeliac", {"avoid_allergens": ["gluten"]}),
+        ("I can't handle spicy food", {"max_spice_level": 1}),
+        ("a veg dosa, vegetarian", {"dishes": ["dosa"], "diet": "veg"}),
+        (
+            "dosa under 300, peanuts are a no go",
+            {"dishes": ["dosa"], "max_price": 300, "avoid_allergens": ["peanut"]},
+        ),
     ],
 )
 def test_phrases_that_used_to_be_misread(text, wishes):
@@ -215,6 +232,11 @@ hold the {} | leave out {} | remove the {} | cut the {} | stay away from {} | st
 I react badly to {} | I get a reaction from {} | {} makes me sick | {} gives me hives
 anaphylactic to {} | sensitive to {} | instead of {} | {} nahi | {} nahi chahiye | {} ke bina
 bina {} ke | {} mat dalna | mujhe {} se allergy hai
+{} are a no-go for me | {} are a big no no | {} is out of the question | {} is not an option
+{} are bad for me | {} will kill me | {} would make me sick | {} doesn't agree with me
+{} upsets my stomach | I'm off {} | I gave up {} | sans {} | I can't do {} | I can't tolerate {}
+not a fan of {} | no way I can have {} | I swell up if I eat {} | I break out from {}
+I get sick from {} | keep the {} out
 """
 
 
@@ -228,7 +250,7 @@ def test_no_is_understood_however_it_is_said(way):
 
 
 def test_an_unclear_allergen_is_reported_not_guessed():
-    assert read("keep prawns out")["unsure"] == ["prawn"]
+    assert read("my doctor warned me about prawns")["unsure"] == ["prawn"]
     assert read("noodles in soy sauce")["unsure"] == ["soy"]
     assert "unsure" not in read("halal egg fried rice")  # that is clearly a dish
     assert "unsure" not in read("prawns please")
@@ -254,3 +276,61 @@ def test_place_names_are_not_food():
     assert take_out_places("hyderabadi biryani", "Pune") == ("hyderabadi biryani", None)
     assert take_out_places("chaat in new delhi", "Mumbai")[1] == "Delhi"
     assert take_out_places("dosa near HSR Layout", "Mumbai")[1] == "Bengaluru"
+
+
+@pytest.mark.parametrize(
+    ("text", "portions", "people"),
+    [
+        ("3 spicy veg dosas under 300", {"dosa": 3}, None),
+        ("three really good masala dosas", {"masala dosa": 3}, None),
+        ("2 masala dosas 3 vadas", {"masala dosa": 2, "vada": 3}, None),
+        ("2 dosas, 3 vadas and a biryani", {"dosa": 2, "vada": 3}, None),
+        ("masala dosa x2", {"masala dosa": 2}, None),
+        ("masala dosa x 2, vada", {"masala dosa": 2}, None),
+        ("dosa: 2, vada: 4", {"dosa": 2, "vada": 4}, None),
+        ("masala dosa 2 plates", {"masala dosa": 2}, None),
+        ("two plates of masala dosa", {"masala dosa": 2}, None),
+        ("half a dozen vadas", {"vada": 6}, None),
+        ("a dozen vadas and a couple of dosas", {"vada": 12, "dosa": 2}, None),
+        ("mujhe do dosa chahiye", {"dosa": 2}, None),
+        ("no onion, 2 dosas", {"dosa": 2}, None),
+        ("deliver 2 dosas to flat 12 by 8 pm", {"dosa": 2}, None),
+        ("a chicken biryani and 2 veg biryanis", {"biryani": 2}, None),
+        ("2 dosas for 2 people", {"dosa": 2}, 2),
+        ("dosa and vada for 3", {}, 3),
+        ("we are 5, biryani please", {}, 5),
+        ("biryani for a family of 4", {}, 4),
+        # No number of portions
+        ("dosa to flat 12", {}, None),
+        ("dosa in 30", {}, None),
+        ("dosa for 80", {}, None),
+        ("dosa do", {}, None),
+        ("do you have dosa", {}, None),
+        ("the one with paneer", {}, None),
+        ("my 3 year old wants a dosa", {}, None),
+        ("1.5 plates of biryani", {}, None),
+        ("1/2 plate biryani", {}, None),
+        ("dosa rated 4 stars", {}, None),
+        ("biryani under 300 in 30 minutes, spice 3", {}, None),
+    ],
+)
+def test_how_many(text, portions, people):
+    wishes = read(text)
+    assert (wishes.get("portions", {}), wishes.get("people")) == (portions, people)
+    assert "unknown" not in wishes
+
+
+@pytest.mark.parametrize(
+    ("text", "for_all"),
+    [
+        ("I'm vegetarian, chicken biryani and dosa", True),
+        ("we are all pure veg", True),
+        ("only jain food", True),
+        ("biryani, veg only", True),
+        ("hum shakahari hain", True),
+        ("a chicken biryani and a veg biryani", False),
+        ("is the veg biryani good", False),
+    ],
+)
+def test_a_diet_of_a_person_or_of_one_dish(text, for_all):
+    assert read(text).get("diet_for_all", False) is for_all

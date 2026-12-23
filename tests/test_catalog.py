@@ -105,13 +105,17 @@ async def test_food_that_is_not_sold_here_is_not_faked(new_user, run):
 
 
 async def test_an_unclear_allergen_is_pointed_out(new_user, run):
-    unclear = await run(catalog.search, await new_user(), query="keep soy out")
+    unclear = await run(catalog.search, await new_user(), query="my doctor warned me about soy")
     assert "not clear if the user wants or avoids 'soy'" in unclear.note
     assert "search again with 'no soy'" in unclear.note
 
 
 async def test_two_dishes_in_one_search(new_user, run):
     user = await new_user()
+    # R901 has five kinds of dosa, but the upma they named is shown too.
+    named = await run(catalog.search, user, query="dosa or upma")
+    names = [d.name for d in named.restaurants[0].matching_dishes]
+    assert len(names) == 5 and "Rava Upma" in names[:2]
     both = await run(catalog.search, user, query="two plain dosas and one uttapam")
     assert ids(both) == ["R902"] and both.understood_as == "plain dosa or uttapam"
     # Only R902 has both, so it comes before the better match for one of them.
@@ -195,7 +199,7 @@ async def test_notes_tell_an_assistant_when_to_ask(new_user, run):
     assert "ask one short question" in vague.note
     assert (await run(catalog.search, user, query="dosa")).note is None
     onion = await run(catalog.search, user, query="dosa, no onion")
-    assert onion.note is None  # onion is in a dish name, so this one can be checked
+    assert "Only Jain food is sure to have no 'onion'" in onion.note
     sesame = await run(catalog.search, user, query="dosa without sesame")
     assert "sesame" in sesame.note and "could not be checked" in sesame.note
     mumbai = await run(catalog.search, user, city="Bombay")
@@ -283,3 +287,26 @@ async def test_loading_twice_changes_nothing_and_edits_are_picked_up(tmp_path, n
     finally:
         settings.data_dir = original
         await seed.prepare_database()
+
+
+async def test_a_diet_for_all_dishes_also_holds_for_the_chicken_dish(new_user, run):
+    user = await new_user()
+    one = await run(catalog.search, user, query="chicken dosa and veg dosa")
+    assert "Chicken Dosa" in str(one.restaurants)
+    everything = await run(catalog.search, user, query="chicken dosa and dosa, only vegetarian")
+    assert "Chicken Dosa" not in str(everything.restaurants) and everything.restaurants
+    nothing = await run(catalog.search, user, query="chicken dosa, only vegetarian")
+    assert nothing.restaurants == []
+    assert "Chicken Dosa (not veg)" in nothing.note
+    no_egg = await run(catalog.search, user, query="chicken dosa, no egg")
+    assert "Chicken Dosa (contains egg)" in no_egg.note
+
+
+async def test_alternatives_are_near_misses_and_other_food_within_the_limit(new_user, run):
+    user = await new_user()
+    found = await run(catalog.search, user, query="upma under 95")
+    assert found.restaurants == [] and "the cheapest costs ₹100" in found.note
+    names = [d.name for d in found.alternatives]
+    assert names[0] == "Rava Upma"  # what they asked for, just above the limit
+    assert {"Plain Dosa", "Butter Cake"} <= set(names)  # other food, but within the limit
+    assert len(names) == len({d.dish_id for d in found.alternatives})

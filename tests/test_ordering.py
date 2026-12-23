@@ -54,6 +54,14 @@ async def test_quantity_limits(new_user, run):
     await refused("TOO_MANY", run(cart.change_cart, user, "D9001", 1))
 
 
+async def test_a_cart_line_says_what_is_in_the_dish(new_user, run):
+    """Someone who asks for "less spicy" or "without egg" means a dish in the cart."""
+    user = await new_user()
+    view = await run(cart.change_cart, user, "D9005")
+    line = view.items[0]
+    assert (line.spice_level, line.jain_friendly, line.allergens) == (4, False, ["egg"])
+
+
 async def test_one_restaurant_per_cart(new_user, run):
     user = await new_user()
     await run(cart.change_cart, user, "D9001")

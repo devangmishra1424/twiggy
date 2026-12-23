@@ -4,6 +4,7 @@ A plain sum of a few points, on purpose: every position in the list can be expla
 sentence, and there is nothing to train on eight cuisines and a handful of orders.
 """
 
+import re
 from collections import Counter
 from datetime import timedelta, timezone
 from typing import NamedTuple
@@ -24,6 +25,14 @@ _GOOD_FOR = {
     "dinner": {"North Indian", "Biryani", "Chinese", "Seafood"},
     "a late bite": {"Street Food", "Desserts"},
 }
+_MEAL_WORDS = {
+    "breakfast": "breakfast",
+    "lunch": "lunch",
+    "dinner": "dinner",
+    "supper": "dinner",
+    "snacks?": "an evening snack",
+    "midnight": "a late bite",
+}
 
 
 class Taste(NamedTuple):
@@ -42,12 +51,21 @@ def meal_now() -> str:
     return "lunch" if hour >= 11 else "breakfast" if hour >= 5 else "a late bite"
 
 
+def meal_named(words: str) -> str | None:
+    """ "A vegetarian dinner" is about dinner, also at noon."""
+    said = words.lower()
+    for word, meal in _MEAL_WORDS.items():
+        if re.search(rf"\b{word}\b", said):
+            return meal
+    return None
+
+
 def base_name(name: str) -> str:
     """ "Rava Upma (Large)" and "Rava Upma" are the same dish in two sizes."""
     return name.split(" (")[0]
 
 
-async def taste_of(session: AsyncSession, user: User) -> Taste:
+async def taste_of(session: AsyncSession, user: User, meal: str | None = None) -> Taste:
     rows = await session.execute(
         select(OrderItem.name, Restaurant.cuisine)
         .join(Order, OrderItem.order_id == Order.id)
@@ -58,7 +76,9 @@ async def taste_of(session: AsyncSession, user: User) -> Taste:
     )
     past = rows.all()
     return Taste(
-        Counter(base_name(name) for name, _ in past), Counter(c for _, c in past), meal_now()
+        Counter(base_name(name) for name, _ in past),
+        Counter(c for _, c in past),
+        meal or meal_now(),
     )
 
 

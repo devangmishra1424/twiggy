@@ -71,10 +71,10 @@ def _unknown_restaurant(wanted: str) -> RuleError:
 
 
 async def options_at(
-    session: AsyncSession, user: User, restaurants: list[Restaurant]
+    session: AsyncSession, user: User, restaurants: list[Restaurant], meal: str | None = None
 ) -> list[Option]:
     """Every dish at these places, with what this user needs to know about each."""
-    taste = await recommend.taste_of(session, user)
+    taste = await recommend.taste_of(session, user, meal)
     options = []
     for r in restaurants:
         travel = eta.travel_minutes(r.lat, r.lng, user.lat, user.lng)
@@ -128,11 +128,12 @@ async def search(
         min_spice_level=min_spice_level,
         max_spice_level=max_spice_level,
     )
-    if veg_only and wishes.diet != "jain":
-        wishes.diet = "veg"
+    if veg_only:
+        _only_veg(wishes)
     order = sort_by or wishes.sort_by or "recommended"
 
-    here = await options_at(session, user, [r for r in city_places if r.is_open])
+    open_places = [r for r in city_places if r.is_open]
+    here = await options_at(session, user, open_places, recommend.meal_named(query or ""))
     chosen = here
     if named.label:
         ids = {r.id for r in named.places}
@@ -151,7 +152,7 @@ async def search(
             f"address can deliver. Not {elsewhere}."
         )
     if not fits:
-        notes.append(why_empty(user.city, named, wishes, city_places, here, found, safe))
+        notes.append(why_empty(user, named, wishes, city_places, here, found, safe))
     elif not (named.label or describe(wishes) or sort_by):
         notes.append(
             "No preference was given, so these are general picks. If the user has not said what "
@@ -163,7 +164,7 @@ async def search(
             f"Everything that matches costs more than the user's usual {rupees(user.budget)} "
             f"budget. The cheapest is {rupees(cheapest)}. Tell them before adding it."
         )
-    notes += what_was_not_checked(wishes)
+    notes += what_was_not_checked(user, wishes)
 
     by_place: dict[Restaurant, list[Option]] = {}
     for o in fits:
@@ -180,7 +181,8 @@ async def search(
         city=user.city,
         understood_as=", ".join(filter(None, understood)) or None,
         restaurants=[
-            _match(user, r, by_place[r]) for r in ranked[: max(1, min(limit, MAX_RESULTS))]
+            _match(user, r, by_place[r], wishes.dishes)
+            for r in ranked[: max(1, min(limit, MAX_RESULTS))]
         ],
         total_matches=len(ranked),
         blocked_matches=blocked_matches(found) if wishes.dishes else [],
@@ -213,8 +215,8 @@ async def menu(
         min_spice_level=min_spice_level,
         max_spice_level=max_spice_level,
     )
-    if veg_only and wishes.diet != "jain":
-        wishes.diet = "veg"
+    if veg_only:
+        _only_veg(wishes)
 
     options = await options_at(session, user, [r])
     found = about(options, wishes)
@@ -238,7 +240,7 @@ async def menu(
             for o in found
             if o.block
         ],
-        note=" ".join(notes + what_was_not_checked(wishes)) or None,
+        note=" ".join(notes + what_was_not_checked(user, wishes)) or None,
     )
 
 
@@ -263,9 +265,19 @@ async def catalogue(session: AsyncSession, user: User) -> Catalogue:
     )
 
 
+async def cuisines_for(session: AsyncSession, user: User) -> list[str]:
+    """The cuisines this user can order from now, the most suitable first."""
+    open_places = [r for r in menus.current().in_city(user.city) if r.is_open]
+    options = await options_at(session, user, open_places)
+    best = sorted((o for o in options if o.block is None), key=lambda o: (-o.score, o.dish.id))
+    return list(dict.fromkeys(o.restaurant.cuisine for o in best))
+
+
 def understand(text: str) -> Wishes:
-    """The filters behind a sentence, for the search box."""
-    return read_wishes(text, menus.current().vocabulary)
+    """The filters behind a sentence, for the search box and for Genie."""
+    # The number in "Spice House 105" is not a price.
+    text = named_places(text, menus.current().restaurants).rest
+    return read_wishes(places.take_out_places(text, "")[0], menus.current().vocabulary)
 
 
 def restaurant_view(user: User, r: Restaurant, dishes: Iterable[Dish]) -> RestaurantView:
@@ -312,12 +324,18 @@ def _dish_fields(o: Option) -> dict:
     }
 
 
-def _match(user: User, r: Restaurant, options: list[Option]) -> RestaurantMatch:
+def _match(user: User, r: Restaurant, options: list[Option], named: list[str]) -> RestaurantMatch:
     shown = [
-        SuggestedDish(**_dish_fields(o), why=o.why) for o in varied(options, DISHES_PER_RESULT)
+        SuggestedDish(**_dish_fields(o), why=o.why)
+        for o in varied(options, DISHES_PER_RESULT, named)
     ]
     view = restaurant_view(user, r, [o.dish for o in options])
     return RestaurantMatch(**view.model_dump(), matching_dishes=shown)
+
+
+def _only_veg(w: Wishes) -> None:
+    """The filter. It also holds when the words name a chicken dish."""
+    w.diet, w.diet_for_all = "jain" if w.diet == "jain" else "veg", True
 
 
 def _alternatives(
@@ -328,22 +346,23 @@ def _alternatives(
     found: list[Option],
     safe: list[Option],
 ) -> list[DishOption]:
-    if safe:  # right food, wrong price or time: show the nearest misses
-        closest = sorted(safe, key=lambda o: (missed_by(o, w), rank(o, order, asked)))
-    else:
-        cuisines = {o.restaurant.cuisine for o in found}
-        wanted = " ".join(w.dishes).split()
-        edible = [o for o in here if o.block is None and is_wanted_food(o, w)]
-        closest = sorted(
-            [o for o in edible if within_limits(o, w)] or edible,
-            key=lambda o: (
-                -overlap(o, wanted),
-                o.restaurant.cuisine not in cuisines,
-                -o.score,
-                o.dish.id,
-            ),
-        )
-    return [option_view(o) for o in varied(closest, ALTERNATIVES)]
+    cuisines = {o.restaurant.cuisine for o in found}
+    wanted = " ".join(w.dishes).split()
+    edible = [o for o in here if o.block is None and is_wanted_food(o, w)]
+    similar = sorted(
+        [o for o in edible if within_limits(o, w)] or ([] if safe else edible),
+        key=lambda o: (
+            -overlap(o, wanted),
+            o.restaurant.cuisine not in cuisines,
+            -o.score,
+            o.dish.id,
+        ),
+    )
+    # The right food at the wrong price or time, and then other food within the limits.
+    nearest = sorted(safe, key=lambda o: (missed_by(o, w), rank(o, order, asked)))
+    closest = varied(nearest, ALTERNATIVES // 2 if similar else ALTERNATIVES)
+    closest += varied(similar, ALTERNATIVES - len(closest))
+    return [option_view(o) for o in closest]
 
 
 def _other_city(asked: str | None, home: str) -> str | None:

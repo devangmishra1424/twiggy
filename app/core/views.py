@@ -129,10 +129,18 @@ class CartLine(BaseModel):
     line_total: int
 
 
+class CartDish(CartLine):
+    """Adds what someone needs to know before a change such as "something less spicy"."""
+
+    spice_level: int
+    jain_friendly: bool
+    allergens: list[str]
+
+
 class CartView(BaseModel):
     restaurant_id: str | None
     restaurant_name: str | None
-    items: list[CartLine]
+    items: list[CartDish]
     total: int = Field(description="Rupees")
     contains: list[str] = Field(description="Allergens in this cart")
     eta_minutes: int | None = Field(description="If ordered now. Empty for an empty cart")
@@ -146,7 +154,7 @@ class Preview(BaseModel):
     expires_at: datetime
     restaurant_id: str
     restaurant_name: str
-    items: list[CartLine]
+    items: list[CartDish]
     total: int
     contains: list[str] = Field(description="Allergens in this order")
     delivery_address: str = Field(description="From the user's profile")

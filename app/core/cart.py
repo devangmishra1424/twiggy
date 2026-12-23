@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import catalog, diet, eta
 from app.core.errors import RuleError
-from app.core.views import CartLine, CartView, rupees
+from app.core.views import CartDish, CartView, rupees
 from app.models import Cart, CartItem, Dish, Restaurant, User
 
 MAX_QUANTITY = 50
@@ -147,14 +147,17 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
     )
 
 
-def cart_line(item: CartItem) -> CartLine:
-    return CartLine(
+def cart_line(item: CartItem) -> CartDish:
+    return CartDish(
         dish_id=item.dish_id,
         name=item.dish.name,
         veg_type=item.dish.veg_type,
         quantity=item.quantity,
         unit_price=item.dish.price,
         line_total=item.dish.price * item.quantity,
+        spice_level=item.dish.spice_level,
+        jain_friendly=item.dish.jain_friendly,
+        allergens=sorted(diet.dish_allergens(item.dish)),
     )
 
 

@@ -72,6 +72,10 @@ def in_words(tags: list[str]) -> str:
     return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
 
 
+def stricter(one: str, other: str) -> str:
+    return max(one, other, key=("nonveg", "eggetarian", "veg", "jain").index)
+
+
 def fits_diet(diet: str, dish: DishFacts) -> bool:
     if dish.veg_type not in _ACCEPTS.get(diet, set()):  # an unknown diet accepts nothing
         return False

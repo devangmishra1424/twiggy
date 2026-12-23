@@ -58,8 +58,9 @@ def is_wanted_food(o: Option, w: Wishes) -> bool:
     """What the person asked for now, on top of their profile."""
     if w.diet == "nonveg" and o.dish.veg_type != "nonveg":
         return False
-    if w.diet and not diet.fits_diet(w.diet, o.dish) and not _asked_for_by_name(o, w):
-        return False
+    if w.diet and not diet.fits_diet(w.diet, o.dish):
+        if w.diet_for_all or not _asked_for_by_name(o, w):
+            return False
     if diet.dish_allergens(o.dish) & set(w.avoid_allergens):
         return False
     return not overlap(o, w.avoid_words)
@@ -123,9 +124,14 @@ def missed_by(o: Option, w: Wishes) -> float:
     return missed
 
 
-def varied(options: list[Option], count: int) -> list[Option]:
-    """Different dishes first, then other sizes of the same dish."""
+def varied(options: list[Option], count: int, named: Iterable[str] = ()) -> list[Option]:
+    """One of each dish they named, then different dishes, then other sizes of the same dish."""
     firsts: dict[str, Option] = {}
+    for dish in named:
+        for o in options:
+            if matches(o, dish) and base_name(o.dish.name) not in firsts:
+                firsts[base_name(o.dish.name)] = o
+                break
     for o in options:
         firsts.setdefault(base_name(o.dish.name), o)
     chosen = list(firsts.values())
@@ -159,6 +165,14 @@ def named_places(query: str, every_place: list[Restaurant]) -> Named:
             label = f"{base} {found[1] or ''}".strip()
             return Named(label, places, query[: found.start()] + " " + query[found.end() :])
     return Named(None, [], query)
+
+
+def similar_places(label: str, places: list[Restaurant]) -> list[Restaurant]:
+    """Up to three open restaurants that share a word with a name that doesn't exist here."""
+    wanted = set(label.lower().split())
+    shared = {r: len(wanted & set(r.name.lower().split())) for r in places if r.is_open}
+    best = sorted((r for r in shared if shared[r]), key=lambda r: (-shared[r], r.id))
+    return best[:3]
 
 
 def _without_number(name: str) -> str:
