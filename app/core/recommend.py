@@ -23,7 +23,7 @@ _GOOD_FOR = {
     "a late bite": {"Street Food", "Desserts"},
 }
 # Good next to something else, but no meal that anyone means by "a vegetarian dinner".
-_SIDES = {"Jeera Rice"}
+SIDES = {"Jeera Rice"}
 _MEAL_WORDS = {
     "breakfast": "breakfast",
     "lunch": "lunch",
@@ -96,7 +96,7 @@ def score(
     elif restaurant.cuisine in taste.cuisines:
         points += 0.7
         why.append(f"You order {restaurant.cuisine}")
-    if base_name(dish.name) in _SIDES:
+    if base_name(dish.name) in SIDES:
         points -= 1
     elif restaurant.cuisine in _GOOD_FOR[taste.meal]:
         points += 0.7

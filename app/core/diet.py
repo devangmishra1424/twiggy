@@ -81,8 +81,12 @@ def in_words(tags: list[str]) -> str:
 DIET_NAMES = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
 
 
+def strictness(diet: str) -> int:
+    return ("nonveg", "eggetarian", "veg", "jain").index(diet)
+
+
 def stricter(one: str, other: str) -> str:
-    return max(one, other, key=("nonveg", "eggetarian", "veg", "jain").index)
+    return max(one, other, key=strictness)
 
 
 def fits_diet(diet: str, dish: DishFacts) -> bool:

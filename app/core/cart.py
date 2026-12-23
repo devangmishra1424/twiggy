@@ -105,6 +105,37 @@ async def change_cart(
     return await cart_view(session, user, cart)
 
 
+async def fill_cart(
+    session: AsyncSession, user: User, dishes: dict[str, int], start_new_cart: bool = False
+) -> CartView:
+    """Makes these dishes the whole cart: a planned meal, or a past order. All of them, or none."""
+    cart = await lock_cart(session, user)
+    menu = {dish_id: await catalog.get_dish(session, dish_id) for dish_id in dishes}
+    places = {dish.restaurant_id for dish in menu.values()}
+    if len(places) != 1:
+        raise RuleError("DIFFERENT_RESTAURANT", "An order comes from one restaurant.")
+    restaurant = await catalog.get_restaurant(session, places.pop())
+    for dish in menu.values():
+        check_orderable(user, dish, restaurant)
+
+    there = {item.dish_id: item.quantity for item in await load_items(session, user)}
+    wanted = {menu[dish_id].id: quantity for dish_id, quantity in dishes.items()}
+    if there == wanted:
+        return await cart_view(session, user, cart)
+    if there:
+        if not start_new_cart:
+            current = await catalog.get_restaurant(session, cart.restaurant_id)
+            raise RuleError("CART_NOT_EMPTY", f"The cart already has food from {current.name}.")
+        await empty_cart(session, cart)
+    session.add_all(
+        CartItem(user_id=user.id, dish_id=dish_id, quantity=n) for dish_id, n in wanted.items()
+    )
+    cart.restaurant_id = restaurant.id
+    cart.version += 1
+    await session.flush()
+    return await cart_view(session, user, cart)
+
+
 async def empty_cart(session: AsyncSession, cart: Cart) -> None:
     await session.execute(delete(CartItem).where(CartItem.user_id == cart.user_id))
     cart.restaurant_id = None

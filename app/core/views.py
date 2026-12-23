@@ -108,6 +108,33 @@ class DishMatches(BaseModel):
     note: str | None = Field(description="For the user: why nothing fits, or what was not checked")
 
 
+class PlannedDish(SuggestedDish):
+    quantity: int
+    picked_for: str = Field(description="The strictest diet among those who eat this dish")
+
+
+class Meal(BaseModel):
+    """Food for several people from one kitchen."""
+
+    restaurant_id: str
+    restaurant_name: str
+    cuisine: str
+    rating: float
+    dishes: list[PlannedDish]
+    others: list[SuggestedDish] = Field(description="What could take the place of one of them")
+    total: int
+    each: int = Field(description="What it costs for one person")
+    eta_minutes: int
+    best_at: list[str] = Field(default=[], description="Such as 'Lowest price', of all meals here")
+    why: list[str] = Field(description="Reasons this may suit the user, such as past orders")
+
+
+class Meals(BaseModel):
+    people: int
+    meals: list[Meal] = Field(description="The best match first")
+    note: str | None = Field(description="Only when nothing fits: how these are different")
+
+
 class CatalogueDish(SuggestedDish):
     restaurant_id: str
     blocked: str | None = Field(description="Why this user can't have it, or empty if they can")

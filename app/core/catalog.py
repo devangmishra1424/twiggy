@@ -207,7 +207,14 @@ async def _find(
     return Found(wishes, named, order, asked, found, safe, fits, others, note)
 
 
-async def search(session: AsyncSession, user: User, *, limit: int = 10, **filters) -> SearchResult:
+async def search(
+    session: AsyncSession,
+    user: User,
+    *,
+    limit: int = 10,
+    dishes_each: int = DISHES_PER_RESULT,
+    **filters,
+) -> SearchResult:
     """Open restaurants in the user's city with at least one dish that fits every wish.
 
     The filters are those of `_find`."""
@@ -225,7 +232,8 @@ async def search(session: AsyncSession, user: User, *, limit: int = 10, **filter
         city=user.city,
         understood_as=found.understood_as,
         restaurants=[
-            _match(user, r, by_place[r], wanted) for r in ranked[: max(1, min(limit, MAX_RESULTS))]
+            _match(user, r, varied(by_place[r], dishes_each, wanted), by_place[r])
+            for r in ranked[: max(1, min(limit, MAX_RESULTS))]
         ],
         total_matches=len(ranked),
         blocked_matches=found.blocked,
@@ -393,13 +401,10 @@ def _dish_fields(o: Option) -> dict:
     }
 
 
-def _match(user: User, r: Restaurant, options: list[Option], named: list[str]) -> RestaurantMatch:
-    shown = [
-        SuggestedDish(**_dish_fields(o), why=o.why)
-        for o in varied(options, DISHES_PER_RESULT, named)
-    ]
-    view = restaurant_view(user, r, [o.dish for o in options])
-    return RestaurantMatch(**view.model_dump(), matching_dishes=shown)
+def _match(user: User, r: Restaurant, shown: list[Option], every: list[Option]) -> RestaurantMatch:
+    view = restaurant_view(user, r, [o.dish for o in every])
+    dishes = [SuggestedDish(**_dish_fields(o), why=o.why) for o in shown]
+    return RestaurantMatch(**view.model_dump(), matching_dishes=dishes)
 
 
 def _only_veg(w: Wishes) -> None:

@@ -2,7 +2,8 @@
 
 import asyncio
 from collections.abc import AsyncIterator
-from typing import Annotated
+from functools import partial
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
@@ -10,14 +11,16 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.api.deps import CurrentUser
-from app.core import again, cart, catalog, checkout, guests, orders, wording
+from app.core import again, cart, catalog, checkout, diet, guests, orders, plan, wording
 from app.core.diet import ALLERGENS, DIETS
+from app.core.errors import RuleError
 from app.core.places import AREAS
 from app.core.views import (
     CartView,
     Catalogue,
     DishMatches,
     Id,
+    Meals,
     Menu,
     OrderView,
     PlaceOrderResult,
@@ -30,12 +33,20 @@ from app.core.wishes import SortBy, Wishes
 
 router = APIRouter(prefix="/api", tags=["ordering"])
 LOOK_EVERY_SECONDS = 10
+Eaters = Annotated[int, Query(ge=0, le=plan.MOST_PEOPLE)]
 
 
 class CartChange(BaseModel):
     dish_id: Id
     quantity: int = Field(default=1, ge=0, le=cart.MAX_QUANTITY)
     mode: cart.Mode = "add"
+    start_new_cart: bool = False
+
+
+class WholeCart(BaseModel):
+    dishes: dict[Id, Annotated[int, Field(ge=1, le=cart.MAX_QUANTITY)]] = Field(
+        min_length=1, max_length=plan.MOST_PEOPLE
+    )
     start_new_cart: bool = False
 
 
@@ -99,6 +110,40 @@ async def search_dishes(user: CurrentUser, q: Words) -> DishMatches:
 async def understand(user: CurrentUser, q: Words) -> Wishes:
     """Reads "spicy veg under 300" as filters."""
     return catalog.understand(q)
+
+
+@router.get("/meals")
+async def plan_a_meal(
+    user: CurrentUser,
+    jain: Eaters = 0,
+    veg: Eaters = 0,
+    eggetarian: Eaters = 0,
+    nonveg: Eaters = 0,
+    max_total: Annotated[int | None, Query(gt=0)] = None,
+    max_eta: Annotated[int | None, Query(gt=0)] = None,
+    max_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
+    cuisine: Words = "",
+    without: Annotated[list[Literal[*ALLERGENS]], Query(max_length=len(ALLERGENS))] = [],  # noqa: B006
+) -> Meals:
+    """Meals for a group in which not everyone eats the same. Nothing is put in the cart."""
+    group: dict[str, int] = {}
+    eaters = {"jain": jain, "veg": veg, "eggetarian": eggetarian, "nonveg": nonveg}
+    for eats, people in eaters.items():
+        if people:  # an account only ever orders what its own diet allows
+            eats = diet.stricter(eats, user.diet)
+            group[eats] = group.get(eats, 0) + people
+    if not 1 <= sum(group.values()) <= plan.MOST_PEOPLE:
+        raise RuleError("BAD_GROUP", f"Plan for 1 to {plan.MOST_PEOPLE} people.", 422)
+    async with db.transaction() as session:
+        return await plan.plan(
+            partial(catalog.search, session, user, dishes_each=10),
+            group,
+            food=cuisine,
+            rules=", ".join(f"no {diet.in_words([tag])}" for tag in without),
+            max_total=max_total,
+            max_eta_minutes=max_eta,
+            max_spice_level=max_spice,
+        )
 
 
 @router.get("/restaurants")
@@ -167,6 +212,15 @@ async def view_cart(user: CurrentUser) -> CartView:
 async def change_cart(change: CartChange, user: CurrentUser) -> CartView:
     async with db.transaction() as session:
         now = await cart.change_cart(session, user, **change.model_dump())
+    now.note = _for_person(now.note)
+    return now
+
+
+@router.put("/cart")
+async def fill_cart(whole: WholeCart, user: CurrentUser) -> CartView:
+    """A planned meal becomes the cart. Every dish is checked as if it was added by hand."""
+    async with db.transaction() as session:
+        now = await cart.fill_cart(session, user, whole.dishes, whole.start_new_cart)
     now.note = _for_person(now.note)
     return now
 
