@@ -338,7 +338,7 @@ class Turn:
         missing = []
         asked_for = (has.diet_for_all and has.diet) or "nonveg"
         if diet.stricter(asked_for, needed) != asked_for:
-            missing.append(f"only {speak.DIETS[needed].lower()}")
+            missing.append(f"only {diet.DIET_NAMES[needed].lower()}")
         allergens = set(self.memory.allergens) - set(has.avoid_allergens)
         missing += [f"no {a.replace('_', ' ')}" for a in sorted(allergens)]
         disliked = dict.fromkeys([*self.memory.dislikes, *said.avoid_words])
@@ -436,7 +436,7 @@ class Turn:
         if inside:
             return f"contains {diet.in_words(inside)}, which {who} said to avoid in this chat"
         if not diet.fits_diet(m.diet, dish):
-            return f"does not fit the {speak.DIETS[m.diet]} diet {who} named in this chat"
+            return f"does not fit the {diet.DIET_NAMES[m.diet]} diet {who} named in this chat"
         return None
 
     async def withdraw(self) -> bool:

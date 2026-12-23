@@ -65,6 +65,12 @@ def test_an_allergen_we_cannot_check_is_refused():
         EvalProfile(allergens=["sesame"])
 
 
+@pytest.mark.parametrize(("diet", "name"), [("jain", "Jain"), ("veg", "vegetarian")])
+def test_the_reason_names_the_diet_as_people_do(diet, name):
+    reason = why_blocked(eater(diet), dish("nonveg")).reason
+    assert reason == f"does not fit the user's {name} diet"
+
+
 def test_diet_names_are_understood():
     assert EvalProfile(diet="Non-Veg").diet == "nonveg"
     assert EvalProfile(diet="vegetarian").diet == "veg"

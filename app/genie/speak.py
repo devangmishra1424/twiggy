@@ -38,14 +38,11 @@ def nobody_can_tell(words: Iterable[str]) -> str:
     return f"The menus don't say anything about {quoted(words, 'and')}, so I can't check that."
 
 
-DIETS = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
-
-
 def rules_noted(avoid: list[str], fine_again: list[str], stick_to: str | None) -> str:
     """ "Noted. I'll stick to vegetarian food and leave out anything with peanut." """
     parts = []
-    if stick_to in DIETS:
-        parts.append(f"stick to {DIETS[stick_to]} food")
+    if stick_to in diet.DIET_NAMES:
+        parts.append(f"stick to {diet.DIET_NAMES[stick_to]} food")
     elif stick_to:
         parts.append("look at all food again")
     if avoid:
@@ -243,7 +240,7 @@ def _broken_promise(sentence: str, facts: Facts) -> str | None:
         if (unlisted := sorted(absent - set(diet.ALLERGENS))) and not dish.jain_friendly:
             return f"The menu doesn't say if {name} has {listed(unlisted, 'or')}."
         if not diet.fits_diet(kind, dish):
-            return f"The menu doesn't mark {name} as {DIETS[kind]}."
+            return f"The menu doesn't mark {name} as {diet.DIET_NAMES[kind]}."
     if facts.in_cart or facts.on_screen:
         return None
     return "There is no dish yet, so don't say what it is or contains."

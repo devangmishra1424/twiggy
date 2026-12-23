@@ -205,7 +205,7 @@ def _what_the_profile_forbids(turn: Turn, fine_again: list[str]) -> None:
     if locked := sorted(_tags(fine_again) & set(user.allergens)):
         rules.append(f"avoid {diet.in_words(locked)}")
     if "nonveg" in fine_again and user.diet != "nonveg":
-        rules.append(f"eat {speak.DIETS[user.diet]} food")
+        rules.append(f"eat {diet.DIET_NAMES[user.diet]} food")
     if rules:
         turn.say(
             f"Your profile says you {speak.listed(rules)}, so I keep to that. You can change it in "

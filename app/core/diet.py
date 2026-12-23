@@ -77,6 +77,10 @@ def in_words(tags: list[str]) -> str:
     return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
 
 
+# As in "your Jain diet". Someone who eats everything has none.
+DIET_NAMES = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
+
+
 def stricter(one: str, other: str) -> str:
     return max(one, other, key=("nonveg", "eggetarian", "veg", "jain").index)
 
@@ -99,5 +103,6 @@ def why_blocked(eater: Eater, dish: DishFacts) -> Block | None:
         reason = f"contains {in_words(unsafe)}, which is on the user's allergy list"
         return Block("ALLERGEN_BLOCKED", reason)
     if not fits_diet(eater.diet, dish):
-        return Block("DIET_BLOCKED", f"does not fit the user's {eater.diet} diet")
+        name = DIET_NAMES.get(eater.diet, eater.diet)
+        return Block("DIET_BLOCKED", f"does not fit the user's {name} diet")
     return None
