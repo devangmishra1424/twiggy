@@ -1,5 +1,6 @@
 """REST: accounts, the grader's token endpoint, and privacy between users."""
 
+import asyncio
 import json
 import secrets
 
@@ -185,12 +186,13 @@ async def test_live_tracking(http, eval_token, monkeypatch):
     order_id = (await http.post("/api/orders", json=body, headers=headers)).json()["order_id"]
 
     seen = []
-    async with http.stream("GET", f"/api/orders/{order_id}/live", headers=headers) as reply:
+    live = http.stream("GET", f"/api/orders/{order_id}/live", headers=headers)
+    async with asyncio.timeout(10), live as reply:  # the stream has to end by itself
         assert reply.headers["content-type"].startswith("text/event-stream")
         async for line in reply.aiter_lines():
             if line.startswith("data: "):
                 seen.append(json.loads(line.removeprefix("data: "))["status"])
-    assert seen[-1] == "DELIVERED"  # and then the stream ends by itself
+    assert seen[-1] == "DELIVERED"
     assert seen == [s for s in OrderStatus if s in seen]  # in order, none twice
 
     stranger = bearer(await eval_token())

@@ -13,4 +13,6 @@ RUN useradd --system twiggy
 USER twiggy
 
 # The host's proxy handles HTTPS, so trust its headers for the caller's address and scheme.
-CMD exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'
+# Someone following an order keeps a connection open. A restart must not wait for that.
+CMD exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers \
+    --forwarded-allow-ips '*' --timeout-graceful-shutdown 5

@@ -104,6 +104,12 @@ async def test_food_that_is_not_sold_here_is_not_faked(new_user, run):
     assert italian.restaurants == [] and "'italian'" in italian.note
 
 
+async def test_an_unclear_allergen_is_pointed_out(new_user, run):
+    unclear = await run(catalog.search, await new_user(), query="keep soy out")
+    assert "not clear if the user wants or avoids 'soy'" in unclear.note
+    assert "search again with 'no soy'" in unclear.note
+
+
 async def test_two_dishes_in_one_search(new_user, run):
     user = await new_user()
     both = await run(catalog.search, user, query="two plain dosas and one uttapam")
