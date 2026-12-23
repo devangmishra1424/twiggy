@@ -1,0 +1,97 @@
+/** For everyone: with a screen reader, without a mouse, and on a small screen. */
+
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./user";
+
+/** What the axe rules find: contrast, names of buttons and fields, headings, landmarks and more. */
+async function findings(page: Page) {
+  await page.waitForTimeout(400); // until everything has faded in
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations.map(({ id, nodes }) => [id, ...nodes.map((node) => node.html)].join("\n"));
+}
+
+const INSIDE = {
+  "/": "Explore",
+  "/?show=restaurants": "Explore",
+  "/restaurants/R001": "Chaat Hub 1",
+  "/genie": "Genie",
+  "/cart": "Your cart",
+  "/orders": "Your orders",
+  "/profile": "Your profile",
+  "/no/such/page": "Nothing here",
+};
+for (const [path, title] of Object.entries(INSIDE))
+  test(`everyone can use ${path}`, async ({ logIn, page }) => {
+    const user = await logIn();
+    const [dish] = await user.dishes();
+    await user.post("/api/cart", { dish_id: dish!.dish_id });
+    await page.goto(path);
+    await expect(page).toHaveTitle(`${title} | Twiggy`);
+    await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+    expect(await findings(page)).toEqual([]);
+  });
+
+for (const path of ["/", "/login", "/signup"])
+  test(`everyone can use ${path} before logging in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await findings(page)).toEqual([]);
+  });
+
+test("ordering with the keyboard alone", async ({ logIn, page }) => {
+  const user = await logIn();
+  const [dish] = await user.dishes();
+  await page.goto(`/restaurants/${dish!.restaurant_id}`);
+  await expect(user.card(dish!)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
+
+  await user.card(dish!).getByRole("button").focus();
+  await page.keyboard.press("Enter");
+  await expect(user.card(dish!).getByRole("status")).toHaveText("1");
+  await user.card(dish!).getByRole("button", { name: "Remove" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(user.card(dish!).getByRole("button", { name: "Add" })).toBeFocused(); // not lost
+  await page.keyboard.press("Enter");
+  await expect(user.card(dish!).getByRole("status")).toHaveText("1");
+
+  await user.open("Cart");
+  const review = user.cartPanel.getByRole("button", { name: "Review order" });
+  await review.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(dish!.name);
+  expect(await findings(page)).toEqual([]);
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Tab"); // never to something behind the dialog
+    expect(await page.evaluate(() => document.activeElement!.matches("body, dialog *"))).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(review).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: /^Place order/ }).press("Enter");
+  await expect(page).toHaveURL(/\/orders\/ORD-/);
+  await expect(page).toHaveTitle(/minutes? to go \| Twiggy|Any moment now/);
+  expect(await findings(page)).toEqual([]);
+});
+
+test("a small laptop shows what is in the cart, beside the page", async ({
+  logIn,
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the cart has a page of its own there");
+  const user = await logIn({ budget: 200 });
+  const [dish] = await user.dishes();
+  await user.post("/api/cart", { dish_id: dish!.dish_id, quantity: 3 });
+  await page.setViewportSize({ width: 1366, height: 625 });
+  await page.goto("/");
+  const panel = user.cartPanel;
+  await expect(panel).toContainText("over your ₹200 budget");
+  await expect(panel.getByText(dish!.name)).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByRole("button", { name: "Review order" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Message to Genie")).toBeInViewport({ ratio: 1 });
+});

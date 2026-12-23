@@ -1,6 +1,5 @@
 /** What can go wrong on the way: no connection, a lost reply, quick fingers, two tabs. */
 
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import type { User } from "./user";
@@ -194,35 +193,3 @@ test("someone else logs in while an answer comes in", async ({ logIn, page, expe
   await expect(user.chat).toContainText("Namaste Rohan!");
   await expect(user.chat).not.toContainText("idli please");
 });
-
-for (const path of [
-  "/",
-  "/?show=restaurants",
-  "/restaurants/R001",
-  "/genie",
-  "/cart",
-  "/orders",
-  "/profile",
-])
-  test(`everyone can use ${path}`, async ({ logIn, page }) => {
-    const user = await logIn();
-    await fillCart(user);
-    await page.goto(path);
-    await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-    await page.waitForTimeout(400); // until everything has faded in
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(
-      violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.html).join("\n")}`),
-    ).toEqual([]);
-  });
-
-for (const path of ["/", "/login", "/signup"])
-  test(`everyone can use ${path} before logging in`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.waitForTimeout(400);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(
-      violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.html).join("\n")}`),
-    ).toEqual([]);
-  });

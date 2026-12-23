@@ -43,6 +43,7 @@ test("sign up, log out and log in again", async ({ page, expected }) => {
   await expect(page.getByRole("alert")).toContainText("already");
 
   await page.getByRole("link", { name: "Log in" }).click();
+  await expect(page).toHaveTitle("Log in | Twiggy"); // the old page has a field for the email, too
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a wrong password");
   await page.getByRole("button", { name: "Log in" }).click();
