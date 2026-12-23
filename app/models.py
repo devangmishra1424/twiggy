@@ -152,7 +152,7 @@ class Confirmation(Base):
     cart_version: Mapped[int]
     total: Mapped[int]
     address: Mapped[str]
-    # 1 = issued by preview_order. 2 = issued when the server asked for a second yes.
+    # 1 for a first yes, 2 for the second one that large orders need.
     step: Mapped[int] = mapped_column(default=1)
     created_at: Mapped[datetime]
     expires_at: Mapped[datetime]

@@ -65,11 +65,11 @@ async def update_profile(form: accounts.ProfileUpdate, user: CurrentUser) -> acc
 
 
 @router.post("/eval/token", dependencies=[Depends(RateLimit(120))], tags=["eval"])
-async def eval_token(form: accounts.EvalProfile) -> Token:
+async def eval_token(form: accounts.EvalProfile | None = None) -> Token:
     """For automated tests: makes a fresh user with this profile and returns their token.
 
     It needs no login, so it can only ever create a new, empty account.
     """
     async with db.transaction() as session:
-        user = await accounts.create_eval_user(session, form)
+        user = await accounts.create_eval_user(session, form or accounts.EvalProfile())
         return Token(token=await _token_for(session, user, "eval"))

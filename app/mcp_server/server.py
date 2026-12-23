@@ -46,6 +46,8 @@ user the preview, wait for a clear yes from them, then place_order.
 - "Make it two" only makes sense with something in the cart. If the cart is empty, ask what.
 - If the user names a limit ("under 300"), pass it as max_price when searching and as max_total in
   preview_order. Then Twiggy enforces it.
+- An order above ₹2,000 or over the user's budget needs two rounds: preview, yes, place_order (which
+  orders nothing yet), then the same again.
 - If the search has a note, follow it. Never present alternatives as what the user asked for.
 - Several dishes can share a name, so always use ids.
 """
@@ -244,8 +246,8 @@ async def place_order(
 ) -> PlaceOrderResult:
     """Place the previewed order. Call this only after the user has said yes.
 
-    Orders above ₹2,000 or over the user's budget come back as needs_second_yes. Nothing has been
-    ordered at that point: ask the user once more, then call again with the new confirmation id.
+    An order above ₹2,000 or over the user's budget comes back as needs_second_yes. Nothing has
+    been ordered at that point: call preview_order again and ask the user once more.
     """
     async with as_caller() as (session, user):
         return await checkout.place(session, user, confirmation_id)

@@ -104,6 +104,9 @@ async def test_eval_token_matches_the_brief(http, diet):
         ({"allergens": None, "budget": None}, {"allergens": [], "budget": None}),
         ({"budget": "500"}, {"budget": 500}),
         ({"budget": 0}, {"budget": None}),
+        ({"budget": 5_000_000}, {"budget": 5_000_000}),
+        ({"diet": None, "allergens": ["None"], "city": ""}, {"diet": "nonveg", "allergens": []}),
+        (None, {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": None}),
         ({}, {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": None}),
     ],
 )

@@ -130,6 +130,7 @@ class CartView(BaseModel):
     restaurant_name: str | None
     items: list[CartLine]
     total: int = Field(description="Rupees")
+    contains: list[str] = Field(description="Allergens in this cart")
     eta_minutes: int | None = Field(description="If ordered now. Empty for an empty cart")
     budget: int | None = Field(description="The user's default budget per order, in rupees")
     over_budget_by: int = Field(description="0 when within budget")
@@ -143,11 +144,15 @@ class Preview(BaseModel):
     restaurant_name: str
     items: list[CartLine]
     total: int
+    contains: list[str] = Field(description="Allergens in this order")
     delivery_address: str = Field(description="From the user's profile")
     eta_minutes: int
     over_budget_by: int
     second_yes_reasons: list[str] = Field(
-        description="If not empty, the server will ask for a second yes when ordering"
+        description="If not empty, this order needs two rounds of preview and yes"
+    )
+    is_second_check: bool = Field(
+        description="True if the user already said yes once, and this is the second round"
     )
     summary: str = Field(description="Show this to the user and wait for a clear yes")
 
@@ -178,8 +183,3 @@ class PlaceOrderResult(BaseModel):
     message: str
     order_id: str | None = Field(default=None, description="Only when status is placed")
     order: OrderView | None = None
-    confirmation_id: str | None = Field(
-        default=None,
-        description="Only when status is needs_second_yes: ask the user again, then call "
-        "place_order with this new id",
-    )

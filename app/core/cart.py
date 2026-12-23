@@ -146,11 +146,16 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
         restaurant_name=restaurant.name if restaurant else None,
         items=lines,
         total=total,
+        contains=allergens_in(items),
         eta_minutes=minutes,
         budget=user.budget,
         over_budget_by=over,
         note=note,
     )
+
+
+def allergens_in(items: list[CartItem]) -> list[str]:
+    return sorted(set().union(*(diet.dish_allergens(i.dish) for i in items)))
 
 
 def over_budget_by(user: User, total: int) -> int:

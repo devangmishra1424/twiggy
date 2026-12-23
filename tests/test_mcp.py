@@ -214,7 +214,8 @@ async def test_a_large_order_is_asked_about_twice(connect):
         assert first["status"] == "needs_second_yes" and first["order"] is None
         with pytest.raises(ToolError, match="NO_ORDERS"):
             await call(client, "track_order")
-        second = await call(client, "place_order", confirmation_id=first["confirmation_id"])
+        shown = await call(client, "preview_order")
+        second = await call(client, "place_order", confirmation_id=shown["confirmation_id"])
         assert second["status"] == "placed"
 
 

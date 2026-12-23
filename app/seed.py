@@ -19,9 +19,9 @@ from app.models import Base, Dish, Restaurant, SeedInfo
 
 FILES = ("restaurants.json", "dishes.json")
 _VEG_TYPES = {"veg", "egg", "nonveg"}
-# Names are the only text from restaurants that reaches an AI model, so they have to look like
-# names. There is no room here for a sentence full of instructions.
-_NAME = re.compile(r"[A-Za-z0-9 ()&'./-]{1,60}")
+# The only text from the dataset that reaches an AI model. It has to look like a name, a city or
+# opening hours, so there is no room for a sentence full of instructions.
+_SHORT = re.compile(r"[A-Za-z0-9 ()&'.:/-]{1,60}")
 _SEED_LOCK = 7_061_994  # any fixed number; only has to be the same in every process
 
 
@@ -68,24 +68,21 @@ def read_dataset(folder: Path) -> tuple[list[dict], list[dict], str]:
     return [_restaurant(r) for r in restaurants], [_dish(d) for d in dishes], checksum
 
 
-def _name(row: dict) -> str:
-    if not _NAME.fullmatch(row["name"]):
-        raise ValueError(f"{row['id']}: {row['name']!r} does not look like a name")
-    return row["name"]
+def _short(row: dict, *fields: str) -> dict[str, str]:
+    for field in fields:
+        if not _SHORT.fullmatch(row[field]):
+            raise ValueError(f"{row['id']}: {row[field]!r} does not look like a {field}")
+    return {field: row[field] for field in fields}
 
 
 def _restaurant(row: dict) -> dict:
     return {
-        "id": row["id"],
-        "name": _name(row),
-        "city": row["city"],
-        "cuisine": row["cuisine"],
+        **_short(row, "id", "name", "city", "cuisine", "open_hours"),
         "rating": row["rating"],
         "price_band": row["price_band"],
         "lat": row["lat"],
         "lng": row["lng"],
         "is_open": row["is_open"],
-        "open_hours": row["open_hours"],
         "description": row["description"],
     }
 
@@ -96,9 +93,7 @@ def _dish(row: dict) -> dict:
     if unknown or row["veg_type"] not in _VEG_TYPES:
         raise ValueError(f"{row['id']}: unexpected allergens {unknown} or type {row['veg_type']!r}")
     return {
-        "id": row["id"],
-        "restaurant_id": row["restaurant_id"],
-        "name": _name(row),
+        **_short(row, "id", "restaurant_id", "name"),
         "price": row["price"],
         "veg_type": row["veg_type"],
         "jain_friendly": row["jain_friendly"],

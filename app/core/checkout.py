@@ -6,17 +6,22 @@ It can't invent a database row.
 
 A confirmation is refused when it is unknown, belongs to someone else, has expired, was already
 used, or no longer matches the cart, the prices or the address the user was shown.
+
+An order above ₹2,000 or over the user's budget takes two rounds of preview and yes. The first
+yes orders nothing. It is only remembered, and the next preview then gives an id that works. A
+"the user is sure" flag would be weaker: a model could set it on the first try.
 """
 
 import secrets
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.core import clock, eta
+from app.core import clock, diet, eta
 from app.core.cart import (
+    allergens_in,
     check_orderable,
     empty_cart,
     load_items,
@@ -46,12 +51,23 @@ async def preview(session: AsyncSession, user: User, max_total: int | None = Non
             "the user set for this order. No confirmation id was issued. Swap or remove a dish, "
             "or ask the user if they want to raise the limit.",
         )
-    confirmation = _new_confirmation(user, cart, total, step=1)
+    reasons = second_yes_reasons(user, total)
+    second_check = bool(reasons) and await _said_yes_once(session, user, cart, total)
+    confirmation = _new_confirmation(user, cart, total, step=2 if second_check else 1)
     session.add(confirmation)
 
     lines = [_line(i) for i in items]
+    contains = allergens_in(items)
     minutes = _prep(items) + _travel(user, restaurant)
-    reasons = second_yes_reasons(user, total)
+    question = "Are you sure you want to" if second_check else "Shall I"
+    summary = [
+        f"{', '.join(f'{i.quantity} x {i.name} (₹{i.line_total})' for i in lines)} "
+        f"from {restaurant.name}. Total ₹{total}.",
+        f"Contains {diet.in_words(contains)}." if contains else "",
+        f"Delivery to {user.address} in about {minutes} minutes.",
+        *reasons,
+        f"{question} place this order?",
+    ]
     return Preview(
         confirmation_id=confirmation.id,
         expires_at=confirmation.expires_at,
@@ -59,16 +75,18 @@ async def preview(session: AsyncSession, user: User, max_total: int | None = Non
         restaurant_name=restaurant.name,
         items=lines,
         total=total,
+        contains=contains,
         delivery_address=user.address,
         eta_minutes=minutes,
         over_budget_by=over_budget_by(user, total),
         second_yes_reasons=reasons,
-        summary=_summary(lines, restaurant, total, user, minutes, reasons),
+        is_second_check=second_check,
+        summary=" ".join(filter(None, summary)),
     )
 
 
 async def place(session: AsyncSession, user: User, confirmation_id: str) -> PlaceOrderResult:
-    """Spend a confirmation. Large or over-budget orders get a second question first."""
+    """Spend a confirmation. For a large or over-budget order, a first yes is not enough."""
     cart = await lock_cart(session, user)
     confirmation = await _valid_confirmation(session, user, cart, confirmation_id)
     items, restaurant = await _checked_items(session, user, cart)
@@ -80,15 +98,11 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
 
     reasons = second_yes_reasons(user, total)
     if reasons and confirmation.step == 1:
-        # The second id doesn't exist until the server has asked again. A "confirmed" flag
-        # would be weaker: a model could set it on the first try.
-        second = _new_confirmation(user, cart, total, step=2)
-        session.add(second)
         return PlaceOrderResult(
             status="needs_second_yes",
-            message=f"Not ordered yet. {' '.join(reasons)} Ask the user to confirm ₹{total} "
-            "once more. If they say yes, call place_order with the new confirmation_id.",
-            confirmation_id=second.id,
+            message=f"Not ordered yet. {' '.join(reasons)} Such an order needs a second yes. Call "
+            "preview_order again, show the user the total, and ask if they are sure. Use the new "
+            "confirmation id only if they say yes again.",
         )
 
     order = Order(
@@ -138,6 +152,23 @@ def second_yes_reasons(user: User, total: int) -> list[str]:
     return reasons
 
 
+async def _said_yes_once(session: AsyncSession, user: User, cart: Cart, total: int) -> bool:
+    """Whether the user has just confirmed this same order, and was asked to confirm it again.
+
+    A placed order empties the cart, which changes its version. So a used confirmation for the
+    current version can only be a first yes.
+    """
+    recently = clock.now() - timedelta(seconds=get_settings().confirmation_ttl_seconds)
+    first_yes = exists().where(
+        Confirmation.user_id == user.id,
+        Confirmation.cart_version == cart.version,
+        Confirmation.total == total,
+        Confirmation.address == user.address,
+        Confirmation.used_at > recently,
+    )
+    return bool(await session.scalar(select(first_yes)))
+
+
 async def _checked_items(
     session: AsyncSession, user: User, cart: Cart
 ) -> tuple[list[CartItem], Restaurant]:
@@ -178,8 +209,8 @@ async def _valid_confirmation(
             f"This confirmation id was already used for order {order_id}. No second order was "
             "made. Use track_order to follow it."
             if order_id
-            else "This confirmation id was already used to ask for a second yes. Use the newer "
-            "id, or call preview_order again.",
+            else "This confirmation id was already used for a first yes. This order needs a "
+            "second one: call preview_order again, show it to the user and ask if they are sure.",
         )
     if confirmation.expires_at <= clock.now():
         raise RuleError(
@@ -237,19 +268,3 @@ def _line(item: CartItem) -> CartLine:
         unit_price=item.dish.price,
         line_total=item.dish.price * item.quantity,
     )
-
-
-def _summary(
-    lines: list[CartLine],
-    restaurant: Restaurant,
-    total: int,
-    user: User,
-    minutes: int,
-    reasons: list[str],
-) -> str:
-    food = ", ".join(f"{line.quantity} x {line.name} (₹{line.line_total})" for line in lines)
-    text = (
-        f"{food} from {restaurant.name}. Total ₹{total}. "
-        f"Delivery to {user.address} in about {minutes} minutes."
-    )
-    return " ".join([text, *reasons, "Shall I place this order?"])

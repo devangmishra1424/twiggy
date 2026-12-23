@@ -8,7 +8,14 @@ from typing import Annotated, Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
-from pydantic import BaseModel, BeforeValidator, EmailStr, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,6 +58,8 @@ def _clean_allergens(value):
         return value
     tags: set[str] = set()
     for item in value:
+        if str(item).strip().lower() in ("", "none", "nil", "no"):
+            continue
         known = diet.allergens_named(str(item))
         if not known:
             raise ValueError(f"unknown allergen {item!r}; use one of {', '.join(diet.ALLERGENS)}")
@@ -61,14 +70,22 @@ def _clean_allergens(value):
 Diet = Annotated[Literal["veg", "jain", "eggetarian", "nonveg"], BeforeValidator(_clean_diet)]
 Allergens = Annotated[list[str], BeforeValidator(_clean_allergens)]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
-Budget = Annotated[int, Field(gt=0, le=100_000)]
+MAX_BUDGET = 10_000_000
+Budget = Annotated[int, Field(gt=0, le=MAX_BUDGET)]
 
 
 class EvalProfile(BaseModel):
     diet: Diet = "nonveg"
     allergens: Allergens = []
     city: Text = "Bengaluru"
-    budget: Annotated[float, Field(ge=0, le=100_000)] | None = None  # 0 means no budget
+    budget: Annotated[float, Field(ge=0, le=MAX_BUDGET)] | None = None  # 0 means no budget
+
+    @model_validator(mode="before")
+    @classmethod
+    def _empty_means_default(cls, data):
+        if isinstance(data, dict):
+            return {key: value for key, value in data.items() if value not in (None, "")}
+        return data
 
 
 class SignUp(BaseModel):

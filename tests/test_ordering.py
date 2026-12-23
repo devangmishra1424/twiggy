@@ -160,17 +160,55 @@ async def test_a_profile_change_after_the_preview_is_rechecked(new_user, run):
 async def test_big_orders_need_a_second_yes(new_user, run, budget, portions, expected):
     user = await new_user(budget=budget)
     await run(cart.change_cart, user, "D9008", portions)  # 700 each
-    shown = await run(checkout.preview, user)
-    assert expected in " ".join(shown.second_yes_reasons)
+    first = await run(checkout.preview, user)
+    assert expected in " ".join(first.second_yes_reasons)
+    assert not first.is_second_check and "Shall I" in first.summary
 
-    asked = await run(checkout.place, user, shown.confirmation_id)
-    assert asked.status == "needs_second_yes"
-    assert asked.order is None
+    asked = await run(checkout.place, user, first.confirmation_id)
+    assert (asked.status, asked.order, asked.order_id) == ("needs_second_yes", None, None)
     assert await run(orders.list_orders, user) == []
+    # The first id is spent. Only an id from a new preview works.
+    message = await refused("CONFIRMATION_USED", run(checkout.place, user, first.confirmation_id))
+    assert "preview_order again" in message
 
-    # The first id is spent. Only the new one works.
-    await refused("CONFIRMATION_USED", run(checkout.place, user, shown.confirmation_id))
-    assert (await run(checkout.place, user, asked.confirmation_id)).status == "placed"
+    second = await run(checkout.preview, user)
+    assert second.is_second_check and "Are you sure" in second.summary
+    assert (await run(checkout.place, user, second.confirmation_id)).status == "placed"
+
+
+async def test_the_first_yes_can_not_be_skipped_or_reused(new_user, run, move_clock):
+    user = await new_user()
+
+    async def preview_and_place():
+        shown = await run(checkout.preview, user)
+        return (await run(checkout.place, user, shown.confirmation_id)).status
+
+    await run(cart.change_cart, user, "D9008", 3)
+    # Previews alone don't count, however many there are.
+    for _ in range(3):
+        last = await run(checkout.preview, user)
+    assert not last.is_second_check
+    assert await preview_and_place() == "needs_second_yes"
+    # A different order starts again, even at the same total.
+    await run(cart.change_cart, user, "D9008", 4, mode="set")
+    await run(cart.change_cart, user, "D9008", 3, mode="set")
+    assert await preview_and_place() == "needs_second_yes"
+    # So does one from a while ago.
+    move_clock(seconds=get_settings().confirmation_ttl_seconds)
+    assert await preview_and_place() == "needs_second_yes"
+    assert await preview_and_place() == "placed"
+    # And so does the next large order.
+    await run(cart.change_cart, user, "D9008", 3)
+    assert await preview_and_place() == "needs_second_yes"
+
+
+async def test_the_preview_names_the_allergens(new_user, run):
+    """The last chance to notice an allergy that is not in the profile."""
+    user = await new_user()
+    await run(cart.change_cart, user, "D9003")
+    shown = await run(checkout.preview, user)
+    assert "peanut" in shown.contains and "peanut" in shown.summary
+    assert (await run(cart.cart_view, user)).contains == shown.contains
 
 
 async def test_exactly_2000_does_not_ask_twice(new_user, run):

@@ -66,6 +66,12 @@ def dish_allergens(dish: DishFacts) -> set[str]:
     return tags
 
 
+def in_words(tags: list[str]) -> str:
+    """ "dairy, soy and tree nut" """
+    names = [tag.replace("_", " ") for tag in tags]
+    return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+
+
 def fits_diet(diet: str, dish: DishFacts) -> bool:
     if dish.veg_type not in _ACCEPTS.get(diet, set()):  # an unknown diet accepts nothing
         return False
@@ -81,8 +87,7 @@ def why_blocked(eater: Eater, dish: DishFacts) -> Block | None:
     """None if this person can eat the dish, otherwise the reason they can't."""
     unsafe = sorted(dish_allergens(dish) & set(eater.allergens))
     if unsafe:
-        names = " and ".join(tag.replace("_", " ") for tag in unsafe)
-        reason = f"contains {names}, which is on the user's allergy list"
+        reason = f"contains {in_words(unsafe)}, which is on the user's allergy list"
         return Block("ALLERGEN_BLOCKED", reason)
     if not fits_diet(eater.diet, dish):
         return Block("DIET_BLOCKED", f"does not fit the user's {eater.diet} diet")
