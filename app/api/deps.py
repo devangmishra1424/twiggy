@@ -40,10 +40,13 @@ class RateLimit:
     async def __call__(self, request: Request) -> None:
         now = time.monotonic()
         if len(self._calls) > 10_000:
-            self._calls.clear()
+            self.forget()
         calls = self._calls[request.client.host if request.client else "unknown"]
         while calls and calls[0] < now - 60:
             calls.popleft()
         if len(calls) >= self.per_minute:
             raise RuleError("SLOW_DOWN", "Too many requests. Try again in a minute.", 429)
         calls.append(now)
+
+    def forget(self) -> None:
+        self._calls.clear()

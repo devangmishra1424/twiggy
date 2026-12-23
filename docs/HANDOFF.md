@@ -59,4 +59,4 @@ SQLite and on Postgres, and the Docker image builds and runs with the free host'
   or an empty database.
 - Compression and live events: checked, no change needed. Our Starlette version never compresses
   `text/event-stream`, and a test holds that.
-- `/api/eval/token` allows 120 calls a minute from one address.
+- `/api/eval/token` allows 300 calls a minute from one address.

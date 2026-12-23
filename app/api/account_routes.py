@@ -9,6 +9,9 @@ from app.core import accounts
 from app.models import User
 
 router = APIRouter(prefix="/api", tags=["accounts"])
+few_logins = RateLimit(20)
+few_signups = RateLimit(20)
+few_eval_tokens = RateLimit(300)  # many tests at once are fine, a script that never stops is not
 
 
 class Token(BaseModel):
@@ -23,7 +26,7 @@ async def _token_for(session, user: User, label: str) -> str:
     return await accounts.issue_token(session, user, label, accounts.token_days(label))
 
 
-@router.post("/auth/signup", status_code=201, dependencies=[Depends(RateLimit(20))])
+@router.post("/auth/signup", status_code=201, dependencies=[Depends(few_signups)])
 async def sign_up(form: accounts.SignUp) -> Session:
     async with db.transaction() as session:
         user = await accounts.sign_up(session, form)
@@ -31,7 +34,7 @@ async def sign_up(form: accounts.SignUp) -> Session:
         return Session(token=token, user=accounts.profile_view(user))
 
 
-@router.post("/auth/login", dependencies=[Depends(RateLimit(20))])
+@router.post("/auth/login", dependencies=[Depends(few_logins)])
 async def log_in(form: accounts.Login) -> Session:
     async with db.transaction() as session:
         user = await accounts.log_in(session, form)
@@ -64,7 +67,7 @@ async def update_profile(form: accounts.ProfileUpdate, user: CurrentUser) -> acc
         return accounts.profile_view(await accounts.update_profile(session, stored, form))
 
 
-@router.post("/eval/token", dependencies=[Depends(RateLimit(120))], tags=["eval"])
+@router.post("/eval/token", dependencies=[Depends(few_eval_tokens)], tags=["eval"])
 async def eval_token(form: accounts.EvalProfile | None = None) -> Token:
     """For automated tests: makes a fresh user with this profile and returns their token.
 

@@ -30,7 +30,7 @@ from app.genie.memory import ChatLine
 router = APIRouter(prefix="/api/chat", tags=["genie"])
 logger = logging.getLogger(__name__)
 LONGEST_ANSWER_SECONDS = 90
-few_messages = RateLimit(30)
+few_messages = RateLimit(60)
 
 _answering: set[str] = set()  # users whose message is being answered now
 _tasks: set[asyncio.Task] = set()  # asyncio itself doesn't keep running tasks alive

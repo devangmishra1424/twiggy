@@ -16,7 +16,7 @@ import uvicorn
 from fastmcp import Client
 
 from app import db, seed
-from app.api import chat_routes
+from app.api import account_routes, chat_routes
 from app.config import get_settings
 from app.core import accounts, clock
 from app.genie import models
@@ -117,6 +117,14 @@ def connect(base_url, eval_token):
 
 
 @pytest.fixture(autouse=True)
+def fresh_limits():
+    """All tests share one address, so together they would be too many calls per minute."""
+    a = account_routes
+    for limit in (a.few_logins, a.few_signups, a.few_eval_tokens, chat_routes.few_messages):
+        limit.forget()
+
+
+@pytest.fixture(autouse=True)
 def no_model(monkeypatch):
     """No test talks to a real model, whatever keys are in the environment."""
     monkeypatch.setattr(models, "_models", NO_MODELS)
@@ -135,7 +143,6 @@ def model(no_model, monkeypatch):
 @pytest.fixture
 def chat(http, eval_token):
     """Starts a conversation with Genie as a fresh user."""
-    chat_routes.few_messages._calls.clear()
 
     async def start(**profile):
         return Chat(http, await eval_token(**profile))
