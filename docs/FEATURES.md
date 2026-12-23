@@ -1,0 +1,130 @@
+# Features
+
+What a person can do in Twiggy, what every button leads to, and what comes next. It is planned as if
+Twiggy stood next to Swiggy and Zomato in the app store.
+
+**State:** "done" works and has a test. "Next" is planned, in the order at the end.
+
+## What others do, and what we take from it
+
+Read through web search on 23 December. The pages themselves could not be opened from the build
+machine, so these points rest on the search engine's summaries.
+
+| Where | What we found | What we make of it |
+| --- | --- | --- |
+| [Baymard's benchmark of eight food delivery sites, 2026](https://baymard.com/research-articles/food-delivery-and-takeout-ux-benchmark-2026) | No way from the home page to past orders. No support for dietary needs at any point where people decide | "Order again" on the home page. Diet and allergies at every step, from the card to the last look |
+| [Baymard's survey of 1,113 people, 2026](https://baymard.com/research-articles/food-delivery-and-takeout-quantitative-ux-insights-2026) | Unexpected fees put people off most. It recommends reordering from the home page and the cart | One price from the card to the order. "Order again" on both pages |
+| [A study of Swiggy's cart](https://medium.com/@ajaykumar.jai1111/swiggy-adding-cart-comparision-feature-60c96874c119) | People can't compare the same dish at different restaurants, and change their order several times | The same dish side by side |
+| [A review of Swiggy's design](https://uxdesign.cc/swiggy-food-order-delivery-app-a-heuristic-evaluation-case-study-435b3aa8022d) | The order of a list is not explained. The cart disappears when you leave a restaurant | Every suggestion says why it is there. The cart is always in sight |
+| Swiggy's [allergen filter](https://www.newsbytesapp.com/news/science/food-allergy-here-s-how-you-can-filter-food-on-swiggy/story), Zomato's [Veg Mode](https://www.newsbytesapp.com/news/science/how-to-activate-veg-only-mode-on-zomato/story) | A setting that has to be found and switched on | Part of the profile, always on, and checked on the server |
+| [Group orders at Swiggy and Zomato](https://yourstory.com/2024/08/zomato-swiggy-unveil-group-ordering-feature) | One person shares a link, everyone adds food on their own phone, and the first person pays | The same, with everyone's allergies counted |
+| [Ask DoorDash](https://techcrunch.com/2026/06/11/doordashs-new-ai-chatbot-lets-you-order-with-prompts-and-photos/) | A chat next to the search box. It fills a cart by diet, budget, group size or past orders, and listens | Genie beside every page. A meal for a group within one budget. Voice |
+| [Swiggy inside ChatGPT and Claude](https://www.swiggy.com/corporate/press-release/swiggy-now-lets-you-order-food-dineout-and-shop-on-instamart-directly-inside-chatgpt-and-claude/) | The cart can be filled from another assistant | Our MCP server does that, and holds the last word on the order |
+
+## Come in
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| Four people to try: "Start as Asha" | A private account with their taste, on the home page | Each click makes a new one, so nobody meets someone else's cart | done |
+| Sign up, log in | The page they wanted to see | Wrong fields say what is wrong. One message for a wrong email or password | done |
+| A login that ended | The start page, with the reason | The address stays, so logging in leads back to it | done |
+
+## Decide what to eat
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| Search in own words | The dishes that fit, and how the words were read | "spicy veg under 300" works here and in Genie alike. Nothing found: why, and the closest | done |
+| Suggestions while typing | A dish, a restaurant or a kitchen, one tap away | Works with the arrow keys. Only what this person can have | next |
+| Pictures of cuisines | Only this kitchen. Several can be on | Each shows something that this person can have | done |
+| Filters: price, spice, time, rating, veg or egg or non-veg, Jain | The list reacts at once | Kept in the address: back button, reload and a shared link work. One button clears them | done |
+| Sort: for you, cheapest, fastest, best rated | The same dishes in another order | "For you" weighs past orders, rating, time, budget and the hour | done |
+| Why a dish is suggested: "Ordered before", "Good for dinner" | Says it on the card | One reason, the strongest | next |
+| By restaurant | Restaurants, with how many dishes fit | Closed ones come last and can be read | done |
+| "38 dishes hidden" | What was left out, and for which reason | With a way to the profile | done |
+| Order again | Past orders on the home page. One tap opens the last look | See below | next |
+| An order on its way | A line on top of the home page that follows it | Gone once it is delivered | next |
+| The weather and the hour | A greeting, and food that suits both | No weather service: only the hour counts, and nobody notices | next |
+| Plan a meal | People, budget, time, and what someone at the table can't eat. Three complete meals come back | Each from one kitchen, with variety, in the budget and in time | next |
+
+## Look at a dish
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| The card: price, rating, minutes, spice, allergens, veg mark | "Add", which turns into fewer and more | The number follows the finger | done |
+| The name or the picture | A window with everything about the dish | It has its own address, so the back button closes it | next |
+| "The same dish elsewhere" | Other kitchens side by side: what costs less, comes sooner, is milder or better rated | Only open ones, and only what this person can have | next |
+| "More from here" | Other dishes of the same restaurant | Those that fit into one order | next |
+| A dish that isn't allowed | The reason instead of "Add" | "Not for you: contains peanut" | done |
+
+## Fill the cart and change it
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| Fewer, more, empty | The cart, on every page | One cart for the buttons, Genie and other assistants | done |
+| "Emptied. Undo" | The cart as it was | | next |
+| A dish from another restaurant | "Start a new cart?" | An order comes from one restaurant | done |
+| The usual budget | A line that fills up, and by how much it is over | A note, never an obstacle | next |
+| "Goes with it" | Two or three dishes from the same kitchen | Other kinds than those in the cart, and within what is left of the budget | next |
+| Add more | The menu of this restaurant | | done |
+
+## Order
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| Review order | Everything read back: dishes, total, allergens, address, time | Made by the server at this moment | done |
+| Place order | The order, and its live page | Works once for exactly this order. Pressed twice: one order | done |
+| Above ₹2,000 | The same again, with "Are you sure?" | Two looks and two yes | done |
+| Something changed since | The order as it is now, and the question again | Price, closing time, cart, address, ten minutes | done |
+
+## After ordering
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| The road from the kitchen to the door | Moves by itself | The connection breaks: it goes on by itself | done |
+| Cancel | One question, then it is cancelled | Until the food leaves the kitchen | done |
+| Change it | Cancels the order, and puts its dishes back into the cart | How to edit an order that was already sent | next |
+| Order again | The same dishes in the cart, and the last look | Today's prices. What can't be had any more is left out and named. A full cart: asks first | next |
+| All orders | Each with its state | | done |
+
+## Talk to Genie
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| "I feel like…" | An answer word by word, with every tool call in sight | Goes on while someone looks at a menu, and after a reload | done |
+| Dishes as cards | "+" chooses one | Only the newest cards | done |
+| A question with answers | Tap or type | At most one question at a time | done |
+| The order as a card | "Yes" orders it. "Not now" keeps the cart | Only code reads the yes, never a model | done |
+| Quick changes under the order: "Make it two", "Less spicy", "Something cheaper" | The changed order | Only those that make sense for it | next |
+| Ideas to start with | "My usual", and what suits the hour and the budget | Different for everyone | next |
+| Voice | Speak instead of typing, in English or Hindi, and hear the answer | A button that is only there if the browser can do it | next |
+| Hindi and Hinglish | Understood and answered | | done |
+
+## Order together
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| "Order together" in the cart | A link to share | Works for an hour, or until the order is placed | next |
+| The link, on a friend's phone | The menu, after a name and what they can't eat. No account | Never shows an address, a budget or an email | next |
+| Add a dish | It lands in the one cart, with their name | It has to fit the friend and the account that orders | next |
+| The first person orders | Everyone sees that it is on its way | A change after the last look needs a new look | next |
+
+## Left out on purpose
+
+| Feature | Why |
+| --- | --- |
+| Photos, reviews, portion sizes, calories, health scores | The dataset has none, and we don't invent facts about food |
+| Coupons, tips, delivery fees, payment | Not in the brief. The price on the card is the price of the order |
+| Notes to the kitchen, such as "no peanuts please" | Nobody would read them. Promising it could harm someone |
+| One order from several restaurants, delivery for later | The contract of `/mcp` has one restaurant and one time |
+| A map with a driver | There is no driver. The road shows what the server really knows |
+
+## Order of building
+
+1. **Come back:** order again, change an order, the order on its way.
+2. **Choose:** the window of a dish, the same dish elsewhere, reasons, suggestions while typing.
+3. **Cart:** budget line, "goes with it", undo.
+4. **Genie:** quick changes, personal ideas, voice.
+5. **Plan a meal,** the weather.
+6. **Order together.**
+
+Each one gets its tests, and then the same rounds of breaking and fixing as the base flows.
