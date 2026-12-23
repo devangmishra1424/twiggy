@@ -1,6 +1,7 @@
 """What Genie keeps between two messages. It is stored in the database, because the free web host
 can restart at any moment, also between a preview and a yes."""
 
+from datetime import datetime, timedelta
 from typing import Literal, NamedTuple
 
 from pydantic import BaseModel
@@ -11,13 +12,15 @@ from app.core import clock
 from app.models import Chat, ChatMessage, User
 
 LONGEST_CHAT = 60  # messages shown after a reload
+A_WHILE_AGO = timedelta(hours=3)  # an order this old is no longer what they talk about
+_TOPICS = {"cart", "preview", "dishes", "meals", "question"}  # and an order
 
 
 class Waiting(BaseModel):
     """What the next message answers. Any other message makes Genie forget it."""
 
     # A yes places this order, adds these dishes, takes them out, lifts the price limit, or
-    # cancels an order.
+    # cancels an order (and puts its dishes back into the cart, if they are given).
     kind: Literal[
         *("order", "add", "take_out", "over_limit", "cancel"),
         "quantity",  # "Two of what?"
@@ -35,6 +38,7 @@ class Waiting(BaseModel):
     meal: int = 0  # the number of the one that a yes takes
     foods: list[str] = []
     options: list[str] = []
+    words: str = ""  # what they asked for, to do it after the yes
 
     @property
     def is_open(self) -> bool:
@@ -61,6 +65,13 @@ class Plan(BaseModel):
     taken: dict[str, int] = {}  # the one that is in the cart
 
 
+class Undo(BaseModel):
+    """Genie's last change to the cart: dish id -> portions, before and after it."""
+
+    before: dict[str, int]
+    after: dict[str, int]
+
+
 class Memory(BaseModel):
     # Said in the chat, on top of the profile. The names match core/diet.py, so the same rule
     # checks both.
@@ -80,6 +91,7 @@ class Memory(BaseModel):
     suggested: dict[str, int] = {}  # the cart, while it holds only Genie's own idea
     last_request: str = ""  # "under 200 please" only makes sense after "masala dosa"
     plan: Plan | None = None
+    undo: Undo | None = None
 
     @property
     def in_view(self) -> list[dict]:
@@ -102,6 +114,19 @@ class ChatLine(BaseModel):
     role: Literal["user", "genie"]
     text: str
     events: list[dict] = []
+
+
+def order_in_question(history: list[ChatLine]) -> dict | None:
+    """The order that "when will it come?" and "make it two" are about: the one that Genie has
+    just placed or shown. A "you're welcome" in between changes nothing."""
+    for line in reversed(history):
+        kinds = {event["type"]: event for event in line.events}
+        if order := kinds.get("order"):
+            age = clock.now() - datetime.fromisoformat(order["placed_at"])
+            return order if age < A_WHILE_AGO else None
+        if _TOPICS & kinds.keys():
+            return None
+    return None
 
 
 class Situation(NamedTuple):

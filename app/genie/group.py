@@ -167,6 +167,7 @@ def read(
         text, joined = _count(_JOINS, text, "{} are {}")
     text, diets, others, halves, own, are_all = _who_eats_what(text)
 
+    people = None
     if planning and (alone := _NOTHING_BUT.fullmatch(text)):
         people, text = _number(alone[1]), ""
     wishes = catalog.understand(text)

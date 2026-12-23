@@ -93,7 +93,7 @@ async def me(request, chat, model):
         ("is it halal?", "The menus don't say anything about 'halal', so I can't check that."),
         (
             "what is in it?",
-            "Paneer Masala Dosa: ₹180, vegetarian, spice 4 of 5, contains dairy.",
+            "Paneer Masala Dosa: ₹180, rated 4.0, vegetarian, spice 4 of 5, contains dairy.",
         ),
     ],
 )
@@ -151,7 +151,7 @@ async def test_a_question_about_one_of_the_cards(chat):
     assert answer.tools == [] and answer.cart == {}
     # A question that only a model could answer gets all that the menu says of this one.
     answer = await me.say(f"how spicy is option {place}?")
-    assert answer.text.startswith("Peanut Podi Dosa: ₹120, vegetarian, spice 3 of 5, contains pea")
+    assert answer.text.startswith("Peanut Podi Dosa: ₹120, rated 3.7, vegetarian, spice 3 of 5, ")
     assert "Plain Dosa" not in answer.text
     assert (await me.say(f"number {place}")).cart == {"Peanut Podi Dosa": 1}
 
@@ -191,7 +191,7 @@ async def test_questions_about_the_last_order(chat):
     answer = await me.say("was there dairy in my last order?")
     assert answer.text.startswith("Paneer Masala Dosa contains dairy.")
     answer = await me.say("was my last order spicy?")
-    assert answer.text.startswith("Paneer Masala Dosa: ₹180, vegetarian, spice 4 of 5")
+    assert answer.text.startswith("Paneer Masala Dosa: ₹180, rated 4.0, vegetarian, spice 4 of 5")
     answer = await me.say("what was in my last order?")
     assert answer.text.startswith(
         "That was 1 x Paneer Masala Dosa from Masala Street 1 for ₹180.\n\n"

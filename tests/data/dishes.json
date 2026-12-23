@@ -197,5 +197,97 @@
   "spice_level": 3,
   "prep_minutes": 20,
   "rating": 3.9
+ },
+ {
+  "id": "D9061",
+  "restaurant_id": "R906",
+  "name": "Medu Vada",
+  "price": 100,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [],
+  "spice_level": 1,
+  "prep_minutes": 12,
+  "rating": 4.6
+ },
+ {
+  "id": "D9062",
+  "restaurant_id": "R906",
+  "name": "Medu Vada (Large)",
+  "price": 150,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [],
+  "spice_level": 1,
+  "prep_minutes": 12,
+  "rating": 4.0
+ },
+ {
+  "id": "D9063",
+  "restaurant_id": "R906",
+  "name": "Medu Vada (Combo)",
+  "price": 180,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [],
+  "spice_level": 2,
+  "prep_minutes": 12,
+  "rating": 4.0
+ },
+ {
+  "id": "D9064",
+  "restaurant_id": "R906",
+  "name": "Rava Upma (Regular)",
+  "price": 90,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [
+   "gluten"
+  ],
+  "spice_level": 0,
+  "prep_minutes": 12,
+  "rating": 4.5
+ },
+ {
+  "id": "D9065",
+  "restaurant_id": "R906",
+  "name": "Rava Upma (Large)",
+  "price": 120,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [
+   "gluten"
+  ],
+  "spice_level": 3,
+  "prep_minutes": 12,
+  "rating": 4.0
+ },
+ {
+  "id": "D9066",
+  "restaurant_id": "R906",
+  "name": "Rava Upma (Large)",
+  "price": 130,
+  "veg_type": "veg",
+  "jain_friendly": true,
+  "allergens": [
+   "gluten"
+  ],
+  "spice_level": 1,
+  "prep_minutes": 12,
+  "rating": 3.9
+ },
+ {
+  "id": "D9067",
+  "restaurant_id": "R906",
+  "name": "Lemon Rice (Special)",
+  "price": 140,
+  "veg_type": "veg",
+  "jain_friendly": false,
+  "allergens": [
+   "peanut"
+  ],
+  "spice_level": 2,
+  "prep_minutes": 12,
+  "rating": 4.0
  }
 ]

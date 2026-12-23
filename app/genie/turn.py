@@ -17,7 +17,7 @@ from app.core.match import answers_to, named_places
 from app.core.views import rupees
 from app.core.wishes import MEAT, Wishes, describe, food_words, tokens
 from app.genie import group, listen, prompt, speak
-from app.genie.memory import Memory, Situation, Waiting
+from app.genie.memory import Memory, Situation, Undo, Waiting, order_in_question
 from app.genie.models import Reply
 from app.genie.tools import Emit, Refused, Tools
 
@@ -79,13 +79,11 @@ class Turn:
         self.their_choice = False  # they picked it themselves, so it is not just Genie's idea
         self._new_paragraph = False
         self._emit = emit
-        self._cart_at_start = _portions(self.cart)
+        self._cart_at_start = portions_in_cart(self.cart)
         # Ids that a tool has shown. A model that makes one up may hit a real dish, just not the
         # one it talks about.
         self._shown = {d["dish_id"] for d in [*self.memory.in_view, *self.cart["items"]]}
-        # The last answer was about an order they placed, so "when will it come?" is, too.
-        last_answer = now.history[-1].events if now.history else []
-        self.last_order = next((e for e in last_answer if e["type"] == "order"), None)
+        self.last_order = order_in_question(now.history)
         self.just_ordered = self.last_order is not None
         self._already_done: dict[str, str] = {}
         self._from_elsewhere: dict[str, int] = {}  # refused, as the cart has another restaurant
@@ -115,6 +113,12 @@ class Turn:
             or describe(self.wishes)
             or self.wanted_place.label
         )
+
+    def go_on_with(self, words: str) -> None:
+        """What they had asked for before Genie's question is their message now."""
+        self.said = self.message = words
+        self.waiting, self.last_order, self.just_ordered = None, None, False
+        self.read(words)
 
     def wanted(self) -> Wanted:
         text = self.memory.last_request or self.request
@@ -185,12 +189,12 @@ class Turn:
 
     @property
     def cart_changed(self) -> bool:
-        return _portions(self.cart) != self._cart_at_start
+        return portions_in_cart(self.cart) != self._cart_at_start
 
     @property
     def only_an_idea(self) -> bool:
         """The cart holds just what Genie proposed, and they have not taken it up yet."""
-        return bool(self.cart["items"]) and _portions(self.cart) == self.memory.suggested
+        return bool(self.cart["items"]) and portions_in_cart(self.cart) == self.memory.suggested
 
     @property
     def order_comes_next(self) -> bool:
@@ -369,6 +373,12 @@ class Turn:
         self._shown |= {dish["dish_id"] for dish in self.memory.in_view}
         self._emit("meals", {"meals": meals, **about})
 
+    def show_cards(self, dishes: list[dict]) -> None:
+        """Dishes that `look_up` has found."""
+        self._shown |= {dish["dish_id"] for dish in dishes}
+        self.found |= {dish["dish_id"]: dish for dish in dishes}
+        self._show(dishes[:CARDS], exact=True)
+
     def _show(self, cards: list[dict], exact: bool) -> None:
         self.leave_the_plan()
         self.memory.on_screen = cards
@@ -544,7 +554,7 @@ class Turn:
         if over > 0 and over != preview["over_budget_by"]:  # the summary tells the other one
             self.say(f"This is {rupees(over)} more than the {rupees(earlier)} you named earlier.")
             self.memory.limit = None  # said once, and not again at every change
-        new = _portions(self.cart).keys() - self._cart_at_start.keys()
+        new = portions_in_cart(self.cart).keys() - self._cart_at_start.keys()
         picked = [dish for dish_id, dish in self.found.items() if dish_id in new]
         if picked and not (self.explained or self.their_choice):  # a model often says nothing
             self._say_why_not()
@@ -585,7 +595,7 @@ class Turn:
             f"it should reach you in about {order['eta_minutes']} minutes. You can cancel until it "
             "leaves the kitchen."
         )
-        self.cart = {**self.cart, "items": [], "total": 0}
+        self.cart, self._cart_at_start = {**self.cart, "items": [], "total": 0}, {}
         # The next request starts from a clean slate, apart from what they can't eat.
         m = self.memory
         eats = diet.stricter(m.diet, m.own_diet)
@@ -651,7 +661,7 @@ class Turn:
                 if dish_id not in self._shown and dish_id not in self.said.upper():
                     raise Refused("UNKNOWN_DISH: Use a dish id that a tool gave you in this chat.")
                 card = self._cards().get(dish_id)
-                is_new = change.quantity and dish_id not in _portions(self.cart)
+                is_new = change.quantity and dish_id not in portions_in_cart(self.cart)
                 if card and is_new and self.has_to_agree:
                     self.proposed = self.proposed or card
                     return "The user has to agree first, so they are asked."
@@ -737,9 +747,10 @@ class Turn:
         one with a planned meal, by another meal."""
         if not self.cart_changed:
             return
-        now, plan = _portions(self.cart), self.memory.plan
+        now, plan = portions_in_cart(self.cart), self.memory.plan
         theirs = self.their_choice or self._cart_at_start.keys() & now.keys()
         self.memory.suggested = {} if theirs else now
+        self.memory.undo = Undo(before=self._cart_at_start, after=now)
         if plan and now in map(portions_in, plan.meals):
             plan.taken = now
         else:
@@ -772,7 +783,7 @@ def portions_in(meal: dict) -> dict[str, int]:
     return {dish["dish_id"]: dish["quantity"] for dish in meal["dishes"]}
 
 
-def _portions(cart: dict) -> dict[str, int]:
+def portions_in_cart(cart: dict) -> dict[str, int]:
     return {line["dish_id"]: line["quantity"] for line in cart["items"]}
 
 

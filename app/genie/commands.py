@@ -4,22 +4,29 @@ order"."""
 import re
 
 from app import db
-from app.core import catalog, diet, menus, orders, wording
-from app.core.cart import MAX_QUANTITY
+from app.core import catalog, diet, menus
 from app.core.match import named_places
-from app.core.views import OrderStatus, OrderView, rupees
+from app.core.recommend import base_name, meal_now
+from app.core.views import rupees
 from app.core.wishes import JAIN_AVOIDS
-from app.genie import listen, speak
-from app.genie.listen import Command
+from app.genie import contents, listen, phrases, placed, portions, speak
 from app.genie.memory import Waiting
+from app.genie.phrases import Command
 from app.genie.swap import swap
-from app.genie.tools import Refused
 from app.genie.turn import Turn
 
-_HELLO = re.compile(r"\b(?:hi+|hello|hey+|namaste|help|who are you|what (?:can|do) you do)\b")
+_HELLO = re.compile(r"^\W*(?:hi+|hello|hey+|namaste|good (?:morning|afternoon|evening))\b")
+# These are about something that is there already.
+_CHANGES = {"quantity", "more", "less", "times", "how_many", "size", "swap", "remove", "change"}
+_NEEDS_FOOD = {"more", "less", "times", "how_many", "size", "why", "place", "change"}
+_HELP = (
+    "I find food that suits you, fill your cart, and order once you say yes. I can also plan a "
+    "meal for friends, tell you where your order is, and cancel it."
+)
 
 
-async def yes(turn: Turn, waiting: Waiting) -> None:
+async def yes(turn: Turn, waiting: Waiting) -> bool:
+    """False if there is more to do: what they asked for before Genie's question."""
     match waiting.kind:
         case "order":
             await turn.place(waiting)
@@ -34,7 +41,12 @@ async def yes(turn: Turn, waiting: Waiting) -> None:
             await turn.take_out(waiting.dishes)
             await turn.finish(show_order=True)
         case "cancel":
-            await _cancel(turn, waiting.order_id)
+            if await placed.cancel(turn, waiting.order_id) and waiting.dishes:
+                turn.their_choice = True
+                await turn.add_all(waiting.dishes)
+                turn.go_on_with(waiting.words)
+                return False
+    return True
 
 
 def no(turn: Turn, waiting: Waiting) -> None:
@@ -70,109 +82,157 @@ def find(turn: Turn) -> Command | None:
     if said in on_screen and not (turn.waits_for("quantity") and said in in_cart):
         return Command("pick", number=1 + on_screen.index(said))
     choosing = turn.waits_for("card", "meal")
-    command = listen.read_command(turn.said, choosing=choosing)
-    if choosing and not command and (name := listen.chosen(said, on_screen)):
+    command = phrases.read_command(turn.said, choosing=choosing, ordering=turn.waits_for("order"))
+    by_name = choosing and (command is None or command.kind == "size")  # "the large one"
+    if by_name and (name := phrases.chosen(said, on_screen)):
         return Command("pick", number=1 + on_screen.index(name))
     return command
 
 
 async def run(turn: Turn, command: Command) -> bool:
     """False if it turns out not to be that simple."""
-    lines = turn.cart["items"]
+    lines, waiting = turn.cart["items"], turn.waiting
     match command.kind:
         case "thanks":
             turn.say("You're welcome!")
             if turn.waits_for("order"):
                 turn.say("Your order is not placed yet.")
                 await turn.show_order()
+        case "help":
+            turn.say(_HELP)
+            await go_back(turn)
+
+        # Orders that are placed
         case "track":
-            order = await _find_order(turn, command.words)
-            turn.order_is(order)
-            if re.search(r"\bwhat\b", turn.said.lower()):  # "What was in my last order?"
-                dishes = speak.listed(f"{i['quantity']} x {i['name']}" for i in order["items"])
-                place, total = order["restaurant_name"], rupees(order["total"])
-                turn.say(f"That was {dishes} from {place} for {total}.")
-            turn.say(order["message"])
-        case "cancel" if turn.waits_for("order"):
+            await placed.track(turn, command.words)
+        case "last":
+            await placed.tell_the_last(turn)
+        case "orders":
+            if not await placed.list_them(turn):
+                await go_back(turn)
+        case "again" if turn.last_order or turn.usual:
+            await placed.again(turn)
+        case "cancel" | "may_cancel" if turn.waits_for("order"):
             no(turn, Waiting(kind="order"))
         case "cancel":
-            await _cancel(turn, command.words)
+            await placed.cancel(turn, command.words)
+        case "may_cancel" if waiting and not (turn.waits_for("cancel") or turn.just_ordered):
+            if waiting.is_open:
+                turn.ask("Okay. What would you like instead?", ["Something else", "Surprise me"])
+            else:
+                no(turn, waiting)
+        case "may_cancel":
+            await placed.ask_to_cancel(turn)
+
+        case kind if kind in _CHANGES and turn.just_ordered and not lines:
+            await placed.ask_to_change(turn)
+
+        # The cart
+        case kind if kind in _NEEDS_FOOD and not _in_view(turn):
+            if command.words and kind != "size":
+                return False  # "one more dosa" is a wish like any other
+            await ask_what(turn)
         case "cart" if lines:
-            turn.say(f"Your cart from {turn.cart['restaurant_name']}:")
+            turn.say("This is in your cart.")
             await turn.show_order()
+        case "change" if lines:
+            turn.say("Tell me what to change, such as: make it two, or something cheaper.")
+            await turn.show_order()
+        case "total" if turn.waits_for("add", "card", "meal"):
+            await contents.tell_all(turn)
+        case "total" if lines:
+            turn.say(f"{rupees(turn.cart['total'])} in all, and nothing comes on top.")
+            await turn.show_order()
+        case "total" if turn.just_ordered:
+            await placed.tell_the_total(turn)
         case "checkout" if lines:
             await turn.show_order()
-        case "cart" | "checkout" | "empty" if not lines:
+        case "checkout" if turn.just_ordered:
+            turn.say("That order is placed already.")
+            await placed.track(turn)
+        case "checkout" if turn.memory.on_screen:
+            turn.let_them_choose(these="Your cart is still empty.")
+        case "cart" | "total" | "checkout" | "empty" if not lines:
             turn.say("Your cart is empty.")
             await ask_what(turn)
         case "empty":
             await turn.take_out(line["dish_id"] for line in lines)
             await turn.finish()
         case "remove" if named := turn.in_cart(command.words):
-            if len(named) > 1:
+            each = [turn.in_cart(dish) for dish in command.words.split(" and ")]
+            if any(len(lines) != 1 for lines in each):
                 turn.ask("Which one?", [f"Remove {line['name']}" for line in named[:4]])
                 return True
-            await turn.take_out([named[0]["dish_id"]])
+            await turn.take_out(line["dish_id"] for [line] in each)
             await turn.finish(show_order=True)
         case "remove" if lines and _is_a_dish(command.words):
             turn.say(f"I don't see {command.words} in your cart.")
             await turn.show_order()
-        case "quantity" | "one_more":
-            await _how_many(turn, command)
-        case "again" if turn.last_order or turn.usual:
-            await _order_again(turn)
+        case "quantity" | "more" | "less":
+            return await portions.change(turn, command)
+        case "times" if lines:
+            await portions.times(turn, command.number)
+        case "how_many" if lines:
+            portions.ask_how_many(turn)
+        case "size":
+            return await portions.resize(turn, command.words)
+        case "undo":
+            if not await portions.undo(turn):
+                await go_back(turn)
         case "swap" if lines:
             return await swap(turn)
-        case "others" if turn.memory.last_request or turn.memory.on_screen:
+
+        # Other dishes
+        case "others" if lines or turn.memory.last_request or turn.memory.on_screen:
             await show_others(turn)
         case "pick" if turn.memory.on_screen:
-            shown = turn.memory.on_screen
-            if command.number > len(shown):
-                turn.say(f"I only showed {len(shown)}. Which one do you mean?")
-                return True
-            dish = shown[command.number - 1 if command.number > 0 else -1]
-            portions = turn.wanted().portions_of(dish["name"])
-            old = [line for line in lines if line["dish_id"] in _replaced_by_a_pick(turn)]
-            if turn.only_an_idea:  # they choose for themselves
-                await turn.take_out(line["dish_id"] for line in lines)
-            elif old:
-                portions = turn.wishes.people or old[0]["quantity"]
-                await turn.take_out([old[0]["dish_id"]])
-                turn.say(f"I took {old[0]['name']} out.")
-            turn.their_choice = True
-            await turn.add_all({dish["dish_id"]: portions})
-            await turn.finish(show_order=True)
+            await _pick(turn, command.number)
+        case "best":
+            await _recommend(turn)
+        case "menu":
+            return await _show_a_menu(turn)
+        case "place":
+            return await _about_the_place(turn)
+        case "why":
+            return await _say_why_this(turn)
+        case "open":
+            await _who_is_open(turn)
         case _:
             return False
     return True
 
 
-async def _order_again(turn: Turn) -> None:
-    """ "The same as last time": every dish of the last order, and as many of each."""
-    order = turn.last_order or await _last_that_came(turn)
-    if turn.only_an_idea:
-        await turn.take_out(line["dish_id"] for line in turn.cart["items"])
-    turn.their_choice = True
-    refused = []
-    for line in order["items"]:
-        try:
-            await turn.change_cart(line["dish_id"], line["quantity"], "set")
-        except Refused as refusal:
-            if refusal.code != "DIFFERENT_RESTAURANT":  # that one becomes a question
-                refused.append(wording.for_person(refusal.message))
-    for reason in dict.fromkeys(refused):
-        turn.say(reason)
-    if len(refused) == len(order["items"]):
-        turn.ask("What would you like instead?", [])
+async def go_back(turn: Turn) -> None:
+    """After an answer in between, to what they were doing."""
+    if turn.waits_for("add", "card") or (turn.waits_for("meal") and turn.memory.plan.meals):
+        dishes = turn.waiting.dishes or [dish["dish_id"] for dish in turn.memory.on_screen]
+        await contents.back_to_the_question(turn, contents.dishes_of(dishes))
+    elif turn.cart["items"]:
+        await turn.show_order()
+    elif turn.just_ordered:
+        await placed.track(turn)
+    else:
+        await ask_what(turn)
+
+
+async def _pick(turn: Turn, number: int) -> None:
+    """ "The second one", of the cards on the screen."""
+    shown, lines = turn.memory.on_screen, turn.cart["items"]
+    if number > len(shown):
+        turn.say(f"I only showed {len(shown)}. Which one do you mean?")
         return
+    dish = shown[number - 1 if number > 0 else -1]
+    count = turn.wanted().portions_of(dish["name"])
+    old = [line for line in lines if line["dish_id"] in _replaced_by_a_pick(turn)]
+    if turn.only_an_idea:  # they choose for themselves
+        await turn.take_out(line["dish_id"] for line in lines)
+    elif old:
+        count = turn.wishes.people or old[0]["quantity"]
+        await turn.take_out([old[0]["dish_id"]])
+        turn.say(f"I took {old[0]['name']} out.")
+    turn.their_choice = True
+    await turn.add_all({dish["dish_id"]: count})
     await turn.finish(show_order=True)
-
-
-async def _last_that_came(turn: Turn) -> dict:
-    async with db.transaction() as session:
-        past = await orders.list_orders(session, turn.user)
-    came = (order for order in past if order.status is not OrderStatus.CANCELLED)
-    return next(came, past[0]).model_dump()
 
 
 def _replaced_by_a_pick(turn: Turn) -> dict[str, int]:
@@ -267,65 +327,87 @@ async def ask_what(turn: Turn) -> None:
     )
 
 
-async def _how_many(turn: Turn, command: Command) -> None:
-    lines = turn.cart["items"]
-    if len(lines) != 1:
-        number = command.number or 1
-        shown = [line["name"] for line in lines or turn.memory.on_screen]
-        turn.ask(
-            f"{number} of what?" if number > 1 else "One more of what?",
-            list(dict.fromkeys(shown))[:4],
-            Waiting(kind="quantity", quantity=number),
-        )
-        return
-    turn.their_choice = True
-    if command.number > MAX_QUANTITY:
-        turn.say(f"I can order up to {MAX_QUANTITY} portions of one dish.")
-    elif command.kind == "one_more":
-        await turn.change_cart(lines[0]["dish_id"], 1)
+# --- What to have, and where from ---
+
+
+async def _recommend(turn: Turn) -> None:
+    """ "What do you recommend?", about the cards, the order they have going, or anything."""
+    if turn.waits_for("card") and turn.memory.on_screen:
+        turn.offer(turn.memory.on_screen[0], "I would take {}. Shall I add it?")
+    elif turn.cart["items"]:
+        await _show_a_menu(turn)
     else:
-        await turn.change_cart(lines[0]["dish_id"], command.number, "set")
-    await turn.finish(show_order=True)
+        found = await turn.find("search_restaurants", {"query": turn.said, "limit": 6})
+        if found["restaurants"]:
+            turn.let_them_choose(these=f"Here is what I would have for {meal_now()}.")
+        else:
+            await ask_what(turn)
 
 
-async def _find_order(turn: Turn, order_id: str) -> dict:
-    return await turn.tools.call("track_order", **({"order_id": order_id} if order_id else {}))
+def _in_view(turn: Turn) -> list[dict]:
+    """The cart, the cards, or the order they have just placed. Each one names its restaurant."""
+    if turn.cart["items"]:
+        return [turn.cart]
+    return turn.memory.in_view or ([turn.last_order] if turn.last_order else [])
 
 
-async def ask_to_cancel(turn: Turn) -> None:
-    """For "stop that thing I ordered", which is not clear enough to just do it."""
-    active = await _can_be_cancelled(turn)
-    if len(active) != 1:
-        await _cancel(turn, "")
-        return
-    order = active[0]
-    turn.ask(
-        f"Shall I cancel order {order.order_id} from {order.restaurant_name}?",
-        ["Yes, cancel it", "No, keep it"],
-        Waiting(kind="cancel", order_id=order.order_id),
-    )
+async def _show_a_menu(turn: Turn) -> bool:
+    """What else the kitchen of their order has, or the one on the screen."""
+    places = {dish["restaurant_id"]: dish["restaurant_name"] for dish in _in_view(turn)}
+    if not places:
+        await ask_what(turn)
+        return True
+    if len(places) > 1:
+        names = list(places.values())[:4]
+        turn.ask("Which menu shall I show?", [f"Show me dishes from {name}" for name in names])
+        return True
+    [(place, name)] = places.items()
+    in_cart = [line["dish_id"] for line in turn.cart["items"]]
+    menu = await turn.look_up("get_menu", {"restaurant_id": place}, turn.wishes, skip=in_cart)
+    # One of each kind, and not five sizes of the same.
+    kinds = {base_name(dish["name"]): dish for dish in reversed(_best_first(menu["dishes"]))}
+    where = {"restaurant_id": place, "restaurant_name": name}
+    if not kinds:
+        turn.say(f"{name} has nothing else that fits you.")
+        await go_back(turn)
+        return True
+    turn.show_cards([dish | where for dish in _best_first(kinds.values())])
+    turn.let_them_choose(these=f"Here is more from {name}.")
+    return True
 
 
-async def _can_be_cancelled(turn: Turn) -> list[OrderView]:
-    async with db.transaction() as session:
-        latest = await orders.list_orders(session, turn.user, limit=5)
-    return [order for order in latest if order.can_cancel]
+def _best_first(dishes) -> list[dict]:
+    return sorted(dishes, key=lambda dish: (-dish["rating"], dish["dish_id"]))
 
 
-async def _cancel(turn: Turn, order_id: str) -> None:
-    active = await _can_be_cancelled(turn)
-    if len(active) > 1 and not order_id:
-        turn.ask(
-            "You have more than one order that can still be cancelled. Which one?",
-            [f"Cancel {o.order_id} from {o.restaurant_name}" for o in active[:4]],
+async def _about_the_place(turn: Turn) -> bool:
+    """ "Is the restaurant good?" """
+    ids = list(dict.fromkeys(dish["restaurant_id"] for dish in _in_view(turn)))
+    if not ids:
+        return False
+    for place in map(menus.current().restaurant, ids[:3]):
+        turn.say(
+            f"{place.name} cooks {place.cuisine} food, is rated {place.rating} of 5 and is open "
+            f"{place.open_hours}."
         )
-        return
-    order = await _find_order(turn, order_id or (active[0].order_id if active else ""))
-    if order["can_cancel"]:
-        order = await turn.tools.call("cancel_order", order_id=order["order_id"])
-        turn.say(f"Order {order['order_id']} from {order['restaurant_name']} is cancelled.")
-    elif order["status"] == "CANCELLED":
-        turn.say("That order is already cancelled.")
-    else:
-        turn.say(f"It's too late to cancel that one. {order['message']}")
-    turn.order_is(order)
+    await go_back(turn)
+    return True
+
+
+async def _say_why_this(turn: Turn) -> bool:
+    """ "Why this one?" """
+    cards = {dish["dish_id"]: dish for dish in turn.memory.on_screen}
+    asked = [cards[line["dish_id"]] for line in turn.cart["items"] if line["dish_id"] in cards]
+    picked = asked or turn.memory.on_screen[:1]
+    if not picked:
+        return False
+    turn.say(speak.why_picked(picked, picked[0]["restaurant_name"]))
+    await go_back(turn)
+    return True
+
+
+async def _who_is_open(turn: Turn) -> None:
+    here = menus.current().in_city(turn.user.city)
+    now_open = [place for place in here if place.is_open]
+    turn.say(f"{len(now_open)} of {len(here)} restaurants in {turn.user.city} are open now.")
+    await go_back(turn)

@@ -13,10 +13,10 @@ from app.core import plan as planner
 from app.core.plan import MOST_PEOPLE
 from app.core.views import Meals, SearchResult, rupees
 from app.core.wishes import Wishes, describe, tokens
-from app.genie import listen, speak
+from app.genie import listen, phrases, speak
 from app.genie.group import names_a_dish
-from app.genie.listen import Command
 from app.genie.memory import Plan, Waiting
+from app.genie.phrases import Command
 from app.genie.swap import OLD_AND_NEW, compares
 from app.genie.turn import Turn, portions_in
 
@@ -45,15 +45,17 @@ async def choose(turn: Turn, command: Command | None) -> bool:
     if not (turn.planning and plan.meals):
         return False
     said, asked_now = turn.said.lower(), turn.waits_for("meal")
-    match command and command.kind:
+    match command and not command.words and command.kind:
         case "pick" if command.number > len(plan.meals):
             turn.which_meal(f"I only showed {len(plan.meals)}.")
         case "pick":
             await _take(turn, plan.meals[command.number - 1 if command.number > 0 else -1])
         case "others":
             await show(turn, others=True)
-        case "one_more" if asked_now:
+        case "more" if asked_now and command.number < 2:
             await show(turn, others=True)
+        case "best" if asked_now:
+            _offer(turn, plan.meals[0])
         case "quantity" if command.number:
             plan.people = command.number
             await show(turn)
@@ -70,17 +72,21 @@ async def choose(turn: Turn, command: Command | None) -> bool:
             turn.ask("Okay. What should be different?", options, Waiting(kind="meal"))
         case None if meal := _named(turn, said, asked_now):
             if _ASKS.search(said):  # "Which one is the cheapest?" is not yet a wish to have it
-                turn.ask(
-                    f"The meal from {meal['restaurant_name']}, for {rupees(meal['total'])}. It "
-                    f"takes about {meal['eta_minutes']} minutes. Shall I take it?",
-                    ["Yes, take it", "Something else"],
-                    Waiting(kind="meal", meal=1 + plan.meals.index(meal)),
-                )
+                _offer(turn, meal)
             else:
                 await _take(turn, meal)
         case _:
             return False
     return True
+
+
+def _offer(turn: Turn, meal: dict) -> None:
+    turn.ask(
+        f"The meal from {meal['restaurant_name']}, for {rupees(meal['total'])}. It takes about "
+        f"{meal['eta_minutes']} minutes. Shall I take it?",
+        ["Yes, take it", "Something else"],
+        Waiting(kind="meal", meal=1 + turn.memory.plan.meals.index(meal)),
+    )
 
 
 def _named(turn: Turn, said: str, asked_now: bool) -> dict | None:
@@ -98,7 +104,7 @@ def _named(turn: Turn, said: str, asked_now: bool) -> dict | None:
         return None
     if _THE_BEST.search(said) or listen.YOU_CHOOSE.search(said):
         return meals[0]
-    words = listen.words_of_choice(said) - {"meal"}
+    words = phrases.words_of_choice(said) - {"meal"}
     fitting = [
         meal
         for meal in meals

@@ -948,7 +948,8 @@ async def test_a_question_about_the_dish(chat):
     me = await chat()
     await me.say("egg dosa")
     answer = await me.say("is it spicy?")
-    assert answer.text.startswith("Egg Dosa: ₹130, with egg, spice 1 of 5, contains egg.")
+    facts = "Egg Dosa: ₹130, rated 3.8, with egg, spice 1 of 5, contains egg."
+    assert answer.text.startswith(facts)
     assert answer.text.endswith(ASKS)
 
 

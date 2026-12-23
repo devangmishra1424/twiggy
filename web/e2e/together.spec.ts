@@ -143,7 +143,7 @@ test("opening the list of tool calls moves nothing", async ({ logIn, page }) => 
   await page.goto("/genie");
   await user.say("show me some dosas");
   await user.answer();
-  await user.say("where is my order?");
+  await user.say("cancel my order"); // there is none, so this answer is short
   const calls = (await user.answer()).locator("summary");
   await calls.click(); // it was open, so now it is closed
   const place = async () => (await calls.boundingBox())!.y;

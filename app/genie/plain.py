@@ -9,9 +9,9 @@ import re
 from app.core import diet, menus
 from app.core.cart import MAX_QUANTITY
 from app.core.wishes import MEAT, food_words, tokens
-from app.genie import commands, contents, listen, speak
-from app.genie.listen import Command
+from app.genie import commands, contents, listen, placed, speak
 from app.genie.memory import Waiting
+from app.genie.phrases import Command
 from app.genie.swap import not_in_the_cart, swap
 from app.genie.turn import Turn, Wanted
 
@@ -34,7 +34,7 @@ async def answer(turn: Turn) -> None:
         if turn.waits_for("order"):
             commands.no(turn, Waiting(kind="order"))
         else:
-            await commands.ask_to_cancel(turn)
+            await placed.ask_to_cancel(turn)
         return
     if await swap(turn):
         return

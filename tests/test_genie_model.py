@@ -962,7 +962,7 @@ async def test_questions_about_an_order_reach_the_model(chat, model):
     await me.say("upma")
     await me.say("yes")
     model.will(call("track_order"), "It is being cooked right now.")
-    answer = await me.say("hey, how long will it take?")
+    answer = await me.say("hey, will it be here before my friends come?")
     assert answer.tools == ["track_order"] and answer.text == "It is being cooked right now."
 
 
@@ -1100,8 +1100,9 @@ async def test_the_model_reads_no_personal_details(chat, model, http):
     address = (await me.say("upma")).last("preview")["delivery_address"]
     assert "Hidden Lane" in address
     model.will("Sure.")
-    await me.say("what goes well with it?")
+    await me.say("find me an unusual dosa")
     read = model.saw()
+    assert len(model.requests) > 2
     assert "diet veg" in read and "dairy" in read and "1 x Rava Upma" in read
     for private in ("asha", "secretname", "hidden lane"):
         assert private not in read.lower()

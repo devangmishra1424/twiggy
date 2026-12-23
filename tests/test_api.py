@@ -58,7 +58,7 @@ async def test_sign_up_log_in_and_log_out(http, asha):
 
 async def test_a_guest_needs_no_form(http):
     people = (await http.get("/api/meta")).json()["people"]
-    assert [p["key"] for p in people] == ["asha", "meera"]  # the others live elsewhere
+    assert [p["key"] for p in people] == ["asha", "meera", "zoya"]  # Rohan lives elsewhere
     assert "password" not in str(people)
     one, two = [
         (await http.post("/api/auth/guest", json={"like": "asha"})).json() for _ in range(2)
@@ -76,8 +76,8 @@ async def test_a_guest_needs_no_form(http):
         ("DELIVERED", "Veg Hakka Noodles", 170)
     ]
     assert (await http.get("/api/orders", headers=bearer(two["token"]))).json() != before.json()
-    nobody = await http.post("/api/auth/guest", json={"like": "zoya"})
-    assert nobody.status_code == 404 and "asha, meera" in nobody.json()["error"]["message"]
+    nobody = await http.post("/api/auth/guest", json={"like": "rohan"})
+    assert nobody.status_code == 404 and "asha, meera, zoya" in nobody.json()["error"]["message"]
 
 
 async def test_a_shared_test_login_starts_with_its_own_profile(http):

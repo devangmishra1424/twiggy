@@ -21,6 +21,8 @@ from app.genie import (
     meals,
     memory,
     models,
+    phrases,
+    placed,
     plain,
     speak,
     words,
@@ -63,6 +65,8 @@ async def answer(now: Situation, token: str, said: str, emit: Emit) -> Turn:
             if turn.cart_changed:  # by an earlier step, and a changed cart is always shown
                 with suppress(Refused):
                     await turn.show_order()
+            elif refusal.code == "NO_ORDERS":
+                await commands.go_back(turn)
     turn.remember_whose_idea()
     return turn
 
@@ -72,14 +76,14 @@ async def _answer(turn: Turn) -> None:
     if turn.waits_for("allergen"):
         _settle(turn, waiting.foods)
     elif turn.waits_for("choice"):
-        if option := listen.chosen(turn.said, waiting.options):
+        if option := phrases.chosen(turn.said, waiting.options):
             turn.said = option  # as if they had tapped it
             turn.read(option)
     elif waiting and not waiting.is_open:
         if listen.says_yes(turn.said, waiting.kind):
-            await commands.yes(turn, waiting)
-            return
-        if listen.says_no(turn.said, waiting.kind):
+            if await commands.yes(turn, waiting):
+                return
+        elif listen.says_no(turn.said, waiting.kind):
             commands.no(turn, waiting)
             return
     command = commands.find(turn)
@@ -89,11 +93,20 @@ async def _answer(turn: Turn) -> None:
         return
     if command and not turn.leaves_out and await commands.run(turn, command):
         return
-
     if (unread := hindi.unread(turn.said)) and not await words.translate(turn):
         turn.say(f"I can't read {speak.listed(unread[:3])}. Could you write it in English letters?")
         return
     if not turn.leaves_out and await contents.tell(turn):
+        return
+    if turn.just_ordered and not turn.cart["items"]:
+        if listen.CHANGES_IT.search(turn.said.lower()):  # "make it jain"
+            await placed.ask_to_change(turn)
+            return
+        if listen.ALSO.search(turn.said.lower()) and turn.names_something_new:
+            turn.say("Your last order is placed already, so this is a new one.")
+    if _asks_about_nothing(turn):
+        turn.say("I'm not sure which dish you mean.")
+        await commands.ask_what(turn)
         return
     if turn.wishes.cannot_check:
         await words.recognise(turn)
@@ -292,6 +305,13 @@ def _asks_which_place(turn: Turn) -> bool:
     options = [f"{r.name} ({r.cuisine})" for r in similar]
     turn.ask("Which place do you mean?", [*options, "Any place is fine"])
     return True
+
+
+def _asks_about_nothing(turn: Turn) -> bool:
+    """ "Is it spicy?", with no dish in sight. That is no wish for something spicy."""
+    there = turn.cart["items"] or turn.memory.in_view or turn.just_ordered
+    named = turn.wishes.dishes or turn.wishes.unsure or turn.wanted_place.label
+    return listen.asks_about_it(turn.said) and not (there or named)
 
 
 def _nothing_to_go_on(turn: Turn) -> bool:

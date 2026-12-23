@@ -11,7 +11,7 @@ from typing import NamedTuple
 from app.core import diet, menus
 from app.core.views import rupees
 from app.core.wishes import JAIN_AVOIDS, is_unstated, tokens, usual_spelling
-from app.genie import listen
+from app.genie import listen, phrases
 from app.genie.speak import listed, nobody_can_tell
 from app.genie.turn import Turn, portions_in
 from app.models import Dish
@@ -87,7 +87,7 @@ async def tell(turn: Turn) -> bool:
     about_it = listen.LAST_ORDER.search(turn.said) or (turn.just_ordered and not dishes)
     if about_it and read(said, set()):
         order = await turn.tools.call("track_order")
-        dishes = _dishes(line["dish_id"] for line in order["items"])
+        dishes = dishes_of(line["dish_id"] for line in order["items"])
     asked = read(said, {word for dish in dishes for word in tokens(dish.name)})
     if asked:
         dishes = [dish for dish in dishes if asked.names <= {*tokens(dish.name)}]
@@ -104,18 +104,21 @@ async def tell(turn: Turn) -> bool:
         *([nobody_can_tell(asked.unstated)] if asked.unstated else []),
     ]:
         turn.say(answer)
-    if order and order["can_cancel"]:
-        turn.say("You can still cancel the order.")
-    await _back_to_the_question(turn, dishes)
+    if order:
+        turn.order_is(order)
+        if order["can_cancel"]:
+            turn.say("You can still cancel the order.")
+    await back_to_the_question(turn, dishes)
     return True
 
 
 async def tell_all(turn: Turn) -> bool:
     """For any other question about a dish, such as "is it spicy?": all that the menu says."""
     said, dishes = _in_question(turn)
-    if listen.LAST_ORDER.search(turn.said):
+    if listen.LAST_ORDER.search(turn.said) or (turn.just_ordered and not dishes):
         order = await turn.tools.call("track_order")
-        dishes = _dishes(line["dish_id"] for line in order["items"])
+        turn.order_is(order)
+        dishes = dishes_of(line["dish_id"] for line in order["items"])
     elif turn.waits_for("meal") and said == turn.said:  # each of their many dishes would be a lot
         for meal in turn.memory.plan.meals:
             turn.say(_about_a_meal(meal))
@@ -123,7 +126,7 @@ async def tell_all(turn: Turn) -> bool:
         return True
     for fact in _facts(dishes):
         turn.say(fact)
-    await _back_to_the_question(turn, dishes)
+    await back_to_the_question(turn, dishes)
     return bool(dishes)
 
 
@@ -135,26 +138,26 @@ def _in_question(turn: Turn) -> tuple[str, list[Dish]]:
         cards = [list(portions_in(meal)) for meal in memory.plan.meals]
     if listen.LAST_ORDER.search(turn.said):
         return listen.LAST_ORDER.sub("it", turn.said), []
-    place, said = listen.which_one(turn.said)
+    place, said = phrases.which_one(turn.said)
     if place and place <= len(cards):
-        return said, _dishes(cards[place - 1 if place > 0 else -1])
+        return said, dishes_of(cards[place - 1 if place > 0 else -1])
     if turn.waits_for("add"):
-        return turn.said, _dishes(turn.waiting.dishes)
+        return turn.said, dishes_of(turn.waiting.dishes)
     if in_cart and not turn.waits_for("card", "meal"):
-        return turn.said, _dishes(in_cart)
-    return turn.said, _dishes(dish_id for card in cards for dish_id in card)
+        return turn.said, dishes_of(in_cart)
+    return turn.said, dishes_of(dish_id for card in cards for dish_id in card)
 
 
-def _dishes(ids: Iterable[str]) -> list[Dish]:
+def dishes_of(ids: Iterable[str]) -> list[Dish]:
     return [menus.current().dish[dish_id] for dish_id in dict.fromkeys(ids)]
 
 
-async def _back_to_the_question(turn: Turn, dishes: list[Dish]) -> None:
+async def back_to_the_question(turn: Turn, dishes: list[Dish]) -> None:
     """After the answer about `dishes`, a yes can still add what Genie offered, or order it."""
     if turn.waits_for("add"):
         offered = turn.waiting.dishes
         same = {dish.id for dish in dishes} <= offered.keys()
-        it = "it" if same else listed(dish.name for dish in _dishes(offered))
+        it = "it" if same else listed(dish.name for dish in dishes_of(offered))
         turn.ask(f"Shall I add {it}?", ["Yes, add it", "No, something else"], turn.waiting)
     elif turn.waits_for("card"):
         turn.ask("Which one shall I add?", [], turn.waiting)
@@ -169,7 +172,8 @@ def _facts(dishes: list[Dish]) -> Iterator[str]:
         kind = {"veg": "vegetarian", "egg": "with egg", "nonveg": "not vegetarian"}[dish.veg_type]
         inside = sorted(diet.dish_allergens(dish))
         yield (
-            f"{dish.name}: {rupees(dish.price)}, {kind}, spice {dish.spice_level} of 5, "
+            f"{dish.name}: {rupees(dish.price)}, rated {dish.rating}, {kind}, spice "
+            f"{dish.spice_level} of 5, "
             f"{f'contains {diet.in_words(inside)}' if inside else 'no listed allergens'}."
         )
 
