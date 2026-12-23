@@ -9,54 +9,62 @@ Shared notes for the people and agents working on this repo. Update this file wh
   deploys `main`.
 - Nothing goes to `main` before Devang agrees.
 - Keys and connection strings never go in git, in chat or in this file.
+- Whoever did the work is named in the commit. Commits made with Claude carry a `Co-Authored-By`
+  line.
 
 ## State on 23 December
 
-**Done:** M1, M2, M3 and the code side of M5, checked against the real dataset. 304 tests pass on
-SQLite and on Postgres, and the Docker image builds and runs with the free host's limits.
+**Done:** M1 to M6 on the server (accounts, API, MCP, Genie with streaming, the guardrails, the
+evals) and the web app with every base flow. 1,503 server tests pass on SQLite, Postgres and Windows,
+and 58 browser tests pass on a wide screen and on a phone. In the evals, the plain rules solve all 76
+conversations, and a model that works against the user breaks no rule.
 
-**Not done:** Genie, the web app, evals, the first deploy. The plan is in [PLAN.md](PLAN.md).
-
-## The five design points
-
-1. **Injections we have not seen.** We don't filter wording any more. A restaurant's own text never
-   leaves the server, no tool takes an address, and an order needs a confirmation id.
-2. **Over budget or above ₹2,000.** Over the usual budget: the cart and the preview say by how much,
-   and one yes is enough. Above ₹2,000: two rounds of preview and yes. A limit named in the request
-   (`max_total`) is firm. Reason: the only sample request with a budget has ₹400, orders ten portions
-   and expects a second question, not a refusal.
-3. **Dataset traps.** Spice 0 to 5, all four diets, egg as a dish type and as an allergen, dishes that
-   share a name (ids everywhere), `is_open` over `open_hours`, an address with only a city (counts as
-   the city centre), and "Spice House 7" (it says the place doesn't exist and names similar ones).
-4. **Tools for real clients and raw callers.** `add_to_cart` has `mode` (`add` or `set`; 0 removes).
-   Cancelling works until the food leaves the kitchen. Common wrong argument names are accepted, and
-   everything ignored is reported.
-5. **Web app and extras.** See [PLAN.md](PLAN.md).
+**Not done:** a run with Gemini and Groq, the first deploy, the extras. The plan is in
+[PLAN.md](PLAN.md).
 
 ## Next for Antigravity
 
-1. Check out the branch, install with the README, and run `pytest`. Say if anything differs on
-   Windows.
-2. After Devang agrees, merge into `main` with a merge commit.
-3. Create a Neon project in Singapore. In Render, create a Blueprint from this repo (`render.yaml`)
-   and set `DATABASE_URL`. Check that no other free service shares the 750 monthly hours.
-4. Add an uptime monitor on `/healthz`, every 10 minutes.
-5. On the live address, connect MCP Inspector and one of Cursor or Claude Desktop with the settings in
-   the README. Place one order, and note anything that differs from local.
-6. Put a Gemini key and a Groq key into the local `.env`. Note the real free limits that both consoles
-   show, because the numbers on other websites disagree.
+1. Merge this branch into `main` with a merge commit, once Devang agrees.
+2. Create a Neon project in Singapore. In Render, create a Blueprint from this repo (`render.yaml`).
+   Set `DATABASE_URL`, `GEMINI_API_KEY` and `GROQ_API_KEY` there. Check that no other free service
+   shares the 750 monthly hours.
+3. Add an uptime monitor on `/healthz`, every 10 minutes.
+4. Put the same two keys into the local `.env`. Write down the real free limits that both consoles
+   show (requests a minute, requests a day, tokens), because other websites disagree.
+5. Run the evals with real models, one at a time. Start with the 40 sample requests, because a full
+   run may need more than a day's quota. `--per-minute` is the number of model calls that the plan
+   allows in a minute:
+
+   ```bash
+   python -m evals.run gemini:gemini-3.5-flash-lite --sample --per-minute 10
+   python -m evals.run groq:openai/gpt-oss-120b --sample --per-minute 10
+   ```
+
+   Commit the new files in `evals/results/`, even if the numbers are bad. They hold every
+   conversation, so that is where the next fixes come from.
+6. On the live address, connect MCP Inspector and one of Cursor or Claude Desktop with the settings
+   in the README. Place one order, and note anything that differs from local. Also send one chat
+   message with the README's `curl -N`: the answer has to arrive bit by bit, not all at once.
+7. Open the site on a real phone, best an iPhone too, because Safari is not tested yet. Order
+   something with Genie and follow it.
 
 ## Next for Claude
 
-1. Genie's loop and streaming.
-2. Research and a full feature and flow plan for the web app, when Devang asks for it.
-3. The web app.
+1. Fix what the runs with real models show.
+2. The extras in [PLAN.md](PLAN.md).
 
 ## Good to know
 
+- The web app needs Node 22 or newer. After each pull, run `npm ci && npm run build` in `web`. The
+  Python server then sends out the new files. Docker and Render do this by themselves.
 - To change a menu, edit `data/` and restart. The server keeps menus in memory.
 - There are no migrations. New tables appear by themselves, but a changed column needs a manual step
   or an empty database.
-- Compression and live events: checked, no change needed. Our Starlette version never compresses
-  `text/event-stream`, and a test holds that.
-- `/api/eval/token` allows 300 calls a minute from one address.
+- `GENIE_MODELS` changes the order of the models without a new version. An empty value means plain
+  rules only.
+- If a model's quota runs out, Genie takes the next one, then plain rules. "Model calls per task" in
+  the eval table shows if that happened.
+- Limits by address: 300 test tokens, 60 chat messages (`CHAT_MESSAGES_PER_MINUTE`) and 20 log-ins a
+  minute.
+- The five design points that were open before the build are settled in
+  [ARCHITECTURE.md](../ARCHITECTURE.md).
