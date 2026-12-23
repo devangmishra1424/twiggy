@@ -80,6 +80,7 @@ def score(
     if eta_minutes <= 30:
         why.append(f"Arrives in {eta_minutes} min")
     if user.budget is not None and dish.price > user.budget:
-        points -= 5
-        why = [f"{rupees(dish.price - user.budget)} over the usual budget"]
+        over = dish.price - user.budget
+        points -= 5 + 5 * over / max(user.budget, 1)  # so ₹40 over comes before ₹400 over
+        why = [f"{rupees(over)} over the usual budget"]
     return points, why

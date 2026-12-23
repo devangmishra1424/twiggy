@@ -215,6 +215,13 @@ async def test_past_orders_move_a_dish_up(new_user, run):
     assert first.name == "Onion Uttapam" and "ordered this before" in first.why[0]
 
 
+async def test_closer_to_the_budget_comes_first(new_user, run):
+    # All five dosas at R901 cost more than ₹100, and the dearer ones are rated higher.
+    found = await run(catalog.search, await new_user(budget=100), query="dosa")
+    prices = [d.price for r in found.restaurants for d in r.matching_dishes if d.price > 100]
+    assert prices[0] == 120 and prices == sorted(prices)
+
+
 async def test_the_web_catalogue_has_everything_and_says_what_is_blocked(new_user, run):
     everything = await run(catalog.catalogue, await new_user(allergens=["peanut"]))
     assert {r.restaurant_id for r in everything.restaurants} == {"R901", "R902", "R903", "R904"}
