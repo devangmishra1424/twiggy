@@ -92,6 +92,7 @@ def _running(setup: str, url: str | None) -> Iterator[str]:
             "DATABASE_URL": f"sqlite+aiosqlite:///{Path(folder, 'evals.db').as_posix()}",
             "GENIE_MODELS": "" if setup == "plain" else setup,
             "CHAT_MESSAGES_PER_MINUTE": "100000",
+            "WEATHER_URL": "",  # so that every run finds the same food
         }
         if setup == "hijacked":
             with _served("evals.hijacked:app", {}) as model:

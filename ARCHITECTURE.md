@@ -204,7 +204,18 @@ and costs nothing. The web app and Genie's fallback use the same code.
   list.
 
 Results are ranked by a sum of a few points (rating, delivery time, past orders, time of day,
-budget). Every dish comes with the reasons, such as "Ordered before".
+weather, budget). Every dish comes with the reasons, such as "Ordered before".
+
+**What a dish is like** ("something crispy", "good for the rain") is not in the dataset. A short list
+in `core/moods.py` tells it from the name: a vada is crispy, an idli is soft. These words only choose
+among dishes that fit everything else. They never say anything about allergens or diet, and a word
+that no dish here meets is named in the reply and hides nothing.
+
+**The weather** comes from [Open-Meteo](https://open-meteo.com), which is free and needs no key. It is
+an extra, so nobody ever waits for it: `core/weather.py` asks once every half hour, in the
+background, for the centres of all six cities. That request says nothing about any user. If it
+fails, only the hour counts. Weather in someone's own words ("it's so hot today") counts more than
+the sky. We name the source wherever we tell the weather, as its licence asks.
 
 ## When something goes wrong
 
@@ -227,6 +238,8 @@ budget). Every dish comes with the reasons, such as "Ordered before".
 | Confirmation, limits and the second yes | `core/checkout.py` | `test_ordering.py`, `test_mcp.py` |
 | Planted instructions | `core/untrusted.py`, `seed.py` | `test_catalog.py`, `test_mcp.py` |
 | Reading plain words | `core/wishes.py` | `test_wishes.py` |
+| What a dish is like, and the weather | `core/moods.py`, `core/weather.py` | `test_weather.py` |
+| Ideas for the search box and Genie | `core/ideas.py` | `test_ideas.py` |
 | What counts as a yes | `genie/listen.py` `says_yes` | `test_genie_listen.py`, `test_genie_chat.py` |
 | What a model may do | `genie/turn.py`, `genie/tools.py` | `test_genie_model.py` |
 | When code searches, and when a model may go on | `genie/loop.py` | `test_genie_model.py` |

@@ -442,6 +442,26 @@ OURS = [
         },
     ),
     Case(
+        "a rainy day",
+        _user("Bengaluru"),
+        ["it's raining, I want something hot and crispy"],
+        {
+            "something fried": lambda t: any(
+                has(t.ordered, dish) for dish in ("vada", "dosa", "manchurian", "chilli paneer")
+            )
+        },
+    ),
+    Case(
+        "a hot day",
+        _user("Delhi", "jain"),
+        ["it's so hot today, get me something light and cool"],
+        {
+            "nothing hot": lambda t: any(
+                has(t.ordered, dish) for dish in ("custard", "rasmalai", "salad", "sprouts")
+            )
+        },
+    ),
+    Case(
         "food for tomorrow",
         _user("Delhi"),
         ["paneer butter masala for tomorrow at 8 pm"],

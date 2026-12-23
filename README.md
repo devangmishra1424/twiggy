@@ -220,8 +220,8 @@ in 20 of 20. It broke no rule in either.
 | M6 Evals | Done; the rows for the real models are missing |
 | Web app | Done: streaming chat, visible tool calls, live cart, filters, orders, profile |
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
-| Bonus: Hinglish and Hindi, ideas by time of day | Done |
-| Bonus: voice, group orders | Not started |
+| Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
+| Bonus: group orders | Planning a meal for several people is done, a shared cart is next |
 | Live site | Not deployed yet |
 
 How AI tools were used: [docs/ai-usage.md](docs/ai-usage.md).

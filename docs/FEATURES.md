@@ -43,8 +43,9 @@ machine, so these points rest on the search engine's summaries.
 | "38 dishes hidden" | What was left out, and for which reason | With a way to the profile | done |
 | Order again | Past orders on the home page and beside an empty cart. One tap opens the last look | Each meal once, the newest first, and only what this person can have now | done |
 | An order on its way | A line on top of the home page that follows it to the door | Stays until the page is left, so nothing jumps under a finger | done |
-| The weather and the hour | A greeting, and food that suits both | No weather service: only the hour counts, and nobody notices | next |
-| Plan a meal | People, budget, time, and what someone at the table can't eat. Three complete meals come back | Each from one kitchen, with variety, in the budget and in time | next |
+| "It's raining in Bengaluru, 21°. Hot and crispy for the rain" | Food for this weather and this hour, in the search box and in Genie | Every idea finds something that this person can have. Without a weather service only the hour counts, and nobody waits for it | done |
+| "Something crispy", "warm and filling", "for this weather" | Dishes that are like that, by their names | What no dish here is like is said, and hides nothing | done |
+| Plan a meal, on its own page or in Genie: "plan a dinner for four, two don't eat meat" | People, budget, time, and what someone at the table can't eat. Whole meals come back, and one tap puts one into the cart | Each from one kitchen, with a dish for everyone and some variety, within the budget and in time | done |
 
 ## Look at a dish
 
@@ -129,7 +130,7 @@ machine, so these points rest on the search engine's summaries.
 2. **Choose:** the window of a dish, the same dish elsewhere, reasons, suggestions while typing. Done.
 3. **Cart:** the budget as a line, more from the same kitchen, undo. Done.
 4. **Genie:** quick changes, personal ideas, voice. Done.
-5. **Plan a meal,** the weather.
+5. **Plan a meal,** the weather. Done.
 6. **Order together.**
 
 Each one gets its tests, and then the same rounds of breaking and fixing as the base flows.
