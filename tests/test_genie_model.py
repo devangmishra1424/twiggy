@@ -36,9 +36,9 @@ async def test_a_whole_order(chat, model):
 async def test_what_never_changes_comes_first(chat, model):
     """Providers cache only the beginning that they have seen before."""
     me, other = await chat(), await chat(diet="jain", allergens=["peanut"], city="Mumbai")
-    model.will([ADD_UPMA], "A soup?", "A soup?")
+    model.will([ADD_UPMA], "A curry?", "A curry?")
     await me.say("upma, and something nice with it")
-    said = "something light that my grandmother would like"
+    said = "a soup that my grandmother would like"
     await other.say(said)
     starts = [json.dumps([r["messages"][0], r["tools"]]) for r in model.requests]
     assert len(starts) > 1 and len(set(starts)) == 1

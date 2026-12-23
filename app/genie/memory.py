@@ -46,6 +46,7 @@ class Memory(BaseModel):
     allergens: list[str] = []
     dislikes: list[str] = []  # "I don't like paneer". Asking for paneer by name lifts it.
     limit: int | None = None  # "under 300"
+    max_spice: int | None = None  # after "make it less spicy", for the rest of this request
 
     waiting: Waiting | None = None
     asked: bool = False  # the last reply was an open question, so the next one has to act

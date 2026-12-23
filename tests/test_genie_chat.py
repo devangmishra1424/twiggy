@@ -692,7 +692,7 @@ async def test_swapping(chat):
     [
         ("make it cheaper", "Swap Egg Dosa for something cheaper", "Egg Dosa"),
         ("make it cheaper", "the second one", "Chicken Dosa"),
-        ("swap the dosa for something milder", "the chicken one", "Chicken Dosa"),
+        ("swap the dosa for something cheaper", "the chicken one", "Chicken Dosa"),
         ("swap the dosa for an upma", "2", "Chicken Dosa"),
         ("remove the dosa", "the egg one", "Egg Dosa"),
         ("remove the dosa", "2", "Chicken Dosa"),
@@ -784,7 +784,8 @@ async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
         ("D9021", "swap it for a chicken dosa", "Plain Dosa for Chicken Dosa from Masala Street 1"),
         # Someone who finds 4 too hot won't be happy with 3, unless there is nothing milder.
         ("D9006", "swap it for a milder podi dosa", "for Peanut Podi Dosa (spice 3 of 5)."),
-        ("D9021", "something spicier", "(spice 1 of 5) for Paneer Masala Dosa (spice 4 of 5) from"),
+        # The one with paneer is spicier and rated higher, but costs ₹60 more.
+        ("D9021", "something spicier", "(spice 1 of 5) for Peanut Podi Dosa (spice 3 of 5) from"),
         # "It" is a rice dish, and "something" can be anything.
         ("D9042", "make it less spicy", "I found nothing like that, so I left your cart as it is."),
         ("D9042", "swap it for something milder", "for Rava Upma (spice 0 of 5) from Masala"),
@@ -798,6 +799,80 @@ async def test_swapping_a_single_dish(chat, first, change, text):
     await me.post("/api/cart", {"dish_id": first})
     answer = await me.say(change)
     assert text in answer.text and answer.text.endswith(ASKS)
+
+
+async def test_less_spicy_is_about_the_spicy_dish(chat):
+    me = await chat()
+    for dish_id in ("D9001", "D9009", "D9006"):  # spice 0, 1 and 4
+        await me.post("/api/cart", {"dish_id": dish_id})
+    milder = await me.say("make it less spicy")
+    assert milder.text.startswith("I swapped Paneer Masala Dosa (spice 4 of 5) for Paneer Butter")
+    assert {"Rava Upma", "Butter Cake", "Paneer Butter Dosa"} == milder.cart.keys()
+    assert (await me.say("make it less spicy")).text == "Which one?"  # the cake or the dosa
+
+
+async def test_less_spicy_holds_for_the_rest_of_the_request(chat):
+    me = await chat()
+    await me.say("paneer masala dosa")
+    assert (await me.say("make it less spicy")).cart == {"Paneer Butter Dosa": 1}
+    # The one that was too spicy costs less, and is most like this one.
+    cheaper = await me.say("something cheaper")
+    assert "Paneer Masala Dosa" not in cheaper.cart and "I swapped" in cheaper.text
+    assert cheaper.sent("get_menu")["max_spice_level"] == 1
+    more = await me.say("something else")
+    assert more.sent("search_restaurants")["max_spice_level"] == 1
+
+    for change in ("make it spicier", "something spicy", "a dosa"):  # until they say otherwise
+        me = await chat()
+        await me.say("paneer masala dosa")
+        await me.say("make it less spicy")
+        await me.say(change)
+        more = await me.say("something else")
+        assert "max_spice_level" not in more.sent("search_restaurants"), change
+
+
+async def test_a_mild_dish_stays_mild_when_it_gets_cheaper(chat):
+    me = await chat()
+    assert (await me.say("a mild paneer dosa")).cart == {"Paneer Butter Dosa": 1}
+    cheaper = await me.say("something cheaper")
+    assert "Paneer Masala Dosa" not in cheaper.cart and "I swapped" in cheaper.text
+
+
+async def test_a_swap_stays_within_the_budget_if_it_can(chat):
+    for budget in (250, 185):
+        me = await chat(budget=budget)
+        await me.say("paneer masala dosa")  # for ₹180
+        milder = await me.say("make it less spicy")
+        # The dish that is most like it costs ₹190.
+        assert (milder.cart == {"Paneer Butter Dosa": 1}) is (budget == 250)
+        assert milder.last("preview")["over_budget_by"] == 0
+
+
+async def test_something_else_instead_of_the_order(chat):
+    """The answer to "Shall I place this order?". What they choose then takes its place."""
+    for choice in ("the first one", "the first one too"):
+        me = await chat()
+        [mine] = (await me.say("something from Masala Street 1")).cart
+        await me.say("make it two")  # now it is their order, and no longer Genie's idea
+        others = await me.say("Something else")
+        assert others.text == "Here is what fits best. Which one would you like instead?"
+        assert others.last("cart") is None  # it stays until they have chosen
+        first = others.last("dishes")["dishes"][0]["name"]
+        changed = await me.say(choice)
+        if choice.endswith("too"):
+            assert changed.cart == {mine: 2, first: 1}
+        else:
+            assert changed.cart == {first: 2} and changed.text.startswith(f"I took {mine} out.")
+
+
+async def test_something_else_to_go_with_what_they_chose(chat):
+    """Nothing asked whether to order that dish, so the next one is added to it."""
+    me = await chat()
+    await me.post("/api/cart", {"dish_id": "D9009"})
+    await me.say("show me something from Masala Street 1")
+    more = await me.say("something else")
+    assert more.text.endswith("Which one shall I add?")
+    assert len((await me.say("1")).cart) == 2
 
 
 async def test_a_veg_dish_is_first_swapped_for_a_veg_dish(chat):
@@ -1069,6 +1144,7 @@ async def test_two_of_a_dish_that_is_in_the_cart(chat):
 async def test_the_number_of_portions_stays_with_the_request(chat):
     for messages, count in [
         (["show me dosas for three", "the first one"], 3),
+        (["show me dosas for me and my two kids", "the first one"], 3),
         (["show me dosas", "the first one"], 1),
         (["dinner for three", "show me dosas", "the first one"], 3),
         (["make it three", "show me dosas", "the first one"], 3),

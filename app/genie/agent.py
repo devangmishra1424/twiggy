@@ -230,6 +230,8 @@ def _keep_request(turn: Turn) -> None:
     m.last_request = f"{request}, {m.last_request}"[:300] if refines else request
     if not refines:
         m.seen = []
+    if not refines or wishes.min_spice_level or wishes.max_spice_level is not None:
+        m.max_spice = None  # what they say now counts
 
 
 def _asks_about_an_allergen(turn: Turn) -> bool:

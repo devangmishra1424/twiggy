@@ -6,10 +6,11 @@ words.
 
 import re
 
-from app.core import catalog
+from app.core import catalog, menus
 from app.core.recommend import base_name
 from app.core.views import rupees
 from app.core.wishes import tokens
+from app.genie import speak
 from app.genie.turn import Turn, dishes_in_reply
 
 _OLD_AND_NEW = re.compile(
@@ -37,16 +38,21 @@ async def swap(turn: Turn) -> bool:
         lines = [line for line in lines if words <= set(tokens(line["name"]))]
     if not lines or not (asked or (compared and not turn.wishes.dishes)):
         return False
+    if "less spicy" in compared:
+        spicy = [line for line in lines if line["spice_level"] > 1]
+        spicy = spicy or [line for line in lines if line["spice_level"]]
+        if not spicy:
+            names = [line["name"] for line in lines]
+            are = "are" if len(names) > 1 else "is"
+            turn.say(f"{speak.listed(names)} {are} not spicy at all, by the menu.")
+            await turn.show_order()
+            return True
+        lines = spicy  # in an order of a curry and plain rice, "less spicy" is about the curry
     if len(lines) > 1:
         wanted = asked["new"] if asked else f"something {' and '.join(sorted(compared))}"
         turn.ask("Which one?", [f"Swap {line['name']} for {wanted}" for line in lines[:4]])
         return True
     [old] = lines
-    if "less spicy" in compared and not old["spice_level"]:
-        turn.say(f"{old['name']} is not spicy at all, by the menu.")
-        await turn.show_order()
-        return True
-
     new = re.sub("|".join(_COMPARED.values()), "", asked["new"] if asked else "")
     best = await _find_another(turn, old, new, compared)
     if best is None:
@@ -62,6 +68,10 @@ async def swap(turn: Turn) -> bool:
         was, now = f" ({rupees(old['unit_price'])})", f" ({rupees(best['price'])})"
     elif compared:
         was, now = (f" (spice {dish['spice_level']} of 5)" for dish in (old, best))
+    if "less spicy" in compared:
+        turn.memory.max_spice = best["spice_level"]
+    elif "spicier" in compared:
+        turn.memory.max_spice = None
     place = f" from {best['restaurant_name']}" if moves else ""
     turn.say(f"I swapped {old['name']}{was} for {best['name']}{now}{place}.")
     await turn.show_order()
@@ -81,9 +91,7 @@ async def _find_another(turn: Turn, old: dict, new: str, compared: set[str]) -> 
         places = [("get_menu", here)]
 
     limits, named = _limits(turn, old, compared), catalog.understand(new).dishes
-    milder = old["spice_level"] - 1
-    # Someone who finds 5 of 5 too hot won't be happy with 4, so first look for mild dishes.
-    spice = dict.fromkeys([min(2, milder), milder]) if "less spicy" in compared else [5]
+    spice = _how_spicy(turn, old["spice_level"], compared, named=bool(named))
     in_cart = {line["dish_id"] for line in turn.cart["items"]}
     for tool, wanted in places:
         for most in spice:
@@ -94,8 +102,17 @@ async def _find_another(turn: Turn, old: dict, new: str, compared: set[str]) -> 
             alike = [dish for dish in others if _is_as_strict(dish, old)]
             others = alike or (others if named else [])
             if exact and others:
-                return _closest(others, old, turn.cart["restaurant_id"])
+                return _closest(others, old, turn)
     return None
+
+
+def _how_spicy(turn: Turn, level: int, compared: set[str], named: bool) -> list[int]:
+    """The most of it, from 0 to 5. If the first finds nothing, the next one counts."""
+    if "less spicy" in compared:  # who finds 5 of 5 too hot won't be happy with 4
+        return sorted({min(2, level - 1), level - 1})
+    if "spicier" in compared or named or turn.most_spice is None:
+        return [5]
+    return [turn.most_spice]  # "less spicy", and then "something cheaper": they want both
 
 
 def _is_as_strict(dish: dict, old: dict) -> bool:
@@ -116,11 +133,22 @@ def _limits(turn: Turn, old: dict, compared: set[str]) -> dict[str, int]:
     return limits
 
 
-def _closest(dishes: list[dict], old: dict, here: str) -> dict:
-    like = set(tokens(old["name"]))
+def _closest(dishes: list[dict], old: dict, turn: Turn) -> dict:
+    here, like = turn.cart["restaurant_id"], set(tokens(old["name"]))
+    cuisine = menus.current().restaurant(here).cuisine
+    others = turn.cart["total"] - old["unit_price"] * old["quantity"]
+    budget = turn.user.budget or float("inf")
     if all(dish["restaurant_id"] == here for dish in dishes):  # a search ranks them itself
         dishes = sorted(dishes, key=lambda dish: -dish["rating"])
-    return min(
-        dishes,
-        key=lambda dish: (dish["restaurant_id"] != here, -len(like & set(tokens(dish["name"])))),
-    )
+
+    def how_far(dish: dict) -> tuple:
+        """Only what they asked for should change, and the rest as little as possible."""
+        return (
+            others + dish["price"] * old["quantity"] > budget,
+            dish["restaurant_id"] != here,
+            menus.current().restaurant(dish["restaurant_id"]).cuisine != cuisine,
+            -len(like & set(tokens(dish["name"]))),
+            max(0, dish["price"] - old["unit_price"]) // 50,  # a few rupees more don't matter
+        )
+
+    return min(dishes, key=how_far)

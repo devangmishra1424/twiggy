@@ -122,7 +122,11 @@ _PLACES = {
     **{"sixth": 6, "6th": 6, "last": -1},
 }
 _NUMBER = rf"(?:a )?(?P<number>\d{{1,3}}|{'|'.join(NUMBERS)})(?: of)?"
-_PLACE = rf"(?P<place>{'|'.join(_PLACES)}|(?:number |option |no )(?P<digit>[1-6]))"
+_UP_TO_SIX = {word: n for word, n in NUMBERS.items() if n <= 6} | {str(n): n for n in range(1, 7)}
+_PLACE = (  # "no one" is not number one
+    rf"(?P<place>{'|'.join(_PLACES)}|no (?P<digit>[1-6])|"
+    rf"(?:number |option )(?P<word>{'|'.join(_UP_TO_SIX)}))"
+)
 _UNIT = r"(?: (?:plates?|portions?|pieces?|servings?))?"
 _IT = r"(?:it|that|this|them|the quantity|quantity)"
 _ORDER = r"(?:my |the |this |that |mera |last )*(?:order|food|khana)"
@@ -145,9 +149,9 @@ _COMMANDS = {
     ],
     "one_more": [r"(?:add )?(?:one more|another(?: one)?|1 more)", r"ek aur(?: do| chahiye)?"],
     "pick": [
-        r"(?:(?:add|order|get(?: me)?|give me|i want|i will take|ill take|ill have|lets go with|"
-        rf"go with|take) )?(?:the )?{_PLACE}(?: (?:one|option|dish|wala|waala))?"
-        r"(?: to (?:the |my )?cart)?"
+        r"(?:also )?(?:(?:add|order|get(?: me)?|give me|i want|i will take|ill take|ill have|"
+        rf"lets go with|go with|take) )?(?:the )?{_PLACE}(?: (?:one|option|dish|wala|waala))?"
+        r"(?: to (?:the |my )?cart)?(?: (?:too|also|as well|bhi))?"
     ],
     "swap": [
         rf"(?:swap|replace|change|exchange|switch)(?: out)? (?:the |my )?[a-z ]+? "
@@ -219,14 +223,15 @@ class Command(NamedTuple):
 def read_command(text: str, *, choosing: bool = False) -> Command | None:
     """`choosing` is for a reply to "Which one?", where a bare "2" means the second one."""
     text = _clean(text)
-    if choosing and re.fullmatch(r"[1-6]", text):
-        return Command("pick", number=int(text))
+    if choosing and text in _UP_TO_SIX:
+        return Command("pick", number=_UP_TO_SIX[text])
     for kind, patterns in _COMMANDS.items():
         for pattern in patterns:
             if m := re.fullmatch(rf"{_BEFORE}(?:{pattern}){_AFTER}", text):
                 found = m.groupdict()
                 if found.get("place"):
-                    number = int(found["digit"] or _PLACES.get(found["place"], 0))
+                    counted = found["digit"] or found["word"]
+                    number = _UP_TO_SIX[counted] if counted else _PLACES[found["place"]]
                 else:
                     said = found.get("number") or "0"
                     number = NUMBERS.get(said) or int(said)

@@ -127,10 +127,16 @@ async def run(turn: Turn, command: Command) -> bool:
                 turn.say(f"I only showed {len(shown)}. Which one do you mean?")
                 return True
             dish = shown[command.number - 1 if command.number > 0 else -1]
+            portions = turn.wanted().portions_of(dish["name"])
+            old = [line for line in lines if line["dish_id"] in _replaced_by_a_pick(turn)]
             if turn.only_an_idea:  # they choose for themselves
                 await turn.take_out(line["dish_id"] for line in lines)
+            elif old:
+                portions = turn.wishes.people or old[0]["quantity"]
+                await turn.take_out([old[0]["dish_id"]])
+                turn.say(f"I took {old[0]['name']} out.")
             turn.their_choice = True
-            await turn.add_all({dish["dish_id"]: turn.wanted().portions_of(dish["name"])})
+            await turn.add_all({dish["dish_id"]: portions})
             await turn.finish(show_order=True)
         case _:
             return False
@@ -165,6 +171,13 @@ async def _last_that_came(turn: Turn) -> dict:
     return next(came, past[0]).model_dump()
 
 
+def _replaced_by_a_pick(turn: Turn) -> dict[str, int]:
+    """The dish that they want something else for. "The second one as well" replaces nothing."""
+    if not turn.waits_for("card") or listen.ALSO.search(turn.said.lower()):
+        return {}
+    return turn.waiting.dishes
+
+
 async def show_others(turn: Turn) -> None:
     """ "Something else": the same request, without the dishes they have seen already."""
     seen, request = list(turn.memory.seen), turn.memory.last_request
@@ -177,9 +190,12 @@ async def show_others(turn: Turn) -> None:
         again = {"query": request, "limit": 20}
         found = (await turn.find("search_restaurants", again, skip=seen))["restaurants"]
     if found:
+        instead, lines = _replaced_by_a_pick(turn), turn.cart["items"]
         if turn.only_an_idea:
-            await turn.take_out(line["dish_id"] for line in turn.cart["items"])
-        turn.let_them_choose()
+            await turn.take_out(line["dish_id"] for line in lines)
+        elif turn.waits_for("order") and len(lines) == 1:  # "Shall I place it?" "Something else"
+            instead = {lines[0]["dish_id"]: 0}
+        turn.let_them_choose(instead)
         return
     seen_all = "I have shown you everything that fits."
     if turn.cart["items"]:

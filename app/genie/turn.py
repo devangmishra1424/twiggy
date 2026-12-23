@@ -143,6 +143,13 @@ class Turn:
         ids = [dish["dish_id"] for dish in [*self.memory.on_screen, *self.cart["items"]]]
         return any(not any(_is_a(i, name) for i in ids) for name in dishes)
 
+    @property
+    def most_spice(self) -> int | None:
+        """They asked for something mild, or had a dish swapped for a milder one."""
+        said = catalog.understand(self.memory.last_request).max_spice_level
+        both = [level for level in (said, self.memory.max_spice) if level is not None]
+        return min(both, default=None)
+
     def waits_for(self, kind: str) -> bool:
         """Whether the last message of Genie ended with this kind of question."""
         return self.waiting is not None and self.waiting.kind == kind
@@ -247,9 +254,12 @@ class Turn:
         if missing and self.found:
             self.say(f"No menu mentions {speak.quoted(missing, 'or')}.")
 
-    def let_them_choose(self) -> None:
+    def let_them_choose(self, instead: dict[str, int] | None = None) -> None:
+        """`instead` holds what is taken out once they have chosen."""
         self._admit_what_is_missing()
-        self.ask("Here is what fits best. Which one shall I add?", [], Waiting(kind="card"))
+        question = "Which one would you like instead?" if instead else "Which one shall I add?"
+        waiting = Waiting(kind="card", dishes=instead or {})
+        self.ask(f"Here is what fits best. {question}", [], waiting)
 
     def offer(self, dish: dict, question: str = "Shall I add {}?") -> None:
         """A yes to the question adds the dish, without a model."""
@@ -286,6 +296,8 @@ class Turn:
         `skip` holds ids of dishes that they have seen already.
         """
         wanted = {**wanted, "query": self._with_their_rules(str(wanted.get("query") or ""))}
+        if self.memory.max_spice is not None:
+            wanted.setdefault("max_spice_level", self.memory.max_spice)
         limits = {"max_price": self.new_limit}
         if tool == "search_restaurants":
             limits["max_eta_minutes"] = self.wishes.max_eta_minutes

@@ -91,6 +91,8 @@ def test_not_a_no(text):
         ("one more | add one more | ek aur | another one please", ("one_more", 0)),
         ("the first one | first | pehla wala | add the first one to my cart", ("pick", 1)),
         ("the second one | second | I'll take the 2nd | number 2 | option 2", ("pick", 2)),
+        ("also the second one | the second one too | add option 2 as well", ("pick", 2)),
+        ("number two | Option two please | I'll take number do", ("pick", 2)),  # as phones hear it
         ("the last one", ("pick", -1)),
         ("swap the paneer for something less spicy | change it to a milder one", ("swap", 0)),
         (
@@ -259,4 +261,6 @@ def test_which_option_they_mean(said, choice):
 
 def test_a_number_alone_is_a_choice_only_after_a_question():
     assert read_command("2", choosing=True) == Command("pick", number=2)
+    assert read_command("Two.", choosing=True) == Command("pick", number=2)
+    assert read_command("two") is None and read_command("no one", choosing=True) is None
     assert read_command("2") is None and read_command("7", choosing=True) is None

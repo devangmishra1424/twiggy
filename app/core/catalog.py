@@ -318,6 +318,22 @@ async def catalogue(session: AsyncSession, user: User) -> Catalogue:
     )
 
 
+async def that_find_something(
+    session: AsyncSession, user: User, queries: Iterable[str]
+) -> list[str]:
+    """Those of these searches that this user can order something from now."""
+    open_places = [r for r in menus.current().in_city(user.city) if r.is_open]
+    options = [o for o in await options_at(session, user, open_places) if o.block is None]
+
+    def finds(query: str) -> bool:
+        wishes = understand(query)
+        return any(
+            is_wanted_food(o, wishes) and within_limits(o, wishes) for o in about(options, wishes)
+        )
+
+    return [query for query in queries if finds(query)]
+
+
 async def cuisines_for(session: AsyncSession, user: User) -> list[str]:
     """The cuisines this user can order from now, the most suitable first."""
     open_places = [r for r in menus.current().in_city(user.city) if r.is_open]
