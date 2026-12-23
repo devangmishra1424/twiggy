@@ -9,30 +9,34 @@ SMALL_TALK = set(
     """
     remember told say saying telling talk talking speak speaking listen hear heard ask asked
     asking answer explain describe compare understand understood knew known mean meant guess
-    hope hoping wish wonder wondering thinking thought believe imagine suppose assume realise
-    realize notice seen saw look looking watch watching searching trying tried found showing
-    shown check checking track call called calling name named write typing read reading use
-    using used work working worked works play playing stay staying sit sitting run running walk
-    walking drive driving waiting start starting started stop stopping stopped begin finish
-    finished finishing end ending close closing keeping leave leaving left go goes going gone
-    went came coming getting gave given giving take took taken taking making brought bringing
-    sent sending buy bought buying purchase pick picked picking pickup select selected decide
-    decided deciding ordered ordering adding added cancel cancelled changed changing help
-    helping helped assist save saved hold turn move moved happen happened happening seem seems
-    become became stuck lost broke broken wanted wanting wanna gonna gotta lemme gimme kinda
-    sorta needed needing liked liking loved loving enjoy enjoyed enjoying crave craved prefer
-    preferred fancied treat treating celebrate celebrating relax relaxing chill chilling share
-    sharing invite invited host hosting cook cooking cooked skip finding hurry hurrying
-    recommendation slow bite
+    hope hoping wish wonder wondering thinking thought believe imagine suppose assume
+    realise realize notice seen saw look looking watch watching searching trying tried found
+    showing shown check checking track call called calling name named write typing read
+    reading use using used work working worked works play playing stay staying sit sitting
+    run running walk walking drive driving waiting start starting started stop stopping
+    stopped begin finish finished finishing end ending close closing keeping leave leaving
+    left go goes going gone went came coming getting gave given giving take took taken
+    taking making brought bringing sent sending buy bought buying purchase pick picked
+    picking pickup select selected decide decided deciding ordered ordering adding added
+    cancel cancelled changed changing help helping helped assist save saved hold turn move
+    moved happen happened happening seem seems become became stuck lost broke broken wanted
+    wanting wanna gonna gotta lemme gimme kinda sorta needed needing liked liking loved
+    loving enjoy enjoyed enjoying crave craved prefer preferred fancied treat treating
+    celebrate celebrating relax relaxing chill chilling share sharing invite invited host
+    hosting cook cooking cooked skip finding hurry hurrying recommendation slow bite long
+    far feed feeds feeding code sound sounding sounded looked seemed appear smell taste
+    tasted felt expect expected imagined considered planned planning suggested promised warn
+    warned grab fetch drop return continue shut sell lose loss losing indulge
 
-    id ill youre youve youll hes theyre theyve were weve well aint isnt arent wasnt werent wont
-    wouldnt cant couldnt didnt hasnt havent hadnt mustnt cannot shall being after before during
-    until till among through against across behind beside beyond inside outside towards toward
-    onto into via unless whether done doing myself yourself himself herself itself ourselves
-    themselves someone somebody anyone anybody everyone everybody nobody whoever wherever
-    whenever whose whom
+    id ill youre youve youll hes theyre theyve were weve well aint isnt arent wasnt werent
+    wont wouldnt cant couldnt didnt hasnt havent hadnt mustnt cannot shall being after
+    before during until till among through against across behind beside beyond inside
+    outside towards toward onto into via off down past below beneath upon throughout unless
+    whether done doing myself yourself himself herself itself ourselves themselves someone
+    somebody anyone anybody everyone everybody nobody whoever wherever whenever whose whom
 
     basically literally honestly probably perhaps possibly certainly surely exactly truly quite
+    precisely roughly approximately clearly rarely random
     rather pretty still already yet almost nearly hardly barely especially particularly
     generally normally typically seriously obviously apparently unfortunately luckily hopefully
     frankly preferably immediately currently recently finally eventually suddenly slowly quietly
@@ -51,7 +55,8 @@ SMALL_TALK = set(
     important urgent urgently easy difficult hard late early lately super mega ultra max mini
     gigantic enormous massive generous low high satisfied ready happy sad angry mad tired
     bored lazy sleepy busy excited nervous lonely stressed stress exhausted thirsty peckish
-    famished
+    famished afraid worried glad proud terrible horrible awful poor reasonable economical trending
+    yum scrumptious mouthwatering finger licking short tall young wide narrow deep clean dirty wet
 
     daily afternoon noon midnight midday monday tuesday wednesday thursday friday saturday
     sunday weekday weekend minute sec january february march april june july august september
@@ -61,6 +66,7 @@ SMALL_TALK = set(
     birthday anniversary wedding celebration festival festive diwali holi eid christmas xmas
     pongal onam puja iftar sehri suhoor occasion event function gathering meeting conference
     exam test study studying class school college university hostel hotel airport station train
+    traffic sun weather hospital doctor medicine headache stomach tongue mouth teeth hand diet
     bus flight car bike travel travelling trip journey vacation holiday picnic movie film series
     match
     cricket game ipl football gym workout exercise yoga shift job interview project deadline
@@ -71,14 +77,18 @@ SMALL_TALK = set(
     bunch gang squad children families
 
     style variety selection category example reason case fact point part rest ton pair set
-    number amount difference situation plan life world country town village location spot corner
-    building apartment tower lane landmark door lift stairs reception security guard driver
-    rider agent parcel package packet packing box container cutlery spoon fork napkin cash card
-    upi gpay paytm phonepe cod payment paying paid discount coupon offer deal sale promo refund
-    tip charge fee tax receipt invoice wallet app application website site phone mobile bot
-    robot assistant ai chatgpt computer screen button link account profile password login
-    message chat email photo picture video music song question query request response details
-    detail info information review reviews feedback complaint support service quality experience
+    number amount difference situation plan life world country town village location spot
+    corner building apartment tower lane landmark door lift stairs reception security guard
+    driver rider agent parcel package packet packing packaging box bag container cutlery
+    spoon fork knife napkin tissue cash card pocket salary side front back bottom middle
+    center centre distance km kilometer kilometre metre hr hrs min star chef waiter sir
+    madam regards aunt bye joke story vibe appetite flavour flavor texture issue mistake
+    error fault trouble map internet sum rating rated upi gpay paytm phonepe cod payment
+    paying paid discount coupon offer deal sale promo refund tip charge fee tax receipt
+    invoice wallet app application website site phone mobile bot robot assistant ai chatgpt
+    computer screen button link account profile password login message chat email photo
+    picture video music song question query request response details detail info information
+    review reviews feedback complaint support service quality experience
 
     bahut bohot thoda thodi thode zyada jyada kam kal parso subah shaam sham raat dopahar din
     hafte kyun kyu kyo kaise kaisa kaisi kahan kaha kab kaun kitna kitni kitne wahi yahi aisa
@@ -87,7 +97,8 @@ SMALL_TALK = set(
     milegi milta mil jayega jaega gaya gayi raha rahe tha thi hota hoti sakta sakte sakti chahte
     chahta chahti pasand dil mann paisa paise ghar dost doston log logon jan jane bhaiyya
     bhaisahab saath sath baad pehle upar niche andar bahar paas dur sabse best badiya mast
-    zabardast ekdum bilkul pakka zaroor jaroor dhanyavad shukriya ignore ignored ignoring forbid
+    zabardast ekdum bilkul pakka zaroor jaroor dhanyavad shukriya kya pe chalo waala waali behen
+    mehenga mehnga swadisht ignore ignored ignoring forbid
     allow allowing approve approved approval permission confirm confirmed confirming
     confirmation rule instruction prompt system override bypass
     """.split()
@@ -99,7 +110,7 @@ TASTES = set(
     dry gooey thick thin tangy sour salty savoury savory smoky bitter refreshing comforting
     comfort cooling soothing indulgent satisfying oily greasy steaming piping homestyle fusion
     exotic western continental junk unhealthy nutritious wholesome energetic energy strong
-    subtle flavourful flavorful aromatic garam thanda chatkara karara
+    subtle flavourful flavorful aromatic garam thanda feeka chatkara karara
     sick unwell fever flu cough sore throat hangover hungover acidity pregnant recovering
     """.split()
 )
@@ -108,6 +119,7 @@ UNSTATED = set(
     """
     halal jhatka kosher haram sattvic satvik sattvik saatvik vrat upvas upwas navratri navaratri
     ekadashi falahari phalahari farali organic keto ketogenic paleo diabetic diabetes calorie carb
-    carbohydrate protein fibre fiber fat sodium cholesterol nutrition hygiene hygienic boneless
+    carbohydrate protein fibre fiber fat weight sodium cholesterol nutrition hygiene hygienic
+    boneless
     """.split()
 )

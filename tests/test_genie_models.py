@@ -48,6 +48,19 @@ def piece(index=None, id=None, name=None, arguments=None, **extra):
 OK = sse({"content": "Hello."})
 
 
+async def test_characters_that_only_look_like_a_space():
+    chain, _ = server(
+        sse(
+            {"content": "₹\u202f49 for Gulab\xa0Jamun,\u2009non\u2011dairy"},
+            {"content": "\u200b"},
+            {"content": " and\ufeff mild. नमस्\u200dते"},  # that last one belongs to the word
+        )
+    )
+    reply, said = await ask(chain)
+    assert reply.text == "₹ 49 for Gulab Jamun, non-dairy and mild. नमस्\u200dते"
+    assert "".join(said) == reply.text and len(said) == 2
+
+
 DOSA = '{"query": "dosa"}'
 
 

@@ -4,12 +4,13 @@ What keeps this safe is in turn.py, where every call goes through the same check
 decides when the model may go on, when it has to stop, and which of its words are shown.
 """
 
+import json
 import time
 from typing import NamedTuple
 
-from app.core import accounts, diet
+from app.core import accounts, catalog, diet, menus
 from app.core.views import rupees
-from app.genie import models, prompt, speak, tools
+from app.genie import listen, models, prompt, speak, tools
 from app.genie.turn import Turn
 
 MOST_STEPS = 5
@@ -17,6 +18,7 @@ MOST_TOOL_CALLS = 12
 MOST_SECONDS = 45
 # These end the answer, so they run after everything else that came in the same step.
 _LAST = {"preview_order", "ask_user"}
+_LOOKING = {"search_restaurants", "get_menu"}
 
 
 class Step(NamedTuple):
@@ -27,31 +29,37 @@ class Step(NamedTuple):
     correction: str | None = None
 
 
-async def run(turn: Turn, portions: int = 0) -> bool:
+async def run(turn: Turn) -> bool:
     """False if no model brought it to an end, so that the plain rules have to."""
     chain = models.current()
     if not chain.awake():
         return False
     offered = await tools.for_the_model()
+    steps = await _look_it_up(turn)
     start = prompt.messages(
         accounts.profile_view(turn.user),
         turn.usual,
         turn.memory,
+        [] if steps else turn.memory.on_screen,
         turn.cart,
-        _hints(turn, portions),
+        _hints(turn),
         turn.history,
         turn.message,
     )
-    has_read = " ".join(m["content"] for m in start)
+    has_read = " ".join([*(m["content"] for m in start), *(r for s in steps for r in s.results)])
     until = time.monotonic() + MOST_SECONDS
-    steps: list[Step] = []
     while len(steps) < MOST_STEPS and turn.tools.calls < MOST_TOOL_CALLS:
         text = None
+        used = {call["function"]["name"] for step in steps for call in step.reply.calls}
+        is_new = turn.names_something_new
+        guesses = bool(is_new or turn.wishes.unknown) and not used & _LOOKING
 
-        def new_text(has_read=has_read) -> models.OnText:
+        def new_text(has_read=has_read, guesses=guesses) -> models.OnText:
             nonlocal text
             turn.new_paragraph()
-            text = speak.ModelText(turn.write, has_read, turn.wishes.cannot_check)
+            text = speak.ModelText(
+                turn.write, has_read, menus.current(), turn.wishes.cannot_check, wait=guesses
+            )
             return text.add
 
         try:
@@ -65,56 +73,121 @@ async def run(turn: Turn, portions: int = 0) -> bool:
             break
         turn.replies.append(reply)
 
-        results = [""] * len(reply.calls)
-        by_time = sorted(enumerate(reply.calls), key=lambda c: c[1]["function"]["name"] in _LAST)
-        for i, call in by_time:
-            name = call["function"]["name"]
-            if name in _LAST:
-                _finish(text, turn, questions=False)
-            if turn.tools.calls >= MOST_TOOL_CALLS:
-                results[i] = "REFUSED. That is enough for one message."
-                continue
-            results[i] = await turn.use(name, call["function"]["arguments"])
-            if turn.finished:
+        if reply.calls:
+            results = await _run_calls(reply, text, turn)
+            if turn.finished or turn.only_the_order_is_missing:
                 return True
-        has_read += " ".join(results)
-        await turn.settle_restaurant()
-        # Between two tool calls the model is not waiting for an answer, so it can't ask.
-        may_ask = turn.may_ask or turn.showed_dishes
-        questions = may_ask and not (reply.calls or turn.order_comes_next)
-        wrong = _finish(text, turn, questions=questions)
-        if turn.finished:
+            has_read += " ".join(results)
+            steps.append(Step(reply, results))
+            continue
+
+        insists = any(step.correction for step in steps)
+        named = catalog.understand(reply.text).dishes
+        if guesses and (turn.not_in_view(named) or (is_new and not (used or insists))):
+            wrong = (
+                "You have not looked anything up. If they want food, search first, and then name "
+                "only what you found."
+            )
+        else:
+            wrong = _end_with(text, reply.text, turn)
+        if not wrong:
             return True
-        if not reply.calls:
-            if not wrong and text.asked_in_vain and not may_ask:
-                wrong = "You asked them last time too. Choose now, and say what you assumed."
-            elif not (wrong or text.shown):
-                wrong = "They could not see any of that. Tell them in one or two plain sentences."
-            if not wrong:
-                turn.memory.asked = text.asked
-                return True
-            if any(step.correction for step in steps):
-                break  # it insists on something false
-        steps.append(Step(reply, results, None if reply.calls else wrong))
+        if insists:
+            break
+        steps.append(Step(reply, [], wrong))
     if turn.order:
         turn.say(turn.order["message"])
         return True
     return turn.cart_changed  # then only the preview is missing, and code can do that
 
 
-def _finish(text: speak.ModelText, turn: Turn, *, questions: bool) -> str | None:
+async def _run_calls(reply: models.Reply, text: speak.ModelText, turn: Turn) -> list[str]:
+    """What came of each tool call. The text that came with them is shown in between, once it is
+    clear whether it's true."""
+    results = [""] * len(reply.calls)
+    by_time = sorted(enumerate(reply.calls), key=lambda c: c[1]["function"]["name"] in _LAST)
+    for i, call in by_time:
+        name = call["function"]["name"]
+        if name in _LAST:
+            if turn.proposed:
+                break
+            _finish(text, turn, goes_on=True)
+        if turn.tools.calls >= MOST_TOOL_CALLS:
+            results[i] = "REFUSED. That is enough for one message."
+            continue
+        results[i] = await turn.use(name, call["function"]["arguments"])
+        if turn.finished:
+            return results
+    _finish(text, turn, goes_on=True)
+    if turn.proposed:
+        turn.offer(turn.proposed)
+    else:
+        await turn.settle_restaurant()
+    return results
+
+
+async def _look_it_up(turn: Turn) -> list[Step]:
+    """Code searches for a new request with the user's own words, before a model is asked. So a
+    model can't forget to, or make up filters, and an order takes one call to it less."""
+    about_an_order = turn.just_ordered or listen.MAY_CANCEL.search(turn.said.lower())
+    you_choose = listen.YOU_CHOOSE.search(turn.said.lower())
+    is_new = turn.names_something_new or turn.withdrew or you_choose
+    if turn.cart["items"] or turn.wishes.unknown or about_an_order or not is_new:
+        return []
+    want = turn.wanted()
+    search = {"query": want.text} | want.limits
+    result = await turn.find("search_restaurants", search)
+    if not result["restaurants"]:
+        turn.say_why_nothing_fits(result, want)
+    found = prompt.in_short("search_restaurants", result)
+    if turn.nothing_fits and turn.found:
+        found += "\nNothing fits exactly. Offer them the closest alternative, by its name."
+    call = {"name": "search_restaurants", "arguments": json.dumps(search, ensure_ascii=False)}
+    return [Step(models.Reply("Twiggy", calls=[{"function": call}]), [found])]
+
+
+def _end_with(text: speak.ModelText, words: str, turn: Turn) -> str | None:
+    """Shows the last words of a model. Returns what is wrong with them, so it can try again."""
+    may_ask = turn.may_ask or bool(turn.found)
+    named = [] if turn.order_comes_next else turn.dishes_in(words)
+    in_cart = {line["dish_id"] for line in turn.cart["items"]}
+    offer = len(named) == 1 and named[0]["dish_id"] not in in_cart
+    wrong = _finish(text, turn, questions=may_ask and not (offer or turn.order_comes_next))
+    if wrong:
+        return wrong
+    turn.put_first(named)
+    if offer:  # "Kadai Paneer fits best." With a clear question, a yes is enough to add it.
+        turn.offer(named[0])
+        return None
+    turn.memory.asked = text.asked
+    if text.asked or turn.order_comes_next:  # they have something to answer
+        return None
+    if text.put_off:
+        return "Nothing happens after your answer, so don't put it off. Use a tool now."
+    if text.asked_in_vain:
+        return "You asked them last time too. Choose now, and say what you assumed."
+    if not text.shown:
+        return "They could not see any of that. Tell them in one or two plain sentences."
+    return None
+
+
+def _finish(
+    text: speak.ModelText, turn: Turn, *, questions: bool = False, goes_on: bool = False
+) -> str | None:
+    """`goes_on` if tool calls came with the text. Then a question can wait until they are done."""
     facts = speak.Facts(
         order_status=turn.order and turn.order["status"],
         cart_changed=turn.cart_changed,
         in_cart=turn.cart["items"],
         on_screen=turn.memory.on_screen,
+        may_change=goes_on,
         avoided={*turn.user.allergens, *turn.memory.allergens},
         diet=diet.stricter(turn.user.diet, turn.memory.diet),
     )
     return text.finish(facts, questions=questions)
 
 
-def _hints(turn: Turn, portions: int) -> list[str]:
+def _hints(turn: Turn) -> list[str]:
     """What code has noticed or done already."""
     hints = []
     if turn.waits_for("order"):
@@ -122,8 +195,10 @@ def _hints(turn: Turn, portions: int) -> list[str]:
             "The order above was waiting for their yes. This message is not a clear yes, so it is "
             "not ordered. Make the change they want or answer them. The order is shown again."
         )
-    if portions:
-        hints.append(f"They want {portions} portions of what they name now.")
+    if turn.waits_for("quantity"):
+        hints.append(f"They want {turn.waiting.quantity} portions of what they name now.")
+    if turn.only_looks:
+        hints.append("They only want to look. Add nothing. Say which one you would pick, and why.")
     if not turn.may_ask:
         hints.append("You asked them last time, so act now and don't ask again.")
     if turn.new_limit:
@@ -138,8 +213,8 @@ def _hints(turn: Turn, portions: int) -> list[str]:
 def _so_far(steps: list[Step], model: str) -> list[dict]:
     """What was done for this message, in the form that this model can read.
 
-    A model gets its own tool calls back as they were. What another model did before it failed is
-    told in words, because models don't accept each other's calls.
+    A model gets its own tool calls back as they were. What code or another model did is told in
+    words, because models don't accept each other's calls.
     """
     messages = []
     for step in steps:
@@ -156,7 +231,7 @@ def _so_far(steps: list[Step], model: str) -> list[dict]:
                 for call, result in zip(calls, step.results, strict=True)
             ]
             messages.append(
-                {"role": "user", "content": "Already done for you:\n" + "\n".join(done)}
+                {"role": "user", "content": "Already done, don't repeat it:\n" + "\n".join(done)}
             )
         if step.correction:
             messages.append({"role": "user", "content": f"(Twiggy: {step.correction})"})

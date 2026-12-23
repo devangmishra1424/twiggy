@@ -1,21 +1,35 @@
 """What Genie may say: tool texts reworded for people, and the check on a model's sentences."""
 
 import re
+from functools import partial
 
 import pytest
 
+from app.core.menus import Menus
+from app.genie import speak
 from app.genie.speak import (
     Facts,
-    ModelText,
     amounts,
     claims_a_cancellation,
     claims_a_change,
     claims_an_order,
+    dishes_named_in,
     for_person,
     listed,
     promised_absent,
     rules_noted,
 )
+
+MENU = Menus(
+    restaurants=[],
+    dishes={},
+    dish={},
+    vocabulary=set("kadai paneer butter masala rava upma veg biryani special".split()),
+    names=set(
+        "kadai paneer,paneer butter masala,rava upma,veg biryani,spice house,zorblax inn".split(",")
+    ),
+)
+ModelText = partial(speak.ModelText, menu=MENU)
 
 
 @pytest.mark.parametrize(
@@ -132,6 +146,33 @@ def test_a_model_that_thinks_aloud():
     assert "".join(said).strip() == "This one is mild."
 
 
+@pytest.mark.parametrize(
+    ("sentence", "made_up"),
+    [
+        ("How about Tofu Butter Masala from Spice House 7?", "Tofu Butter Masala"),
+        ("Tofu Butter Masala is a good one.", "Tofu Butter Masala"),
+        ("A Mango Lassi goes well with it.", "Mango Lassi"),
+        ("They are from Paneer Palace.", "Paneer Palace"),
+        ("They are from Spice House 7.", None),  # that one exists
+        ("They are from Zorblax Inn 7.", None),
+        ("Grab Kadai Paneer while it is hot.", None),  # "grab" is no part of the name
+        ("I'd take the Paneer Butter Masala.", None),
+        ("Paneer Masala, or a Special Kadai Paneer", None),
+        ("The user said Mushroom Biryani", None),  # that sentence never gets that far
+        ("Happy Birthday! It is a Veg Biryani.", None),
+        ("So a Soya Biryani it is.", None),  # these words were in what it has read
+    ],
+)
+def test_a_dish_that_no_menu_has(sentence, made_up):
+    said = []
+    text = ModelText(said.append, has_read="They asked for soya in a biryani")
+    text.add(f"Good choice. {sentence}\n")
+    wrong = text.finish(Facts(), questions=True)
+    assert wrong == (made_up and f"No menu has {made_up}. Name only what a tool gave you.")
+    assert "".join(said).startswith("Good choice.")
+    assert made_up is None or made_up not in "".join(said)
+
+
 UPMA = {"name": "Rava Upma", "veg_type": "veg", "allergens": ["dairy"], "jain_friendly": False}
 JAIN_RICE = {"name": "Lemon Rice", "veg_type": "veg", "allergens": [], "jain_friendly": True}
 EGG_DOSA = {"name": "Egg Dosa", "veg_type": "egg", "allergens": [], "jain_friendly": False}
@@ -188,6 +229,73 @@ def test_a_promise_about_a_dish_has_to_agree_with_the_menu(sentence, facts, wron
     found = text.finish(facts, questions=True)
     assert found == wrong if found is None or wrong is None else found.startswith(wrong)
     assert "".join(said) == ("Good choice." if wrong else f"Good choice. {sentence} It is mild.")
+
+
+@pytest.mark.parametrize(
+    ("sentence", "is_shown"),
+    [
+        ("It has no egg.", False),  # true, but the next dish may have some
+        ("It is vegetarian.", False),
+        ("Rava Upma has no egg.", True),
+        ("No peanuts, as you said.", True),  # code makes sure of that for every dish
+        ("It arrives soon.", True),
+    ],
+)
+def test_a_promise_has_to_wait_until_the_order_is_complete(sentence, is_shown):
+    said = []
+    text = ModelText(said.append, has_read="")
+    text.add(f"Good choice. {sentence} It is mild.")
+    facts = Facts(in_cart=[UPMA], avoided={"peanut"}, may_change=True)
+    assert text.finish(facts, questions=False) is None
+    kept = f"{sentence} " if is_shown else ""
+    assert "".join(said) == f"Good choice. {kept}It is mild."
+
+
+@pytest.mark.parametrize(
+    ("sentences", "puts_it_off"),
+    [
+        ("I'll find a dairy-free option for you.\nLet me check the menu.\nI am looking.", True),
+        ("Searching for dosas...\nOne moment please.\nHang on.\nI'm going to look around.", True),
+        ("I'll place the order now.\nLet me go ahead and order that.\nI will now book it.", True),
+        ("Main dhoondh raha hoon.\nDekhta hoon.\nमैं ढूंढ रहा हूँ।", True),
+        ("Let me know if you want to see what else they have.", False),
+        ("Let me know if I should look for something else.", False),
+        ("I'll check other places if you want.", False),
+        ("You will find it filling.\nI'll keep your order as it is.\nI'd take this one.", False),
+        ("I found it.\nThis one looks good.\nIt is worth a look.", False),
+    ],
+)
+def test_nothing_happens_later(sentences, puts_it_off):
+    """ "I'll find you something" is the end of an answer, so nobody would ever find it."""
+    for sentence in sentences.split("\n"):
+        said = []
+        text = ModelText(said.append, has_read="")
+        text.add(sentence)
+        text.finish(Facts(), questions=True)
+        assert (text.put_off, not said) == (puts_it_off, puts_it_off), sentence
+
+
+def test_which_dishes_a_text_speaks_of():
+    def card(name, price=100, place="Tadka Express 33"):
+        return {"name": name, "price": price, "restaurant_name": place}
+
+    small, large = card("Kadai Paneer (Small)", 150), card("Kadai Paneer (Large)", 250)
+    elsewhere = card("Kadai Paneer (Large)", 270, "Royal Kitchen 5")
+    rice, biryani = card("Veg Biryani"), card("Hyderabadi Veg Biryani")
+    for text, dishes in [
+        ("Kadai Paneer is the milder one. Then the Veg Biryani.", [small, rice]),
+        ("I'd take the KADAI PANEER (Large)!", [large]),
+        ("Kadai Paneer for ₹250 is a good deal.", [large]),
+        ("Royal Kitchen has a fine Kadai Paneer.", [elsewhere]),
+        ("The Kadai Paneer (Small) from Royal Kitchen!", [elsewhere]),  # they only have a large one
+        ("The Hyderabadi Veg Biryani is best.", [biryani]),  # and not the Veg Biryani too
+        ("Veg Biryani, instead of the Kadai Paneer", [rice]),
+        ("It is milder than the Kadai Paneer. Don't take the Veg Biryani.", []),
+        ("Veg Biryani, yes, Veg Biryani", [rice]),
+        ("Some rice", []),
+    ]:
+        assert dishes_named_in(text, [small, large, elsewhere, rice, biryani]) == dishes, text
+    assert dishes_named_in("Veg Biryani", []) == []
 
 
 def test_true_claims_are_let_through():

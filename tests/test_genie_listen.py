@@ -6,7 +6,9 @@ from app.core.hindi import in_latin
 from app.genie.listen import (
     Command,
     asks_about_it,
+    chosen,
     diet_of_speaker,
+    only_looks,
     read_command,
     says_no,
     says_yes,
@@ -90,6 +92,15 @@ def test_not_a_no(text):
         ("the first one | first | pehla wala | add the first one to my cart", ("pick", 1)),
         ("the second one | second | I'll take the 2nd | number 2 | option 2", ("pick", 2)),
         ("the last one", ("pick", -1)),
+        ("swap the paneer for something less spicy | change it to a milder one", ("swap", 0)),
+        (
+            "make it less spicy | can you make it a bit cheaper? | Find something cheaper",
+            ("swap", 0),
+        ),
+        ("too spicy | that's too expensive | it looks way too hot for me | milder", ("swap", 0)),
+        ("something else | show me something different please | other options?", ("others", 0)),
+        ("No, something else", ("others", 0)),
+        ("what else do you have? | show more | any other dishes | aur dikhao", ("others", 0)),
         ("where is my order | Where's my food? | track it | order status", ("track", 0)),
         ("mera order kahan hai | mera order kab aayega", ("track", 0)),
         ("cancel my order | please cancel the order | order cancel kar do", ("cancel", 0)),
@@ -107,11 +118,13 @@ def test_simple_commands(texts, command):
 
 
 NOT_SIMPLE = """
-make it two and add a coke | make the dosa two | make it spicy | make it less spicy | order 2 dosas
+make it two and add a coke | make the dosa two | make it spicy | order 2 dosas
 two masala dosas | make it under 300 | chicken biryani for two | order food | hi
 i want the second one but bigger | remove onions and add extra cheese to the 2nd | something nice
 where is spice house | show me biryani | good food near me | last order again | second hand | do
-swap the paneer for something less spicy | cancel | status
+cancel | status | swap the paneer for a chicken dosa | something less spicy with rice
+is it cheaper | is there a cheaper restaurant | why is it not so spicy | which one is less spicy
+two milder dosas
 """
 
 
@@ -142,7 +155,7 @@ def test_who_they_are_is_not_what_they_order(text, diet):
 @pytest.mark.parametrize(
     ("kind", "yes", "no"),
     [
-        ("add", "Yes, add it | add that one | I'll take it | switch", "No, something else"),
+        ("add", "Yes, add it | add that one | I'll take it | switch", "no | no thanks"),
         ("add", "Yes, switch | yes, empty it", "No, keep my cart"),
         ("take_out", "Yes, take it out | remove them", "No, keep it"),
         ("cancel", "Yes, cancel it | cancel | cancel my order", "No, keep it | keep my order"),
@@ -181,6 +194,19 @@ def test_only_a_clear_statement_lifts_a_rule():
     assert taken_back("dairy is fine and non-veg is ok now") == ["dairy", "nonveg"]
 
 
+def test_who_only_looks_around():
+    for text in phrases("""
+    show me some desserts | what dosas do they have? | which biryani is good here? | dosa ideas
+    any idea for dinner? | suggest something light | kuch accha batao | list the starters
+    """):
+        assert only_looks(text), text
+    for text in phrases("""
+    get me a dessert | show me the dosas and order the best | suggest something and add it
+    a dosa would be a better idea | two dosas | what I need is a biryani | kya chahiye pata nahi
+    """):
+        assert not only_looks(text), text
+
+
 def test_a_question_about_the_dish_in_the_cart():
     assert asks_about_it("is it spicy?") and asks_about_it("does the dosa contain nuts")
     assert not asks_about_it("something spicy") and not asks_about_it("what do you recommend")
@@ -201,3 +227,33 @@ def test_a_food_is_only_wanted_when_that_is_clear():
     assert [reply for reply in VAGUE.split("|") if wanted(reply, foods)] == []
     assert wanted("soy is fine, but no egg", ["soy", "egg"]) == ["soy"]
     assert wanted("I want both", ["soy", "egg"]) == ["soy", "egg"]
+
+
+@pytest.mark.parametrize(
+    ("said", "choice"),
+    [
+        ("the egg one", "Remove Egg Dosa"),
+        ("chicken dosa please", "Remove Chicken Dosa"),
+        ("The second one", "Remove Chicken Dosa"),
+        ("the last one", "Remove Chicken Dosa"),
+        ("1", "Remove Egg Dosa"),
+        ("number 2", "Remove Chicken Dosa"),
+        ("3", None),
+        ("the dosa", None),  # that is both
+        ("egg?", None),
+        ("no egg", None),
+        ("the egg one and the chicken one", None),
+        ("neither", None),
+        ("hmm", None),
+        ("the one", None),
+    ],
+)
+def test_which_option_they_mean(said, choice):
+    options = ["Remove Egg Dosa", "Remove Chicken Dosa"]
+    assert chosen(said, options) == choice
+    assert chosen(said, []) is None
+
+
+def test_a_number_alone_is_a_choice_only_after_a_question():
+    assert read_command("2", choosing=True) == Command("pick", number=2)
+    assert read_command("2") is None and read_command("7", choosing=True) is None

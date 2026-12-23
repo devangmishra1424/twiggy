@@ -10,9 +10,9 @@ from typing import NamedTuple
 
 from app.core import diet, menus
 from app.core.views import rupees
-from app.core.wishes import JAIN_AVOIDS, tokens, usual_spelling
+from app.core.wishes import JAIN_AVOIDS, is_unstated, tokens, usual_spelling
 from app.genie import listen
-from app.genie.speak import listed
+from app.genie.speak import listed, nobody_can_tell
 from app.genie.turn import Turn
 from app.models import Dish
 
@@ -20,8 +20,8 @@ from app.models import Dish
 _ASKING = frozenset(
     "is are does do has have got there it this that they them these those any some all contain "
     "contains containing made with without in of free from for the a an or and dish dishes food "
-    "what whats which s pure friendly good ok okay kya hai hain me mein isme ismein usme usmein "
-    "iss ye yeh".split()
+    "what whats which how many much s pure friendly good ok okay kya hai hain me mein isme ismein "
+    "usme usmein iss ye yeh".split()
 )
 _EVERYTHING = {"allergen", "ingredient", "inside", "safe"}
 _DIETS = {
@@ -48,6 +48,7 @@ class Question(NamedTuple):
     allergens: list[str] = []  # in their words: "milk", "nuts"
     diets: list[str] = []
     vegetables: list[str] = []  # that Jains avoid
+    unstated: list[str] = []  # such as "halal"
     everything: bool = False
     names: set[str] = set()  # words from the name of the dish they mean
 
@@ -59,16 +60,19 @@ def read(text: str, names: set[str]) -> Question | None:
         text = re.sub(words, one, text)
     words = [w for w in re.findall(r"[^\W_]+", text) if w not in _ASKING]
     allergens = [w for w in words if diet.allergens_named(w)]
-    rest = [usual_spelling(w) for w in words if w not in allergens]
+    unstated = [w for w in dict.fromkeys(words) if is_unstated(w)]
+    rest = [usual_spelling(w) for w in words if w not in {*allergens, *unstated}]
     what_is_it = not words and re.match(r"\W*(?:what|kya)\b", text)
     asked = Question(
         allergens=[w.replace("treenut", "tree nut") for w in dict.fromkeys(allergens)],
         diets=list(dict.fromkeys(_DIETS[w] for w in rest if w in _DIETS)),
         vegetables=[w for w in dict.fromkeys(rest) if w in JAIN_AVOIDS],
+        unstated=unstated,
         everything=bool(what_is_it or _EVERYTHING & {*rest}),
         names={w for w in rest if w in names},
     )
-    if {*rest} - {*_DIETS, *JAIN_AVOIDS, *_EVERYTHING, *names} or not any(asked[:4]):
+    known = {*_DIETS, *JAIN_AVOIDS, *_EVERYTHING, *names}
+    if {*rest} - known or not any(asked[:-1]):
         return None
     about_a_dish = _ABOUT_A_NAMED_DISH.match(text) if asked.names else listen.asks_about_it(text)
     return asked if about_a_dish or {*rest} & {"allergen", "ingredient"} else None
@@ -93,6 +97,7 @@ async def tell(turn: Turn) -> bool:
         *_about_allergens(dishes, asked.allergens or (avoided if asked.everything else [])),
         *(answer for kind in asked.diets for answer in _about_a_diet(dishes, kind)),
         *_about_vegetables(dishes, asked.vegetables),
+        *([nobody_can_tell(asked.unstated)] if asked.unstated else []),
     ]:
         turn.say(answer)
     if order and order["can_cancel"]:

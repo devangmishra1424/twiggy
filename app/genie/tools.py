@@ -94,7 +94,7 @@ _ONLY_IN_THIS_CHAT = [
     {
         "name": "avoid_allergens",
         "description": "Remember something the user can't eat, for the rest of the chat. Call it "
-        "when they mention an allergy that you don't see under Now.",
+        "when they mention an allergy that the app has not told you about.",
         "parameters": {
             "type": "object",
             "properties": {"allergens": _WORDS},

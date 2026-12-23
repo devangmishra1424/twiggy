@@ -6,6 +6,8 @@ The answer is a stream of server-sent events, each a JSON object with a `type`:
   no cards needs nothing else.
 - `tool`: a tool call, once when it starts and again when it ends.
 - `dishes`, `cart`, `preview`, `order`: cards, straight from the tools and never from a model.
+  `dishes` can come twice. The later cards replace the earlier ones, and the first card is the
+  dish that the text speaks of.
 - `question`: answers to tap. `noted`: an allergy or diet that now holds for this chat.
 - `done`: the end, with the time and the tokens it took.
 """

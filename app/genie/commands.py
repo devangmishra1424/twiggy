@@ -4,13 +4,15 @@ order"."""
 import re
 
 from app import db
-from app.core import catalog, diet, orders
+from app.core import catalog, diet, menus, orders
 from app.core.cart import MAX_QUANTITY
+from app.core.match import named_places
 from app.core.views import OrderView
 from app.core.wishes import JAIN_AVOIDS
 from app.genie import listen
 from app.genie.listen import Command
 from app.genie.memory import Waiting
+from app.genie.swap import swap
 from app.genie.turn import Turn
 
 _HELLO = re.compile(r"\b(?:hi+|hello|hey+|namaste|help|who are you|what (?:can|do) you do)\b")
@@ -62,10 +64,15 @@ def find(turn: Turn) -> Command | None:
     # The second "yes" of someone who tapped twice comes after the order was placed.
     if turn.just_ordered and listen.says_yes(turn.said):
         return Command("track")
-    on_screen = [dish["name"].lower() for dish in turn.memory.on_screen]
-    if turn.said.lower() in on_screen:
-        return Command("pick", number=1 + on_screen.index(turn.said.lower()))
-    return listen.read_command(turn.said)
+    said, on_screen = turn.said.lower(), [d["name"].lower() for d in turn.memory.on_screen]
+    in_cart = {line["name"].lower() for line in turn.cart["items"]}
+    if said in on_screen and not (turn.waits_for("quantity") and said in in_cart):
+        return Command("pick", number=1 + on_screen.index(said))
+    choosing = turn.waits_for("card")
+    command = listen.read_command(turn.said, choosing=choosing)
+    if choosing and not command and (name := listen.chosen(said, on_screen)):
+        return Command("pick", number=1 + on_screen.index(name))
+    return command
 
 
 async def run(turn: Turn, command: Command) -> bool:
@@ -107,18 +114,48 @@ async def run(turn: Turn, command: Command) -> bool:
             await turn.show_order()
         case "quantity" | "one_more":
             await _how_many(turn, command)
+        case "swap" if lines:
+            return await swap(turn)
+        case "others" if turn.memory.last_request or turn.memory.on_screen:
+            await show_others(turn)
         case "pick" if turn.memory.on_screen:
             shown = turn.memory.on_screen
             if command.number > len(shown):
                 turn.say(f"I only showed {len(shown)}. Which one do you mean?")
                 return True
             dish = shown[command.number - 1 if command.number > 0 else -1]
+            if turn.only_an_idea:  # they choose for themselves
+                await turn.take_out(line["dish_id"] for line in lines)
             turn.their_choice = True
-            await turn.add_all({dish["dish_id"]: 1})
+            await turn.add_all({dish["dish_id"]: turn.wanted().portions_of(dish["name"])})
             await turn.finish(show_order=True)
         case _:
             return False
     return True
+
+
+async def show_others(turn: Turn) -> None:
+    """ "Something else": the same request, without the dishes they have seen already."""
+    seen, request = list(turn.memory.seen), turn.memory.last_request
+    place = named_places(request, menus.current().restaurants)
+    here = [r.id for r in place.places if r.city == turn.user.city and r.is_open]
+    if here:
+        menu = {"restaurant_id": here[0], "query": place.rest}
+        found = (await turn.find("get_menu", menu, skip=seen))["dishes"]
+    else:
+        again = {"query": request, "limit": 20}
+        found = (await turn.find("search_restaurants", again, skip=seen))["restaurants"]
+    if found:
+        if turn.only_an_idea:
+            await turn.take_out(line["dish_id"] for line in turn.cart["items"])
+        turn.let_them_choose()
+        return
+    seen_all = "I have shown you everything that fits."
+    if turn.cart["items"]:
+        turn.say(seen_all)
+        await turn.show_order()
+    else:
+        turn.ask(f"{seen_all} What would you like instead?", ["Surprise me"])
 
 
 def _names_a_dish(words: str) -> bool:

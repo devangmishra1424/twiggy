@@ -2,13 +2,14 @@
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 
 from app.api import chat_routes
 from app.core import checkout
 from app.core.errors import RuleError
-from app.genie import agent, turn
+from app.genie import agent, swap, turn
 
 ASKS = "Shall I place this order?"
 
@@ -132,6 +133,20 @@ async def test_a_limit_turns_down_what_genie_proposed(chat):
     assert offer.text.endswith("Shall I add it?")
     accepted = await me.say("yes")
     assert accepted.last("preview")["total"] <= 100
+
+    # If nothing is that cheap, the cheapest is the closest, even if it's what they had.
+    me = await chat()
+    await me.say("a dosa")
+    offer = await me.say("under 50 please")
+    assert "the cheapest costs ₹80" in offer.text and offer.cart == {}
+    assert "The closest I can offer is Plain Dosa from Dosa Junction 2 for ₹80." in offer.text
+
+
+async def test_a_limit_does_not_turn_down_their_own_dish(chat):
+    me = await chat()
+    await me.http.post("/api/cart", json={"dish_id": "D9006"}, headers=me.headers)
+    answer = await me.say("something under 150 please")
+    assert answer.last("cart") is None and answer.text.endswith("Which one shall I add?")
 
 
 @pytest.mark.parametrize("more", ["", " show me a pizza", " what now?", " no idea what else"])
@@ -417,6 +432,52 @@ async def test_cancelling_never_hits_another_order(chat):
     assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
 
 
+async def test_two_dishes_that_no_place_has_both_of(chat):
+    me = await chat()
+    answer = await me.say("a plain dosa and veg hakka noodles")
+    assert answer.cart == {"Veg Hakka Noodles": 1}
+    assert "They have no plain dosa that fits." in answer.text and answer.text.endswith(ASKS)
+
+
+async def test_one_of_two_kinds_of_a_dish_is_missing(chat):
+    me = await chat()
+    answer = await me.say("an egg dosa and a jain dosa")
+    assert answer.cart == {"Egg Dosa": 1}
+    assert "They have no dosa that fits." in answer.text
+
+
+async def test_something_else_from_the_place_they_named(chat):
+    me = await chat()
+    shown = await me.say("something from Masala Street 1")
+    more = await me.say("something else")
+    cards = [{dish["dish_id"] for dish in a.last("dishes")["dishes"]} for a in (shown, more)]
+    assert not cards[0] & cards[1]
+    assert {dish["restaurant_id"] for dish in more.last("dishes")["dishes"]} == {"R901"}
+    assert more.last("cart")["items"] == []  # that was only Genie's idea
+    last = await me.say("something else")
+    assert last.text.startswith("I have shown you everything that fits.")
+    assert last.last("dishes") is None
+
+
+async def test_something_else_than_a_closed_place(chat):
+    me = await chat()
+    await me.http.post("/api/cart", json={"dish_id": "D9001"}, headers=me.headers)
+    offer = await me.say("something from Curry Palace 3")
+    assert "Curry Palace 3 is closed" in offer.text
+    # Dosa Junction 2 has more to offer, but an order comes from one restaurant.
+    assert "The closest I can offer is Butter Cake from Masala Street 1" in offer.text
+    answer = await me.say("something else")
+    assert answer.last("dishes") is None  # that would be food they can't order now
+    assert answer.text.endswith(ASKS)
+
+
+async def test_what_is_in_the_cart_is_not_offered(chat):
+    me = await chat()
+    await me.http.post("/api/cart", json={"dish_id": "D9009"}, headers=me.headers)
+    offer = await me.say("something from Curry Palace 3")  # which is closed
+    assert "The closest I can offer is" in offer.text and "Butter Cake" not in offer.text
+
+
 async def test_something_else_after_ordering_is_a_new_request(chat):
     me = await chat()
     await me.say("upma")
@@ -440,6 +501,27 @@ async def test_a_place_that_does_not_exist_here(chat):
     assert asked.text.endswith("Which place do you mean?")
     assert asked.last("question")["options"][0] == "Masala Street 1 (South Indian)"
     assert (await me.say("Masala Street 1 (South Indian)")).last("cart")["restaurant_id"] == "R901"
+
+    # Tapped, or typed in other words.
+    for place in ("Masala Street 1 (South Indian)", "Any place is fine", "the south indian one"):
+        me = await chat()
+        await me.say("two chicken dosas from Masala Street 9")
+        assert (await me.say(place)).cart == {"Chicken Dosa": 2}
+
+
+async def test_what_the_menus_do_not_say(chat):
+    """Leaving it out in silence would look like a promise."""
+    me = await chat()
+    answer = await me.say("halal chicken dosa")
+    assert answer.text.startswith("The menus don't say anything about 'halal', so I can't check")
+    assert answer.cart == {"Chicken Dosa": 1}
+    answer = await (await chat()).say("a truffle dosa")
+    assert "No menu mentions 'truffle'.\n\n1 x " in answer.text
+    answer = await (await chat()).say("show me truffle dosas")
+    assert answer.text.startswith("No menu mentions 'truffle'.") and answer.cart == {}
+    # Once is enough.
+    answer = await (await chat()).say("pizza under 100")
+    assert answer.text.count("'pizza'") == 1 and "No menu mentions" not in answer.text
 
 
 async def test_what_they_cannot_have_comes_with_an_alternative(chat):
@@ -538,8 +620,145 @@ async def test_swapping(chat):
     await me.say("a paneer butter dosa")
     cheaper = await me.say("make it cheaper")
     assert cheaper.text.startswith(
-        "I swapped Paneer Butter Dosa (₹190) for Paneer Masala Dosa (₹180)"
+        "I swapped Paneer Butter Dosa (₹190) for Paneer Masala Dosa (₹180)."
     )
+    assert "I picked" not in cheaper.text
+
+    # The rest of the order stays, and so does the number of portions.
+    me = await chat()
+    await me.say("two chicken dosas and an upma")
+    # Only the other restaurant has a plain dosa, and that would empty the cart.
+    answer = await me.say("swap the chicken dosa for a plain dosa")
+    assert answer.text.startswith("I found nothing like that, so I left your cart as it is.")
+    answer = await me.say("replace the dosa with a milder one")
+    assert answer.cart == {"Paneer Butter Dosa": 2, "Rava Upma": 1}
+
+
+@pytest.mark.parametrize(
+    ("change", "choice", "gone"),
+    [
+        ("make it cheaper", "Swap Egg Dosa for something cheaper", "Egg Dosa"),
+        ("make it cheaper", "the second one", "Chicken Dosa"),
+        ("swap the dosa for something milder", "the chicken one", "Chicken Dosa"),
+        ("swap the dosa for an upma", "2", "Chicken Dosa"),
+        ("remove the dosa", "the egg one", "Egg Dosa"),
+        ("remove the dosa", "2", "Chicken Dosa"),
+    ],
+)
+async def test_which_one_of_two_dishes(chat, change, choice, gone):
+    """Tapped or typed, the answer to "Which one?" is about these dishes and no others."""
+    me = await chat()
+    for dish_id in ("D9005", "D9004"):
+        await me.http.post("/api/cart", json={"dish_id": dish_id}, headers=me.headers)
+    await me.say("show me dosas")  # "the second one" is not about those now
+    asked = await me.say(change)
+    assert asked.text == "Which one?" and asked.last("cart") is None
+    assert len(asked.last("question")["options"]) == 2
+    changed = await me.say(choice)
+    assert gone not in changed.cart and changed.text.endswith(ASKS)
+    assert len(changed.cart) == (1 if "remove" in change else 2)
+    assert {"Egg Dosa", "Chicken Dosa"} - {gone} <= changed.cart.keys()
+
+
+async def test_which_card(chat):
+    for typed, dish in [
+        ("the egg one", "Egg Dosa"),
+        ("paneer butter please", "Paneer Butter Dosa"),
+        ("2", "Paneer Butter Dosa"),
+        ("I'll take the last one", "Peanut Podi Dosa"),
+    ]:
+        me = await chat()
+        await me.say("show me dosas")
+        answer = await me.say(typed)
+        assert answer.cart == {dish: 1}, typed
+        assert "I picked" not in answer.text  # they did
+
+
+async def test_something_cheaper_of_another_kind_is_no_swap(chat):
+    me = await chat()
+    await me.http.post("/api/cart", json={"dish_id": "D9006"}, headers=me.headers)
+    answer = await me.say("a cheaper upma")
+    assert answer.cart == {"Paneer Masala Dosa": 1, "Rava Upma": 1}
+
+
+async def test_after_a_swap_the_order_is_theirs(chat):
+    me = await chat()
+    await me.say("paneer masala dosa")
+    await me.say("make it less spicy")
+    answer = await me.say("veg hakka noodles")
+    assert answer.text.endswith("Shall I empty it and add Veg Hakka Noodles?")
+
+
+def test_what_a_swap_looks_for():
+    old = {"unit_price": 180, "quantity": 2, "spice_level": 2}
+    cart = {"total": 460}  # with another dish for ₹100
+
+    def limits(*compared: str, limit: int | None = None) -> dict:
+        turn = SimpleNamespace(memory=SimpleNamespace(limit=limit), cart=cart)
+        return swap._limits(turn, old, {*compared})
+
+    assert limits() == {} and limits("cheaper") == {"max_price": 179}
+    assert limits("spicier") == {"min_spice_level": 3}
+    assert limits(limit=400) == {"max_price": 150}  # (400 - 100) / 2
+    assert limits("cheaper", limit=600) == {"max_price": 179}
+
+
+async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
+    """Someone who finds 5 of 5 too hot won't be happy with 4."""
+    tried = []
+
+    async def find(tool: str, search: dict) -> dict:
+        tried.append(search["max_spice_level"])
+        return {"restaurant": {"restaurant_id": "R1", "name": "A"}, "dishes": []}
+
+    old = {"dish_id": "D1", "name": "Dosa", "unit_price": 1, "quantity": 1, "veg_type": "veg"}
+    cart = {"restaurant_id": "R1", "total": 2, "items": [old, old]}
+    turn = SimpleNamespace(memory=SimpleNamespace(limit=None), cart=cart, find=find)
+    for spice, expected in [(5, [2, 4]), (4, [2, 3]), (3, [2]), (1, [0])]:
+        tried.clear()
+        await swap._find_another(turn, old | {"spice_level": spice}, "", {"less spicy"})
+        assert tried == expected
+
+
+@pytest.mark.parametrize(
+    ("first", "change", "text"),
+    [
+        # A milder one of the same dish comes before other mild dishes.
+        ("D9002", "make it less spicy", "Rava Upma (spice 1 of 5) for Rava Upma (spice 0 of 5)."),
+        ("D9001", "make it milder", "Rava Upma is not spicy at all, by the menu."),
+        ("D9022", "make it spicier", "I found nothing like that, so I left your cart as it is."),
+        # With nothing else in the cart, the restaurant doesn't matter.
+        ("D9021", "swap it for a chicken dosa", "Plain Dosa for Chicken Dosa from Masala Street 1"),
+        # Someone who finds 4 too hot won't be happy with 3, unless there is nothing milder.
+        ("D9006", "swap it for a milder podi dosa", "for Peanut Podi Dosa (spice 3 of 5)."),
+        ("D9021", "something spicier", "(spice 1 of 5) for Paneer Masala Dosa (spice 4 of 5) from"),
+        # "It" is a rice dish, and "something" can be anything.
+        ("D9042", "make it less spicy", "I found nothing like that, so I left your cart as it is."),
+        ("D9042", "swap it for something milder", "for Rava Upma (spice 0 of 5) from Masala"),
+        # The only milder dish there has prawns, which nobody who chose veg noodles asked for.
+        ("D9041", "make it less spicy", "I found nothing like that, so I left your cart as it is."),
+        ("D9041", "swap it for prawn rice", "I swapped Veg Hakka Noodles for Prawn Fried Rice."),
+    ],
+)
+async def test_swapping_a_single_dish(chat, first, change, text):
+    me = await chat()
+    await me.http.post("/api/cart", json={"dish_id": first}, headers=me.headers)
+    answer = await me.say(change)
+    assert text in answer.text and answer.text.endswith(ASKS)
+
+
+async def test_a_veg_dish_is_first_swapped_for_a_veg_dish(chat):
+    me = await chat(allergens=["dairy"])
+    await me.http.post("/api/cart", json={"dish_id": "D9001"}, headers=me.headers)
+    answer = await me.say("swap it for a dosa")
+    assert answer.cart == {"Peanut Podi Dosa": 1}  # the one with chicken is rated higher
+
+
+async def test_a_swap_keeps_to_the_limit(chat):
+    me = await chat()
+    await me.say("a plain dosa under 150")
+    spicier = await me.say("something spicier")
+    assert spicier.cart == {"Peanut Podi Dosa": 1}  # the one with paneer costs ₹180
 
 
 async def test_food_from_another_restaurant(chat):
@@ -752,3 +971,52 @@ async def test_nobody_sees_the_chat_of_someone_else(chat):
     await me.say("upma")
     assert (await other.get("/api/chat"))["lines"] == []
     assert (await other.say("yes")).tools == []
+
+
+# --- How many, and which one ---
+
+
+async def test_two_of_a_dish_that_is_on_the_screen(chat):
+    me = await chat()
+    await me.say("show me dosas")
+    asked = await me.say("make it two")
+    assert asked.text == "2 of what?" and "Chicken Dosa" in asked.last("question")["options"]
+    assert (await me.say("Chicken Dosa")).cart == {"Chicken Dosa": 2}
+
+
+async def test_two_of_a_dish_that_is_in_the_cart(chat):
+    me = await chat()
+    await me.say("an upma and a chicken dosa")
+    asked = await me.say("make it two")
+    assert asked.last("question")["options"] == ["Rava Upma", "Chicken Dosa"]
+    answer = await me.say("Chicken Dosa")  # this is on the screen as well
+    assert answer.cart == {"Rava Upma": 1, "Chicken Dosa": 2}
+
+
+async def test_the_number_of_portions_stays_with_the_request(chat):
+    for messages, count in [
+        (["show me dosas for three", "the first one"], 3),
+        (["show me dosas", "the first one"], 1),
+        (["dinner for three", "show me dosas", "the first one"], 3),
+        (["make it three", "show me dosas", "the first one"], 3),
+        (["make it three", "surprise me"], 3),
+        (["show me dosas for two", "make it three", "Plain Dosa"], 3),
+        (["make it two", "show me dosas for three", "the first one"], 3),
+    ]:
+        me = await chat()
+        for message in messages:
+            answer = await me.say(message)
+        assert list(answer.cart.values()) == [count], messages
+
+
+async def test_choosing_another_one_than_genie_did(chat):
+    me = await chat()
+    first, second, *_ = (await me.say("a dosa")).last("dishes")["dishes"]
+    assert (await me.say("the first one")).cart == {first["name"]: 1}  # and not two of them
+    me = await chat()
+    await me.say("a dosa")
+    assert (await me.say("the second one")).cart == {second["name"]: 1}
+    # Once it is their own choice, another one comes on top, or has to be cleared with them.
+    answer = await me.say("the first one")
+    both = {first["name"]: 1, second["name"]: 1}
+    assert answer.cart == both or answer.text.endswith(f"add {first['name']}?")

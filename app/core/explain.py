@@ -138,6 +138,8 @@ def _why_blocked(found: list[Option], w: Wishes) -> str:
         why = _by_reason(blocked)
         return f"This user can't have what matches: {why}. See alternatives for safe dishes."
     why = _by_reason({base_name(o.dish.name): _why_not_wanted(o, w) for o in found})
+    if all(_avoided(o, w) for o in found):  # "paneer, I'm allergic to dairy"
+        return f"This user can't have what matches: {why}. See alternatives for safe dishes."
     return f"What matches is not what the user wants: {why}. See alternatives."
 
 
@@ -152,8 +154,12 @@ def _by_reason(reasons: dict[str, str]) -> str:
     )
 
 
+def _avoided(o: Option, w: Wishes) -> list[str]:
+    return sorted(diet.dish_allergens(o.dish) & set(w.avoid_allergens))
+
+
 def _why_not_wanted(o: Option, w: Wishes) -> str:
-    if avoided := sorted(diet.dish_allergens(o.dish) & set(w.avoid_allergens)):
+    if avoided := _avoided(o, w):
         return f"contains {diet.in_words(avoided)}"
     if words := [word for word in w.avoid_words if overlap(o, [word])]:
         return f"has {diet.in_words(words)}"

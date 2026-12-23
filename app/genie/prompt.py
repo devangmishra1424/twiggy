@@ -7,7 +7,8 @@ from app.genie.memory import ChatLine, Memory
 
 SYSTEM = """\
 You are Genie, the ordering assistant of Twiggy, a food delivery app in India. You find food for \
-one user, fill their cart and get the order ready, with the tools you have.
+one user, fill their cart and get the order ready, with the tools you have. Before each message of \
+the user, the app tells you how things stand now.
 
 Ask or act
 - If the message names anything to go on (a dish, cuisine, restaurant, price, time, spice level or \
@@ -17,6 +18,8 @@ with ask_user, not in your text. Never ask twice in a row. Choose something sens
 say what you assumed.
 
 Ordering
+- You don't know the menus. Search before you name, suggest or rule out any dish, and set only the \
+filters that they asked for.
 - When they want something to eat: search, pick the best match yourself, add it, and call \
 preview_order in the same step as add_to_cart. The preview shows them the order and asks for their \
 yes. Twiggy places the order after that yes. You can't.
@@ -32,25 +35,31 @@ Add an alternative only after they agree to it.
 - Use only dish ids that a tool gave you.
 
 Writing
-- One to three short sentences, in the user's language, also Hinglish. No lists and no ids. \
+- One to three short sentences, in the language of the user's message. No lists and no ids. \
 Dishes, prices and the cart appear as cards beside your text, so don't repeat them.
 - Never say that something is ordered or cancelled, unless a tool has just said so.
 """
 _HISTORY = 10  # messages
 _LONGEST = 500  # characters of each
+_BEST_OF_EACH = 3  # dishes of a restaurant in a search. More would fill up a free plan sooner
 
 
 def messages(
     profile: Profile,
     usual: list[str],
     memory: Memory,
+    on_screen: list[dict],
     cart: dict,
     hints: list[str],
     history: list[ChatLine],
     said: str,
 ) -> list[dict]:
     """Everything before the first tool call. No name, email or street: a model has no use for
-    them, and free models may learn from what they are sent."""
+    them, and free models may learn from what they are sent.
+
+    What never changes comes first. Providers keep the beginning that they have seen before, and
+    Groq doesn't count it against the free limits.
+    """
     budget = rupees(profile.budget) if profile.budget else "not set"
     now = [
         f"User: diet {profile.diet}, allergies {', '.join(profile.allergens) or 'none'}, usual "
@@ -60,12 +69,12 @@ def messages(
         f"Limit they named: {rupees(memory.limit)}." if memory.limit else "",
         cart_in_short(cart),
     ]
-    if memory.on_screen:
+    if on_screen:
         now.append("On their screen, in this order:")
-        now += [f"  {n}. {dish_in_short(d)}" for n, d in enumerate(memory.on_screen, 1)]
+        now += [f"  {n}. {dish_in_short(d)}" for n, d in enumerate(on_screen, 1)]
     now += hints
     return [
-        {"role": "system", "content": f"{SYSTEM}\nNow\n" + "\n".join(filter(None, now))},
+        {"role": "system", "content": SYSTEM},
         *(
             {
                 "role": "user" if line.role == "user" else "assistant",
@@ -74,6 +83,7 @@ def messages(
             for line in history[-_HISTORY:]
             if line.text
         ),
+        {"role": "user", "content": "Now, from the app:\n" + "\n".join(filter(None, now))},
         {"role": "user", "content": said},
     ]
 
@@ -113,7 +123,7 @@ def _search(r: dict) -> str:
         lines.append(
             f"{place['restaurant_id']} {place['name']}, {place['cuisine']}, rated {place['rating']}"
         )
-        lines += [f"  {dish_in_short(d)}" for d in place["matching_dishes"]]
+        lines += [f"  {dish_in_short(d)}" for d in place["matching_dishes"][:_BEST_OF_EACH]]
     lines += [f"Can't have {b['name']}: {b['reason']}" for b in r["blocked_matches"]]
     if r["alternatives"]:
         lines.append("Alternatives, which are not what they asked for:")

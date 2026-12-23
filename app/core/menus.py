@@ -7,6 +7,7 @@ Ordering never uses this copy. The cart, the preview and the order read the data
 restaurant that has closed can't take an order, even if a search still shows it.
 """
 
+import re
 from typing import NamedTuple
 
 from sqlalchemy import select
@@ -21,6 +22,7 @@ class Menus(NamedTuple):
     dishes: dict[str, list[Dish]]  # by restaurant id
     dish: dict[str, Dish]  # by its own id
     vocabulary: set[str]  # every word that a dish or cuisine answers to
+    names: set[str]  # of every dish without its size, and of every restaurant, in lowercase
 
     def in_city(self, city: str) -> list[Restaurant]:
         return [r for r in self.restaurants if r.city == city]
@@ -43,7 +45,9 @@ async def load(session: AsyncSession) -> None:
         w for r in restaurants for d in dishes[r.id] for w in food_words(d.name, r.cuisine)
     }
     by_id = {d.id: d for menu in dishes.values() for d in menu}
-    _menus = Menus(restaurants, dishes, by_id, vocabulary)
+    names = {d.name.split(" (")[0].lower() for d in by_id.values()}
+    names |= {re.sub(r" \d+$", "", r.name.lower()) for r in restaurants}
+    _menus = Menus(restaurants, dishes, by_id, vocabulary, names)
 
 
 def current() -> Menus:

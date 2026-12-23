@@ -29,6 +29,14 @@ _LONGEST_ANSWER_SECONDS = 30
 # A free server that says nothing for this long is not going to be quick.
 _WAITING = httpx2.Timeout(5, read=12)
 
+# Some models write "Kadai Paneer" and "₹ 200" with characters that only look like a space or a
+# hyphen, and every check of their words would miss that. The last four can't be seen at all.
+_PLAIN = {
+    **dict.fromkeys([0xA0, *range(0x2000, 0x200B), 0x202F, 0x205F, 0x3000], " "),
+    **dict.fromkeys([0x2010, 0x2011], "-"),
+    **dict.fromkeys([0xAD, 0x200B, 0x2060, 0xFEFF], ""),
+}
+
 OnText = Callable[[str], None]
 
 
@@ -176,7 +184,7 @@ def _read_chunk(chunk: dict, reply: Reply, on_text: OnText) -> None:
         reply.tokens_out = (usage.get("total_tokens") or 0) - reply.tokens_in
     for choice in chunk.get("choices") or []:
         delta = choice.get("delta") or {}
-        if text := delta.get("content"):
+        if text := (delta.get("content") or "").translate(_PLAIN):
             reply.text += text
             on_text(text)
         for part in delta.get("tool_calls") or []:

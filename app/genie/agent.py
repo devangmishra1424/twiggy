@@ -13,7 +13,7 @@ from app import db
 from app.core import cart, diet, hindi, menus, recommend
 from app.core.match import similar_places
 from app.core.wishes import describe, tokens
-from app.genie import commands, contents, listen, loop, memory, plain, speak, words
+from app.genie import commands, contents, listen, loop, memory, models, plain, speak, words
 from app.genie.memory import ChatLine, Situation, Waiting
 from app.genie.tools import Emit, Refused, Tools
 from app.genie.turn import Turn
@@ -59,7 +59,11 @@ async def _answer(turn: Turn) -> None:
     waiting = turn.waiting
     if turn.waits_for("allergen"):
         _settle(turn, waiting.foods)
-    elif waiting and waiting.kind != "quantity":
+    elif turn.waits_for("choice"):
+        if option := listen.chosen(turn.said, waiting.options):
+            turn.said = option  # as if they had tapped it
+            turn.read(option)
+    elif waiting and not waiting.is_open:
         if listen.says_yes(turn.said, waiting.kind):
             await commands.yes(turn, waiting)
             return
@@ -92,12 +96,11 @@ async def _answer(turn: Turn) -> None:
         await commands.ask_what(turn)
         return
 
-    portions = waiting.quantity if waiting and turn.waits_for("quantity") else 0
-    named = turn.in_cart(turn.said) if portions else []
+    named = turn.in_cart(turn.said) if turn.waits_for("quantity") else []
     if len(named) == 1:
-        await turn.change_cart(named[0]["dish_id"], portions, "set")
-    elif not await loop.run(turn, portions):
-        await plain.answer(turn, portions)
+        await turn.change_cart(named[0]["dish_id"], waiting.quantity, "set")
+    elif not await loop.run(turn):
+        await plain.answer(turn)
     await turn.finish()
 
 
@@ -186,6 +189,8 @@ def _note_rules(turn: Turn) -> bool:
     if unlisted := wishes.cannot_check:
         it = "it" if len(unlisted) == 1 else "them"
         turn.say(f"I can't check for {speak.listed(unlisted)}, as the menus don't list {it}.")
+    if wishes.unstated:
+        turn.say(speak.nobody_can_tell(wishes.unstated))
     if vegetables := wishes.only_sure_if_jain:
         turn.say(f"Only food marked Jain is sure to have no {speak.listed(vegetables, 'or')}.")
     if not only_rules:
@@ -214,13 +219,15 @@ def _tags(words: Iterable[str]) -> set[str]:
 
 def _keep_request(turn: Turn) -> None:
     """ "Under 200 please" after "masala dosa" is still about the dosa."""
-    m, wishes = turn.memory, turn.wishes
-    if turn.names_nothing or (turn.cart["items"] and listen.asks_about_it(turn.said)):
+    m, wishes, request = turn.memory, turn.wishes, turn.request
+    if turn.waits_for("quantity"):  # this answers "2 of what?"
+        request += "" if wishes.people else f" for {turn.waiting.quantity} people"
+    elif turn.names_nothing or (turn.cart["items"] and listen.asks_about_it(turn.said)):
         return
     if wishes.unsure and not [dish for dish in wishes.dishes if not _tags([dish])]:
         return  # "my doctor warned me about soy"
     refines = m.last_request and not (wishes.dishes or wishes.unknown or wishes.usual)
-    m.last_request = f"{turn.request}, {m.last_request}"[:300] if refines else turn.request
+    m.last_request = f"{request}, {m.last_request}"[:300] if refines else request
     if not refines:
         m.seen = []
 
@@ -253,8 +260,10 @@ def _asks_which_place(turn: Turn) -> bool:
 
 
 def _nothing_to_go_on(turn: Turn) -> bool:
-    """True for "hi" and "something nice" when nothing else has been said yet."""
+    """True for "hi" and "something nice" when nothing else has been said yet. For "something
+    warm" the menus have no word, but a model knows what is served hot."""
     m = turn.memory
     started = turn.cart["items"] or m.on_screen or m.last_request or turn.just_ordered
     you_choose = listen.YOU_CHOOSE.search(turn.said.lower())
-    return turn.names_nothing and not started and not you_choose
+    a_taste = turn.wishes.tastes and models.current().awake()
+    return turn.names_nothing and not (started or you_choose or a_taste)

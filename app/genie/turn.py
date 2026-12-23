@@ -7,7 +7,7 @@ written once, and none of the three can skip it.
 import json
 import re
 from collections.abc import Container, Iterable
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ValidationError
 
@@ -15,7 +15,7 @@ from app.core import catalog, diet, hindi, menus
 from app.core.cart import MAX_QUANTITY
 from app.core.match import answers_to, named_places
 from app.core.views import rupees
-from app.core.wishes import MEAT, describe, tokens
+from app.core.wishes import MEAT, Wishes, describe, food_words, tokens
 from app.genie import listen, prompt, speak
 from app.genie.memory import Memory, Situation, Waiting
 from app.genie.models import Reply
@@ -23,6 +23,29 @@ from app.genie.tools import Emit, Refused, Tools
 
 CARDS = 6
 _PER_PERSON = re.compile(r"\b(?:each|apiece|per (?:person|head|plate|portion|dish|piece))\b")
+# "Paneer tikka with naan" and "a full meal" can be more than one dish.
+_SEVERAL = re.compile(r"\b(?:and|with|plus|aur|both|different|meal)\b|[&+]")
+_OF_THESE = re.compile(r"\b(?:which|these|those|them|ones?)\b")
+
+
+class Wanted(NamedTuple):
+    """The whole request, from all messages about it: "two dosas", and then "under 300 please"."""
+
+    text: str
+    wishes: Wishes
+    counts: dict[str, int]  # portions of each dish they named
+    portions: int  # of a dish they did not name, as in "dinner for two"
+    in_all: int
+    limits: dict[str, int]  # for a search: what one portion may cost
+    too_many: bool
+
+    def portions_of(self, name: str) -> int:
+        """`name` is from the menu."""
+        if len(self.counts) == 1:
+            return self.in_all
+        words = set(tokens(name))
+        fitting = (n for dish, n in self.counts.items() if set(tokens(dish)) <= words)
+        return next(fitting, self.portions)
 
 
 class Turn:
@@ -41,9 +64,14 @@ class Turn:
         self.text = ""
         self.replies: list[Reply] = []  # of the models, for the evals
         self.finished = False  # after a preview, a question or an order, nothing may follow
-        self.showed_dishes = False
+        self.found: dict[str, dict] = {}  # dish cards by id, from the searches for this message
+        self.exact = True  # these are what they asked for, and not only the closest
+        self.nothing_fits = False  # by code's own search, whatever a model finds after that
+        self._why_not = ""  # the reason, from the last search that found only substitutes
+        self.explained = False  # why it is this dish
         self.waiting, self.memory.waiting = self.memory.waiting, None  # for this message
         self.withdrew = False  # took back its own idea, as it breaks a rule they named
+        self.proposed: dict | None = None  # what a model adds, though they have to agree first
         self.order: dict | None = None  # that a tool has just shown
         self.their_choice = False  # they picked it themselves, so it is not just Genie's idea
         self._new_paragraph = False
@@ -65,6 +93,7 @@ class Turn:
         self.wishes = catalog.understand(request)
         self.wishes.avoid_allergens = sorted({*self.wishes.avoid_allergens, *self.leaves_out})
         self.wanted_place = named_places(request, menus.current().restaurants)
+        self.only_looks = listen.only_looks(request)
         # "Under 300" is about the whole order, unless they say "each".
         per_person = _PER_PERSON.search(request.lower())
         self.new_limit = None if per_person else self.wishes.max_price
@@ -72,9 +101,47 @@ class Turn:
         self.names_nothing = yes_or_no or not (
             self.wishes.unknown
             or self.wishes.cannot_check
+            or self.wishes.unstated
             or describe(self.wishes)
             or self.wanted_place.label
         )
+
+    def wanted(self) -> Wanted:
+        text = self.memory.last_request or self.request
+        wishes = catalog.understand(text)
+        portions = wishes.people or 1
+        if self.waits_for("quantity") and not self.wishes.people:  # "2 of what?"
+            portions = self.waiting.quantity
+        counts = {dish: wishes.portions.get(dish, portions) for dish in wishes.dishes}
+        too_many = max([portions, *counts.values()]) > MAX_QUANTITY
+        portions = min(portions, MAX_QUANTITY)
+        counts = {dish: min(n, MAX_QUANTITY) for dish, n in counts.items()}
+        in_all = (max if wishes.either else sum)(counts.values() or [portions])
+        each = (self.new_limit or 0) // in_all
+        limits = {"max_price": each} if each else {}
+        return Wanted(text, wishes, counts, portions, in_all, limits, too_many)
+
+    @property
+    def names_something_new(self) -> bool:
+        """Food or a restaurant that is neither on the screen nor in the cart. Whatever a model
+        says about it without a search is made up."""
+        if listen.asks_about_it(self.said):
+            return False
+        if self.wishes.tastes and not _OF_THESE.search(self.said.lower()):
+            return True  # "a dessert as well", unlike "which one is light?"
+        if self.names_nothing:
+            return False
+        cards = self.memory.on_screen
+        in_view = {self.cart["restaurant_id"], *(dish["restaurant_id"] for dish in cards)}
+        if self.wanted_place.places and not any(p.id in in_view for p in self.wanted_place.places):
+            return True
+        nothing_in_view = not (cards or self.cart["items"])
+        return nothing_in_view or self.not_in_view(self.wishes.dishes)
+
+    def not_in_view(self, dishes: list[str]) -> bool:
+        """Whether one of these names is neither on the screen nor in the cart."""
+        ids = [dish["dish_id"] for dish in [*self.memory.on_screen, *self.cart["items"]]]
+        return any(not any(_is_a(i, name) for i in ids) for name in dishes)
 
     def waits_for(self, kind: str) -> bool:
         """Whether the last message of Genie ended with this kind of question."""
@@ -93,21 +160,73 @@ class Turn:
     def order_comes_next(self) -> bool:
         """This answer ends with the order and "Shall I place it?", so it can't ask anything else.
         After two questions, nobody knows what a yes means."""
-        still_waiting = self.waits_for("order") and not self.showed_dishes
+        still_waiting = self.waits_for("order") and not self.found
         return bool(self.cart["items"]) and (self.cart_changed or still_waiting)
+
+    @property
+    def only_substitutes(self) -> bool:
+        """Nothing is quite what they asked for."""
+        return self.nothing_fits or bool(self.found and not self.exact)
+
+    @property
+    def has_to_agree(self) -> bool:
+        """Before a model adds a dish: they only look around, or it is not what they asked for.
+        Someone who has an order going sees every change to it before they say yes."""
+        changes_an_order = self.cart["items"] or (self._cart_at_start and not self.withdrew)
+        return self.only_looks or (self.only_substitutes and not changes_an_order)
+
+    @property
+    def only_the_order_is_missing(self) -> bool:
+        """They want one dish, and it has just been added. Showing the order needs no model, and
+        the free ones allow only so many calls a day."""
+        if self._cart_at_start or len(self.cart["items"]) != 1:
+            return False
+        want, line = self.wanted(), self.cart["items"][0]
+        dishes, one_of_them = want.wishes.dishes, want.wishes.either
+        several = _SEVERAL.search(want.text.lower()) or (len(dishes) > 1 and not one_of_them)
+        too_dear = self.new_limit and self.cart["total"] > self.new_limit
+        if several or want.wishes.unknown or too_dear:
+            return False
+        right_dish = (any if one_of_them else all)(_is_a(line["dish_id"], d) for d in dishes)
+        return right_dish and line["quantity"] == want.portions_of(line["name"])
 
     # --- Talking ---
 
     def say(self, sentence: str) -> None:
         """A sentence written by code. It gets its own paragraph."""
         self.new_paragraph()
-        self.write(sentence)
+        self._write(sentence)
         self.new_paragraph()
+
+    def say_why(self, picked: list[dict], place: str) -> None:
+        self.say(speak.why_picked(picked, place))
+        self.explained = True
+
+    def say_why_nothing_fits(self, result: dict, want: Wanted) -> None:
+        """`result` is of a search with their own words."""
+        if self.nothing_fits:  # said already, if a model gave up after that
+            return
+        self.nothing_fits = True
+        why = speak.for_person(result["note"] or "")
+        if want.in_all > 1 and want.limits:
+            each, limit = rupees(want.limits["max_price"]), rupees(self.new_limit)
+            why = f"For {want.in_all} portions within {limit}, one can cost {each}. {why}"
+        self.say(why or "Nothing like that fits what you told me.")
+
+    def _say_why_not(self) -> None:
+        """Why they don't get what they asked for, if a model did not explain it."""
+        if self._why_not and not self.text:
+            self.say(self._why_not)
 
     def new_paragraph(self) -> None:
         self._new_paragraph = bool(self.text)
 
     def write(self, piece: str) -> None:
+        """A piece of what a model says."""
+        self.explained = self.explained or bool(self.found)
+        self._write(piece)
+
+    def _write(self, piece: str) -> None:
         if self._new_paragraph:
             piece, self._new_paragraph = "\n\n" + piece.lstrip(), False
         elif not self.text:
@@ -116,11 +235,48 @@ class Turn:
         self._emit("text", {"text": piece})
 
     def ask(self, question: str, options: list[str], waiting: Waiting | None = None) -> None:
-        self.memory.waiting = waiting
-        self.memory.asked = waiting is None or waiting.kind == "quantity"
+        waiting = waiting or Waiting(kind="choice", options=options)
+        self.memory.waiting, self.memory.asked = waiting, waiting.is_open
         self._emit("question", {"question": question, "options": options})
         self.say(question)
         self.finished = True
+
+    def _admit_what_is_missing(self) -> None:
+        """A search for "truffle dosa" finds other dosas, and a model may keep that to itself."""
+        missing = [word for word in self.wishes.unknown if word not in self.text.lower()]
+        if missing and self.found:
+            self.say(f"No menu mentions {speak.quoted(missing, 'or')}.")
+
+    def let_them_choose(self) -> None:
+        self._admit_what_is_missing()
+        self.ask("Here is what fits best. Which one shall I add?", [], Waiting(kind="card"))
+
+    def offer(self, dish: dict, question: str = "Shall I add {}?") -> None:
+        """A yes to the question adds the dish, without a model."""
+        self.put_first([dish])
+        self._say_why_not()
+        self._admit_what_is_missing()
+        portions = self.wanted().portions_of(dish["name"])
+        what = dish["name"] if portions == 1 else f"{portions} x {dish['name']}"
+        price = rupees(dish["price"] * portions)
+        what = f"{what} from {dish['restaurant_name']} for {price}"
+        elsewhere = dish["restaurant_id"] != self.cart["restaurant_id"]
+        if self.cart["items"] and elsewhere and not self.only_an_idea:
+            self._ask_to_switch(what, {dish["dish_id"]: portions})
+            return
+        self.ask(
+            question.format(what),
+            ["Yes, add it", "No, something else"],
+            Waiting(kind="add", dishes={dish["dish_id"]: portions}),
+        )
+
+    def _ask_to_switch(self, what: str, dishes: dict[str, int]) -> None:
+        self.ask(
+            f"Your cart has food from {self.cart['restaurant_name']}, and an order comes from one "
+            f"restaurant. Shall I empty it and add {what}?",
+            ["Yes, switch", "No, keep my cart"],
+            Waiting(kind="add", dishes=dishes, new_cart=True),
+        )
 
     # --- Finding food ---
 
@@ -137,14 +293,40 @@ class Turn:
         wanted |= {name: said for name, said in limits.items() if said and not wanted.get(name)}
 
         result = self._that_they_can_have(await self.tools.call(tool, **wanted), skip)
-        dishes, exact = _dishes_in(result)
+        dishes, exact = dishes_in_reply(result)
+        place = result.get("restaurant")
+        if place and not (place["is_open"] and place["city"] == self.user.city):
+            dishes = []  # a model may read that menu, but nothing on it can be ordered
         self._shown |= {d["dish_id"] for d in dishes}
         if dishes:
-            self.memory.on_screen = dishes[:CARDS]
-            self.memory.seen += [d["dish_id"] for d in dishes[:CARDS]]
-            self.showed_dishes = True
-            self._emit("dishes", {"dishes": dishes[:CARDS], "exact": exact})
+            self.found |= {d["dish_id"]: d for d in dishes}
+            self._show(dishes[:CARDS], exact)
+            self._why_not = "" if exact else speak.for_person(result["note"] or "")
         return result
+
+    def _show(self, cards: list[dict], exact: bool) -> None:
+        self.memory.on_screen = cards
+        self.memory.seen += [d["dish_id"] for d in cards if d["dish_id"] not in self.memory.seen]
+        self.exact = exact
+        self._emit("dishes", {"dishes": cards, "exact": exact})
+
+    def _cards(self) -> dict[str, dict]:
+        """What they can see now, and what has been found since. All of it fits their rules."""
+        cards = {dish["dish_id"]: dish for dish in self.memory.on_screen} | self.found
+        return {id_: dish for id_, dish in cards.items() if not self.against_chat_rules(id_)}
+
+    def dishes_in(self, text: str) -> list[dict]:
+        """The dish cards that a model's text speaks of."""
+        return speak.dishes_named_in(text, list(self._cards().values()))
+
+    def put_first(self, dishes: list[dict]) -> None:
+        """So that "the first one" means the same on the screen and in the text."""
+        ids = {dish["dish_id"] for dish in dishes}
+        others = [dish for dish in self.memory.on_screen if dish["dish_id"] not in ids]
+        cards = [*dishes, *others][:CARDS]
+        if self.found and cards != self.memory.on_screen:
+            self._show(cards, self.exact)
+        self.memory.on_screen = cards
 
     def _with_their_rules(self, query: str) -> str:
         """ "Biryani" becomes "biryani, only vegetarian, no peanut" if that is what they said."""
@@ -241,13 +423,8 @@ class Turn:
             # A model may add the new dish first and take the old one out after that.
             await self.add_all(wanted)
         elif wanted:
-            names = speak.listed(menus.current().dish[dish_id].name for dish_id in wanted)
-            self.ask(
-                f"Your cart has food from {self.cart['restaurant_name']}, and an order comes from "
-                f"one restaurant. Shall I empty it and add {names}?",
-                ["Yes, switch", "No, keep my cart"],
-                Waiting(kind="add", dishes=wanted, new_cart=True),
-            )
+            names = (menus.current().dish[dish_id].name for dish_id in wanted)
+            self._ask_to_switch(speak.listed(names), wanted)
 
     def against_chat_rules(self, dish_id: str, who: str = "you") -> str | None:
         """Why a dish breaks something said in this chat. The profile is checked by the tools."""
@@ -296,6 +473,12 @@ class Turn:
         if over > 0 and over != preview["over_budget_by"]:  # the summary tells the other one
             self.say(f"This is {rupees(over)} more than the {rupees(earlier)} you named earlier.")
             self.memory.limit = None  # said once, and not again at every change
+        new = _portions(self.cart).keys() - self._cart_at_start.keys()
+        picked = [dish for dish_id, dish in self.found.items() if dish_id in new]
+        if picked and not (self.explained or self.their_choice):  # a model often says nothing
+            self._say_why_not()
+            self.say_why(picked, preview["restaurant_name"])
+        self._admit_what_is_missing()
         self.memory.waiting = Waiting(kind="order", confirmation_id=preview["confirmation_id"])
         self._emit("preview", preview)
         self.say(preview["summary"])
@@ -395,6 +578,11 @@ class Turn:
                 dish_id = change.dish_id.strip().upper()
                 if dish_id not in self._shown and dish_id not in self.said.upper():
                     raise Refused("UNKNOWN_DISH: Use a dish id that a tool gave you in this chat.")
+                card = self._cards().get(dish_id)
+                is_new = change.quantity and dish_id not in _portions(self.cart)
+                if card and is_new and self.has_to_agree:
+                    self.proposed = self.proposed or card
+                    return "The user has to agree first, so they are asked."
                 await self.change_cart(dish_id, change.quantity, change.mode)
                 return prompt.cart_in_short(self.cart)
             case "view_cart":
@@ -415,11 +603,30 @@ class Turn:
                 if not self.may_ask:
                     raise Refused("ALREADY_ASKED: You asked last time. Now choose for them.")
                 question = str(sent.get("question") or "What do you feel like?")
-                self.ask(question, _texts(sent.get("options"))[:4])
+                possible = {o: self._can_have(o) for o in _texts(sent.get("options"))}
+                if self.only_substitutes and True not in possible.values():
+                    raise Refused("NOTHING_FITS: Offer them the closest alternative, by its name.")
+                self.ask(question, [o for o in possible if possible[o] is not False][:4])
                 return "Asked."
             case "avoid_allergens":
                 return self.avoid(_texts(sent.get("allergens")))
         raise Refused(f"UNKNOWN_TOOL: There is no tool called {name} here.")
+
+    def _can_have(self, option: str) -> bool | None:
+        """Whether an answer that a model suggests is food that they can order here. None if it
+        names no food, such as "Mild"."""
+        wish, menu = catalog.understand(option), menus.current()
+        if not (wish.dishes or wish.unknown):
+            return None
+        named = [set(tokens(name)) for name in wish.dishes]
+        return any(
+            any(words <= food_words(dish.name, place.cuisine) for words in named)
+            and not diet.why_blocked(self.user, dish)
+            and not self.against_chat_rules(dish.id)
+            for place in menu.in_city(self.user.city)
+            if place.is_open
+            for dish in menu.dishes[place.id]
+        )
 
     def avoid(self, named: list[str]) -> str:
         """Adds to what may not be in the food. Nothing a model does can take it away again."""
@@ -428,6 +635,8 @@ class Turn:
         if set(tags) - set(self.memory.allergens):
             self.memory.allergens = sorted({*self.memory.allergens, *tags})
             self.rules_changed()
+            if self.proposed and self.against_chat_rules(self.proposed["dish_id"]):
+                self.proposed = None
         text = f"Noted: {', '.join(tags)}." if tags else ""
         if unknown:
             text += f" The menus don't list {speak.listed(unknown)}. Tell them you can't check it."
@@ -473,11 +682,19 @@ def _texts(sent: object) -> list[str]:
     return [text for item in items if (text := str(item).strip())]
 
 
+def _is_a(dish_id: str, name: str) -> bool:
+    """Whether a dish answers to "dosa" or "south indian"."""
+    if (dish := menus.current().dish.get(dish_id)) is None:
+        return False
+    cuisine = menus.current().restaurant(dish.restaurant_id).cuisine
+    return set(tokens(name)) <= food_words(dish.name, cuisine)
+
+
 def _portions(cart: dict) -> dict[str, int]:
     return {line["dish_id"]: line["quantity"] for line in cart["items"]}
 
 
-def _dishes_in(result: dict) -> tuple[list[dict], bool]:
+def dishes_in_reply(result: dict) -> tuple[list[dict], bool]:
     """All dishes in a search or menu reply, the best of each restaurant first."""
     if place := result.get("restaurant"):
         where = {"restaurant_id": place["restaurant_id"], "restaurant_name": place["name"]}

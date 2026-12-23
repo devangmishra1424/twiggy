@@ -26,6 +26,8 @@ DOSA = {"paneer", "masala", "dosa"}
         ("is it eggless", Question(["egg"])),
         ("is it vegan?", Question(["dairy", "egg"], ["veg"])),
         ("is there onion or garlic in it?", Question(vegetables=["onion", "garlic"])),
+        ("is it halal?", Question(unstated=["halal"])),
+        ("how many calories are in it", Question(unstated=["calories"])),
         ("what is in it?", Question(everything=True)),
         ("what allergens does it have", Question(everything=True)),
         ("is it safe?", Question(everything=True)),
@@ -87,6 +89,7 @@ async def me(request, chat, model):
         ("is it veg?", "Paneer Masala Dosa is vegetarian."),
         ("is it jain?", "Paneer Masala Dosa is not marked Jain-friendly."),
         ("is there onion in it?", "The menu doesn't say if there is onion in Paneer Masala Dosa."),
+        ("is it halal?", "The menus don't say anything about 'halal', so I can't check that."),
         (
             "what is in it?",
             "Paneer Masala Dosa: ₹180, vegetarian, spice 4 of 5, contains dairy.",

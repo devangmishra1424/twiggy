@@ -10,7 +10,7 @@ no yes. Hindi gets here in Latin letters, see app/core/hindi.py.
 import re
 from typing import NamedTuple
 
-from app.core.wishes import NUMBERS
+from app.core.wishes import NUMBERS, tokens
 
 _YES = (
     r"y|ye+s+|ye+a+h*|ye+p+|yu+p+|sure|ok+|ok+a+y+|k|confirm(?:ed)?|proceed|absolutely|definitely|"
@@ -42,7 +42,7 @@ _YES_TO = {
     "cancel": rf"cancel(?: (?:{_THAT}|the order|my order))?",
 }
 _NO_TO = {
-    "add": r"something else|keep my cart",
+    "add": r"keep my cart",  # and "no, something else" is a command
     "take_out": rf"keep {_THAT}",
     "cancel": rf"keep (?:{_THAT}|the order|my order)",
 }
@@ -86,6 +86,19 @@ def asks_about_it(text: str) -> bool:
     return _ABOUT_IT.search(_clean(text)) is not None
 
 
+JUST_LOOKING = re.compile(
+    r"\b(?:show|list|options?|what|which|suggest\w*|recommend|ideas|(?:any|an) idea|browse|"
+    r"dikhao|batao|kya)\b"
+)
+_WANTS_IT = re.compile(r"\b(?:order|get|add|give|need|chahiye|mangwa\w*|manga\w*)\b")
+
+
+def only_looks(text: str) -> bool:
+    """ "Show me some desserts", as opposed to "get me a dessert"."""
+    text = text.lower()
+    return JUST_LOOKING.search(text) is not None and not _WANTS_IT.search(text)
+
+
 def _only(text: str, words: str, phrases: str) -> bool:
     marked = re.sub(rf"(?<!\S)(?:{phrases})(?!\S)", "+", text)
     marked = re.sub(rf"(?<!\S)(?:{words})(?!\S)", "+", marked)
@@ -114,6 +127,13 @@ _UNIT = r"(?: (?:plates?|portions?|pieces?|servings?))?"
 _IT = r"(?:it|that|this|them|the quantity|quantity)"
 _ORDER = r"(?:my |the |this |that |mera |last )*(?:order|food|khana)"
 
+_SOME = r"(?:(?:something|some other dish|one|an?|the) )?(?:(?:a )?(?:bit|little|lot|way|much) )*"
+_COMPARED = (
+    r"(?:less spicy|milder|not (?:so|as|that|too) spicy|spicier|more spicy|hotter|cheaper|"
+    r"less expensive|too (?:spicy|hot|expensive|costly|pricey))"
+)
+_ONE = r"(?: (?:one|dish|option|version|thing|food))?"
+
 _COMMANDS = {
     "quantity": [
         rf"(?:make|change|set|keep) {_IT}(?: to)? {_NUMBER}{_UNIT}",
@@ -125,6 +145,22 @@ _COMMANDS = {
         r"(?:(?:add|order|get(?: me)?|give me|i want|i will take|ill take|ill have|lets go with|"
         rf"go with|take) )?(?:the )?{_PLACE}(?: (?:one|option|dish|wala|waala))?"
         r"(?: to (?:the |my )?cart)?"
+    ],
+    "swap": [
+        rf"(?:swap|replace|change|exchange|switch)(?: out)? (?:the |my )?[a-z ]+? "
+        rf"(?:for|with|to|by) {_SOME}{_COMPARED}{_ONE}",
+        r"(?:(?:make|get|give|find|show|choose|pick|suggest|want|need|prefer|i want|i need|id like|"
+        rf"id prefer|i prefer)(?: me)?(?: {_IT})? )?{_SOME}{_COMPARED}{_ONE}",
+        rf"(?:{_IT}|its|thats|the food|food)(?: is| was| looks| sounds| seems)? {_SOME}{_COMPARED}"
+        r"(?: for (?:me|us))?",
+    ],
+    "others": [
+        r"(?:(?:show|give|find|get|suggest)(?: me)? |i want |id like )?"
+        r"(?:something|anything) (?:else|different)",
+        r"(?:(?:show|give|suggest)(?: me)? |see )?(?:some |any |the )?(?:other|more|different) "
+        r"(?:options?|choices|ones|dishes|suggestions|ideas)",
+        r"what else(?: (?:do you have|have you got|is there|can i (?:get|have|order)))?",
+        r"show (?:me )?more|(?:kuch )?aur (?:dikhao|batao|options?)|kuch (?:aur|alag)",
     ],
     "track": [
         rf"(?:where is|wheres|track|show|check) {_ORDER}(?: status)?",
@@ -170,8 +206,11 @@ class Command(NamedTuple):
     words: str = ""
 
 
-def read_command(text: str) -> Command | None:
+def read_command(text: str, *, choosing: bool = False) -> Command | None:
+    """`choosing` is for a reply to "Which one?", where a bare "2" means the second one."""
     text = _clean(text)
+    if choosing and re.fullmatch(r"[1-6]", text):
+        return Command("pick", number=int(text))
     for kind, patterns in _COMMANDS.items():
         for pattern in patterns:
             if m := re.fullmatch(rf"{_BEFORE}(?:{pattern}){_AFTER}", text):
@@ -183,6 +222,22 @@ def read_command(text: str) -> Command | None:
                     number = NUMBERS.get(said) or int(said)
                 return Command(kind, number, found.get("words") or "")
     return None
+
+
+_CHOOSING = (
+    r"\b(?:the|that|this|one|with|from|it|its|is|i|id|ill|like|want|take|have|get|give|add|me|just|"
+    r"only|mean|meant|please|pls|plz|genie|to|my|cart|order|wala|waala|wali|waali|chahiye)\b"
+)
+
+
+def chosen(text: str, options: list[str]) -> str | None:
+    """The one option that "the egg one" or "the second one" means. None if that isn't clear."""
+    command = read_command(text, choosing=True)
+    if command and command.kind == "pick" and options and command.number <= len(options):
+        return options[command.number - 1 if command.number > 0 else -1]
+    words = set(tokens(re.sub(_CHOOSING, " ", _clean(text))))
+    fitting = [name for name in dict.fromkeys(options) if words and words <= set(tokens(name))]
+    return fitting[0] if len(fitting) == 1 and "?" not in text else None
 
 
 # --- Who someone is, as opposed to what they want right now ---

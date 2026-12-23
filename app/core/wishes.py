@@ -213,7 +213,7 @@ class Wishes(BaseModel):
     portions: dict[str, int] = {}  # {"masala dosa": 3}, for the dishes that came with a number
     either: bool = False  # "a dosa or an upma", so one of them is enough
     people: int | None = None  # "for two"
-    unknown: list[str] = []  # words that no menu uses, such as "pizza" or "halal"
+    unknown: list[str] = []  # words that no menu uses, such as "pizza"
     unsure: list[str] = []  # allergens named without a clear "no", where one may be meant
     tastes: list[str] = []  # such as "filling", which no menu says anything about
     unstated: list[str] = []  # such as "halal", which nobody may promise for the same reason
@@ -523,7 +523,7 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
             avoiding = "done"
             continue
         avoiding = None
-        if _singular(word) in UNSTATED:
+        if is_unstated(word):
             wishes.unstated.append(word)
         elif _singular(word) in TASTES and word not in vocabulary:
             wishes.tastes.append(word)
@@ -596,6 +596,11 @@ def _is_filler(word: str) -> bool:
 
 def _is_small_talk(word: str) -> bool:
     return word in SMALL_TALK or _singular(word) in SMALL_TALK
+
+
+def is_unstated(word: str) -> bool:
+    """Whether a word, such as "halal", asks for something that no menu here tells."""
+    return word in UNSTATED or _singular(word) in UNSTATED
 
 
 def _finish(phrase: list[str], wishes: Wishes, count: int) -> int:

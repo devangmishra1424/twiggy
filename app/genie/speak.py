@@ -11,7 +11,9 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 from app.core import diet
-from app.core.wishes import read_wishes
+from app.core.menus import Menus
+from app.core.small_talk import UNSTATED
+from app.core.wishes import read_wishes, tokens
 
 # Our tools also give advice to assistants ("Ask the user which place they mean").
 _ADVICE = re.compile(
@@ -53,6 +55,21 @@ def listed(names: Iterable[str], word: str = "and") -> str:
     """ "Dosa, Vada and Idli" """
     *others, last = list(names) or [""]
     return f" {word} ".join(filter(None, [", ".join(others), last]))
+
+
+def quoted(words: Iterable[str], word: str) -> str:
+    return listed((f"'{w}'" for w in words), word)
+
+
+def why_picked(dishes: list[dict], place: str) -> str:
+    """ "I picked Dal Makhani from Tadka Express 33: good for lunch and rated 4.6." """
+    picked = f"I picked {listed(dish['name'] for dish in dishes)} from {place}"
+    reasons = listed(r[0].lower() + r[1:] for r in dishes[0].get("why", []))
+    return f"{picked}: {reasons}." if reasons else f"{picked}."
+
+
+def nobody_can_tell(words: Iterable[str]) -> str:
+    return f"The menus don't say anything about {quoted(words, 'and')}, so I can't check that."
 
 
 DIETS = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
@@ -108,10 +125,22 @@ _A_DIET = re.compile(
     r"\b(?:vegetarian|jain|eggetarian|(?:pure|is|are|all) veg|veg (?:dish|option|choice|one)s?)\b",
     re.IGNORECASE,
 )
+_UNSTATED = re.compile(rf"\b(?:{'|'.join(sorted(UNSTATED))})s?\b", re.IGNORECASE)
 _IF_YOU = re.compile(r"\b(?:once|after|when|if|until|unless) you\b", re.IGNORECASE)
 _NOT_YET = re.compile(
     r"\b(?:not|nothing|never|before|once|until|unless|if|when|will|nahi|to be)\b|n['’]t\b|नहीं"
     r"|\b(?:after|as soon as) you\b",
+    re.IGNORECASE,
+)
+# "I'll find you a dairy-free one" and "I'll place the order", which some models say and then stop.
+_I_WILL = r"\b(?:i['’]?ll|i will|let me(?! know)|i['’]?m going to|i am going to)\b"
+_LATER = re.compile(
+    rf"{_I_WILL}[^.!?]{{0,25}}?\b(?:find|look|search|check|see what|browse)\b"
+    rf"|{_I_WILL} (?:now |then |just |go ahead and )*(?:place|order|book)\b"
+    r"|\bi(?:['’]?m| am) (?:now )?(?:looking|searching|checking)\b|^\W*(?:searching|checking)\b"
+    r"|\b(?:one moment|just a (?:moment|minute|sec(?:ond)?)|hang on|please wait)\b"
+    r"|\b(?:dhoo?ndh?|dekh|check kar)(?:ta|ti| raha| rahi| leta| leti)? (?:hoon|hun|hu)\b"
+    r"|(?:देख|ढूंढ|ढूँढ|खोज)(?:ता|ती| रहा| रही| लेता| लेती) (?:हूँ|हूं)",
     re.IGNORECASE,
 )
 # Names of tools, ids, code, and a model that thinks aloud ("The user wants a dosa, so ...").
@@ -124,6 +153,13 @@ _SENTENCE_ENDS = re.compile(
 )
 _MINUTES = re.compile(r"\b(\d+)(?: ?(?:-|–|to) ?(\d+))?[ -]?min(?:ute)?s?\b", re.IGNORECASE)
 _RATING = re.compile(r"(?<![\d.])[0-5]\.\d(?!\d)")
+_SIZE = re.compile(r" \([^)]*\)$")  # "Kadai Paneer (Large)"
+_NAME = re.compile(r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)+")  # models write dishes like this
+# "Then no Egg Dosa", "milder than the Egg Dosa"
+_NOT_THIS_ONE = re.compile(
+    r"(?:\b(?:no|not|without|instead of|than|unlike|except|skip|avoid|remove|leave out|drop)"
+    r"|n['’]t)\b[^.,;:!?\n]{0,15}$"
+)
 _AMOUNT = re.compile(
     r"(?:₹|\brs\.?|\binr) ?(\d[\d,]*)|\b(\d[\d,]*) ?(?:rs\b|rupees?\b|rupaye?\b)", re.IGNORECASE
 )
@@ -169,6 +205,33 @@ def promised_diet(sentence: str) -> str:
     return read_wishes(sentence, set()).diet or "nonveg"
 
 
+def dishes_named_in(text: str, cards: list[dict]) -> list[dict]:
+    """The dishes that a text recommends or lists, in its order."""
+    by_name: dict[str, list[dict]] = {}
+    for card in cards:
+        by_name.setdefault(_SIZE.sub("", card["name"].lower()), []).append(card)
+    if not by_name:
+        return []
+    text, named = text.lower(), []
+    # The longest first, as "Paneer Biryani" is also in "Hyderabadi Paneer Biryani".
+    names = "|".join(re.escape(name) for name in sorted(by_name, key=len, reverse=True))
+    for found in re.finditer(names, text):
+        if _NOT_THIS_ONE.search(text[: found.start()]):
+            continue
+        after = text[found.end() :].split("\n")[0][:50]
+
+        def told_apart(card: dict, after=after) -> tuple[bool, bool, bool]:
+            """Several restaurants sell a "Kadai Paneer", in several sizes."""
+            size = _SIZE.search(card["name"].lower())
+            place = re.sub(r" \d+$", "", card["restaurant_name"].lower())
+            return card["price"] in amounts(after), place in text, bool(size) and size[0] in after
+
+        best = max(by_name[found[0]], key=told_apart)
+        if best not in named:
+            named.append(best)
+    return named
+
+
 class Facts(NamedTuple):
     """What is true at the moment when a model's text is checked."""
 
@@ -176,19 +239,38 @@ class Facts(NamedTuple):
     cart_changed: bool = False
     in_cart: Sequence[dict] = ()
     on_screen: Sequence[dict] = ()  # dish cards
+    may_change: bool = False  # the model goes on after this text, so it can still add a dish
     # What code leaves out for this user anyway, so a model may say so before it has a dish.
     avoided: Collection[str] = ()
     diet: str = "nonveg"
 
 
+def _promise(sentence: str, facts: Facts) -> tuple[set[str], str] | None:
+    """The allergens and the diet it speaks of, beyond what code makes sure of anyway."""
+    absent, kind = promised_absent(sentence) - set(facts.avoided), promised_diet(sentence)
+    if absent or diet.stricter(kind, facts.diet) != facts.diet:
+        return absent, kind
+    return None
+
+
+def _promises_too_early(sentence: str, facts: Facts) -> bool:
+    """ "It has no nuts", about an order that the next step may change."""
+    promise = facts.may_change and _promise(sentence, facts)
+    return bool(promise) and not _named(sentence, facts)
+
+
+def _named(sentence: str, facts: Facts) -> list[dict]:
+    dishes = [*facts.in_cart, *facts.on_screen]
+    return [dish for dish in dishes if dish["name"].lower() in sentence.lower()]
+
+
 def _broken_promise(sentence: str, facts: Facts) -> str | None:
     """ "It has no nuts", when the menu lists nuts, or when there is no dish to speak of."""
-    absent, kind = promised_absent(sentence) - set(facts.avoided), promised_diet(sentence)
-    if not absent and diet.stricter(kind, facts.diet) == facts.diet:
+    promise = _promise(sentence, facts)
+    if promise is None:
         return None
-    dishes = [*facts.in_cart, *facts.on_screen]
-    named = [d for d in dishes if d["name"].lower() in sentence.lower()]
-    for shown in named or facts.in_cart or facts.on_screen:
+    absent, kind = promise
+    for shown in _named(sentence, facts) or facts.in_cart or facts.on_screen:
         name, dish = shown["name"], SimpleNamespace(**shown)
         if inside := sorted(absent & diet.dish_allergens(dish)):
             return f"{name} contains {diet.in_words(inside)}."
@@ -196,7 +278,9 @@ def _broken_promise(sentence: str, facts: Facts) -> str | None:
             return f"The menu doesn't say if {name} has {listed(unlisted, 'or')}."
         if not diet.fits_diet(kind, dish):
             return f"The menu doesn't mark {name} as {DIETS[kind]}."
-    return None if dishes else "There is no dish yet, so don't say what it is or contains."
+    if facts.in_cart or facts.on_screen:
+        return None
+    return "There is no dish yet, so don't say what it is or contains."
 
 
 def amounts(text: str) -> set[int]:
@@ -212,12 +296,22 @@ class ModelText:
     """Passes a model's text on, sentence by sentence, while it is still being written.
 
     A sentence with a price, a rating or a time that no tool gave is dropped, and so is one about
-    a food that the menus can't tell. Claims and questions wait until the tool calls of the same
-    message have run.
+    something that the menus don't tell. Claims, names that no tool gave and questions wait until
+    the tool calls of the same message have run.
     """
 
-    def __init__(self, say: Callable[[str], None], has_read: str, cannot_check: Iterable[str] = ()):
+    def __init__(
+        self,
+        say: Callable[[str], None],
+        has_read: str,
+        menu: Menus,
+        cannot_check: Iterable[str] = (),
+        wait: bool = False,
+    ):
         self._say = say
+        self._menu = menu
+        self._words_read = set(tokens(has_read))
+        self._wait = wait  # show nothing yet, as it may all be a guess
         self._last_character = ""
         self._prices = {n * a for a in amounts(has_read) for n in range(1, 11)}
         self._ratings = set(_RATING.findall(has_read))
@@ -228,6 +322,7 @@ class ModelText:
         self.shown = False  # at least one sentence
         self.asked = False  # with a question that is shown
         self.asked_in_vain = False  # with one that was cut off
+        self.put_off = False  # with "I'll find something". Nobody gets to read that
 
     def add(self, piece: str) -> None:
         self._unfinished += re.sub(r"[*`#]+", "", piece)
@@ -237,21 +332,39 @@ class ModelText:
 
     def _take(self, sentence: str) -> None:
         sentence = _without_ids(sentence)
+        if _LATER.search(sentence) and not _IF_YOU.search(sentence):
+            self.put_off = True
+            return
         if (
             not sentence.strip()
             or _FOR_MACHINES.search(sentence)
+            or _UNSTATED.search(sentence)  # "it is halal"
             or amounts(sentence) - self._prices
             or _minutes(sentence) - self._minutes
             or set(_RATING.findall(sentence)) - self._ratings
             or any(word in sentence.lower() for word in self._cannot_check)
         ):
             return
-        claims = (claims_an_order, claims_a_cancellation, claims_a_change, promised_absent)
+        claims = (
+            *(claims_an_order, claims_a_cancellation, claims_a_change, promised_absent),
+            self._made_up,
+        )
         is_claim = any(claim(sentence) for claim in claims) or promised_diet(sentence) != "nonveg"
-        if self._held or is_claim or _is_question(sentence):
+        if self._wait or self._held or is_claim or _is_question(sentence):
             self._held.append(sentence)
         else:
             self._show(sentence)
+
+    def _made_up(self, sentence: str) -> str | None:
+        """ "Tofu Butter Masala": no menu mentions tofu, and nor does anything it has read."""
+        for found in _NAME.finditer(sentence):
+            name, starts = found[0].lower(), not re.search(r"\w", sentence[: found.start()])
+            if starts and name.partition(" ")[2] in self._menu.names:
+                continue  # "Grab Kadai Paneer"
+            unknown = read_wishes(name, self._menu.vocabulary).unknown
+            if name not in self._menu.names and set(tokens(" ".join(unknown))) - self._words_read:
+                return found[0]
+        return None
 
     def _show(self, sentence: str) -> None:
         if self._last_character.strip() and sentence.lstrip() == sentence:
@@ -274,10 +387,13 @@ class ModelText:
                 or any(line["name"].lower() in sentence.lower() for line in facts.in_cart)
             ):
                 return "The cart did not change. If they asked for a change, use add_to_cart."
+            if name := self._made_up(sentence):
+                return f"No menu has {name}. Name only what a tool gave you."
             return _broken_promise(sentence, facts)
 
         self._take(self._unfinished)
-        held, self._held, self._unfinished = self._held, [], ""
+        held = [s for s in self._held if not _promises_too_early(s, facts)]
+        self._held, self._unfinished = [], ""
         wrong = next(filter(None, map(wrong_with, held)), None)
         for sentence in held:
             if wrong_with(sentence):
