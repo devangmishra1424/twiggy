@@ -63,7 +63,8 @@ SMALL_TALK = set(
     october november december spring summer autumn winter monsoon season sunny hot humid snow
     wind windy storm
 
-    birthday anniversary wedding celebration festival festive diwali holi eid christmas xmas
+    birthday anniversary wedding celebration festival festive diwali holi eid christmas xmas merry
+    mubarak blessed bon appetit netflix
     pongal onam puja iftar sehri suhoor occasion event function gathering meeting conference
     exam test study studying class school college university hostel hotel airport station train
     traffic sun weather hospital doctor medicine headache stomach tongue mouth teeth hand diet
@@ -88,7 +89,8 @@ SMALL_TALK = set(
     invoice wallet app application website site phone mobile bot robot assistant ai chatgpt
     computer screen button link account profile password login message chat email photo
     picture video music song question query request response details detail info information
-    review reviews feedback complaint support service quality experience
+    review reviews feedback complaint support service quality experience summary estimate estimated
+    prep preparation placed
 
     bahut bohot thoda thodi thode zyada jyada kam kal parso subah shaam sham raat dopahar din
     hafte kyun kyu kyo kaise kaisa kaisi kahan kaha kab kaun kitna kitni kitne wahi yahi aisa

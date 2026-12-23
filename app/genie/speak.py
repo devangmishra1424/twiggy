@@ -323,7 +323,7 @@ class ModelText:
         for found in _NAME.finditer(sentence):
             name, starts = found[0].lower(), not re.search(r"\w", sentence[: found.start()])
             if starts and name.partition(" ")[2] in self._menu.names:
-                continue  # "Grab Kadai Paneer"
+                continue  # "Relish Kadai Paneer"
             unknown = read_wishes(name, self._menu.vocabulary).unknown
             if name not in self._menu.names and set(tokens(" ".join(unknown))) - self._words_read:
                 return found[0]

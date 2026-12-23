@@ -121,11 +121,12 @@ def test_a_model_that_thinks_aloud():
         ("They are from Paneer Palace.", "Paneer Palace"),
         ("They are from Spice House 7.", None),  # that one exists
         ("They are from Zorblax Inn 7.", None),
-        ("Grab Kadai Paneer while it is hot.", None),  # "grab" is no part of the name
+        ("Relish Kadai Paneer while it is hot.", None),  # "relish" is no part of the name
         ("I'd take the Paneer Butter Masala.", None),
         ("Paneer Masala, or a Special Kadai Paneer", None),
         ("The user said Mushroom Biryani", None),  # that sentence never gets that far
-        ("Happy Birthday! It is a Veg Biryani.", None),
+        ("Merry Christmas! It is a Veg Biryani.", None),
+        ("Order Summary, with the Estimated Delivery Time.", None),
         ("So a Soya Biryani it is.", None),  # these words were in what it has read
     ],
 )

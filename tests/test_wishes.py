@@ -472,6 +472,7 @@ def test_words_in_a_script_that_code_cannot_read():
         ("honestly, I guess a masala dosa after work", {"dishes": ["masala dosa"]}),
         ("oh wait, it's my girlfriend's birthday on Friday", {}),
         ("I'll have a better vada", {"dishes": ["vada"]}),  # not a butter vada
+        ("Merry Christmas! Some quick bites, please", {"sort_by": "eta"}),
         ("something warm and filling", {"tastes": ["warm", "filling"]}),
         # A dish word stays one, and what matters for someone's health is never dropped in silence.
         ("a light lunch", {"dishes": ["light"]}),

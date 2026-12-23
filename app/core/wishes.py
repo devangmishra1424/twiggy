@@ -434,7 +434,7 @@ def _read_order(reader: _Reader, wishes: Wishes) -> None:
         wishes.usual = True
     for order, words in (
         ("price", r"(?:cheap(?:est|er)?|budget|affordable|inexpensive|sast[aie])\b(?: eats)?"),
-        ("eta", r"(?:(?:fast|quick|soon)(?:est|er|ly)?|jaldi|asap|nearest|closest)\b(?: bite)?"),
+        ("eta", r"(?:(?:fast|quick|soon)(?:est|er|ly)?|jaldi|asap|nearest|closest)\b(?: bites?)?"),
         ("rating", r"(?:best|top|highly|highest|popular|famous)\b(?: rated| rating)?"),
     ):
         if reader.take(rf"\b{words}"):
