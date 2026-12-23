@@ -36,6 +36,7 @@ from app.core.views import (
     RestaurantView,
     SearchResult,
     SuggestedDish,
+    rupees,
 )
 from app.core.wishes import SortBy, Wishes, describe, food_words, read_wishes, tokens
 from app.models import Dish, Restaurant, User
@@ -155,6 +156,12 @@ async def search(
         notes.append(
             "No preference was given, so these are general picks. If the user has not said what "
             "they feel like, ask one short question before choosing for them."
+        )
+    cheapest = min((o.dish.price for o in fits), default=0)
+    if user.budget is not None and cheapest > user.budget and wishes.max_price is None:
+        notes.append(
+            f"Everything that matches costs more than the user's usual {rupees(user.budget)} "
+            f"budget. The cheapest is {rupees(cheapest)}. Tell them before adding it."
         )
     notes += what_was_not_checked(wishes)
 

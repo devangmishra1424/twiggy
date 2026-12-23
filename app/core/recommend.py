@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
+from app.core.views import rupees
 from app.models import Dish, Order, OrderItem, Restaurant, User
 
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -80,5 +81,5 @@ def score(
         why.append(f"Arrives in {eta_minutes} min")
     if user.budget is not None and dish.price > user.budget:
         points -= 5
-        why = [f"₹{dish.price - user.budget} over the usual budget"]
+        why = [f"{rupees(dish.price - user.budget)} over the usual budget"]
     return points, why

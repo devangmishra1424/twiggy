@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import catalog, diet, eta
 from app.core.errors import RuleError
-from app.core.views import CartLine, CartView
+from app.core.views import CartLine, CartView, rupees
 from app.models import Cart, CartItem, Dish, Restaurant, User
 
 MAX_QUANTITY = 50
@@ -113,17 +113,7 @@ async def empty_cart(session: AsyncSession, cart: Cart) -> None:
 
 async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None) -> CartView:
     items = await load_items(session, user)
-    lines = [
-        CartLine(
-            dish_id=i.dish_id,
-            name=i.dish.name,
-            veg_type=i.dish.veg_type,
-            quantity=i.quantity,
-            unit_price=i.dish.price,
-            line_total=i.dish.price * i.quantity,
-        )
-        for i in items
-    ]
+    lines = [cart_line(i) for i in items]
     total = sum(line.line_total for line in lines)
     over = over_budget_by(user, total)
     restaurant = await session.get(Restaurant, items[0].dish.restaurant_id) if items else None
@@ -133,13 +123,16 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
         travel = eta.travel_minutes(restaurant.lat, restaurant.lng, user.lat, user.lng)
         minutes = max(i.dish.prep_minutes for i in items) + travel
 
-    note = None
-    if not items:
-        note = "The cart is empty."
-    elif over:
-        note = (
-            f"This is ₹{over} over the user's ₹{user.budget} budget. Tell them, and offer to swap "
-            "or remove something."
+    notes = [] if items else ["The cart is empty."]
+    for item in items:  # the profile or the restaurant may have changed since
+        try:
+            check_orderable(user, item.dish, restaurant)
+        except RuleError as refusal:
+            notes.append(refusal.message)
+    if over:
+        notes.append(
+            f"This is {rupees(over)} over the user's {rupees(user.budget)} budget. Tell them, and "
+            "offer to swap or remove something."
         )
     return CartView(
         restaurant_id=restaurant.id if restaurant else None,
@@ -150,7 +143,18 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
         eta_minutes=minutes,
         budget=user.budget,
         over_budget_by=over,
-        note=note,
+        note=" ".join(dict.fromkeys(notes)) or None,
+    )
+
+
+def cart_line(item: CartItem) -> CartLine:
+    return CartLine(
+        dish_id=item.dish_id,
+        name=item.dish.name,
+        veg_type=item.dish.veg_type,
+        quantity=item.quantity,
+        unit_price=item.dish.price,
+        line_total=item.dish.price * item.quantity,
     )
 
 

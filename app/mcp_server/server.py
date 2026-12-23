@@ -140,7 +140,8 @@ async def search_restaurants(
 ) -> SearchResult:
     """Find open restaurants near the user, with dishes they can eat.
 
-    If nothing fits, the result says why and lists safe alternatives.
+    Twiggy knows the user's diet, allergies, budget and address, so don't ask for them. If nothing
+    fits, the result says why and lists safe alternatives.
     """
     async with as_caller() as (session, user):
         return await catalog.search(
@@ -163,7 +164,9 @@ async def search_restaurants(
 @mcp.tool(title="Get menu", annotations=READ_ONLY)
 async def get_menu(
     restaurant_id: Annotated[Id, Field(description="Such as R001")],
-    query: Query = None,
+    query: Annotated[
+        Words | None, Field(description="Only show some dishes, such as 'mild paneer, no nuts'")
+    ] = None,
     veg_only: VegOnly = False,
     max_price: MaxPrice = None,
     min_spice_level: MinSpice = None,
@@ -201,7 +204,10 @@ async def add_to_cart(
         bool, Field(description="Empty a cart from another restaurant first. Ask the user before.")
     ] = False,
 ) -> CartView:
-    """Add a dish, change how many portions there are, or remove it. Returns the whole cart."""
+    """Add a dish, change how many portions there are, or remove it. Returns the whole cart.
+
+    A dish that breaks the user's diet or allergies is refused. Nothing can override that.
+    """
     async with as_caller() as (session, user):
         return await cart.change_cart(session, user, dish_id, quantity, mode, start_new_cart)
 

@@ -127,6 +127,13 @@ async def test_veg_can_be_about_one_of_two_dishes(new_user, run):
     assert all(d.veg_type == "veg" for r in vegetarian.restaurants for d in r.matching_dishes)
 
 
+async def test_a_search_above_the_budget_says_so(new_user, run):
+    user = await new_user(budget=100)
+    dear = await run(catalog.search, user, query="noodles")
+    assert "usual ₹100 budget. The cheapest is ₹170" in dear.note
+    assert (await run(catalog.search, user, query="dosa")).note is None  # one costs ₹80
+
+
 async def test_my_usual(new_user, run):
     user = await new_user()
     nothing = await run(catalog.search, user, query="my usual")

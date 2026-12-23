@@ -11,6 +11,10 @@ Id = Annotated[str, Field(max_length=64)]
 Words = Annotated[str, Field(max_length=500)]
 
 
+def rupees(amount: int) -> str:
+    return f"₹{amount:,}"
+
+
 class OrderStatus(StrEnum):
     PLACED = "PLACED"
     ACCEPTED = "ACCEPTED"
@@ -149,7 +153,8 @@ class Preview(BaseModel):
     eta_minutes: int
     over_budget_by: int
     second_yes_reasons: list[str] = Field(
-        description="If not empty, this order needs two rounds of preview and yes"
+        description="Such as 'above ₹2,000'. If there are any, this order needs two rounds of "
+        "preview and yes"
     )
     is_second_check: bool = Field(
         description="True if the user already said yes once, and this is the second round"

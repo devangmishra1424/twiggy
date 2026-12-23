@@ -141,6 +141,7 @@ async def test_a_profile_change_after_the_preview_is_rechecked(new_user, run):
         )
 
     allergic = await run(become_allergic)
+    assert "peanut" in (await run(cart.cart_view, allergic)).note
     await refused("ALLERGEN_BLOCKED", run(checkout.place, allergic, shown.confirmation_id))
 
     async def move_house(session):
@@ -171,13 +172,19 @@ async def test_a_price_change_after_the_preview_is_noticed(new_user, run):
 
 @pytest.mark.parametrize(
     ("budget", "portions", "expected"),
-    [(None, 3, "above ₹2000"), (500, 1, "over the user's ₹500 budget"), (5000, 3, "above ₹2000")],
+    [
+        (None, 3, "above ₹2,000"),
+        (5000, 3, "above ₹2,000"),
+        (500, 1, "₹200 over the usual ₹500 budget"),
+        (500, 3, "above ₹2,000 and ₹1,600 over the usual ₹500 budget"),
+    ],
 )
 async def test_big_orders_need_a_second_yes(new_user, run, budget, portions, expected):
     user = await new_user(budget=budget)
     await run(cart.change_cart, user, "D9008", portions)  # 700 each
     first = await run(checkout.preview, user)
-    assert expected in " ".join(first.second_yes_reasons)
+    assert expected == " and ".join(first.second_yes_reasons)
+    assert f"That is {expected}." in first.summary
     assert not first.is_second_check and "Shall I" in first.summary
 
     asked = await run(checkout.place, user, first.confirmation_id)

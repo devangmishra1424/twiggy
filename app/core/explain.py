@@ -6,7 +6,7 @@ with a reason they can pass on: blocked by an allergy, too expensive, not sold i
 
 from app.core.match import Named, Option, overlap
 from app.core.recommend import base_name
-from app.core.views import BlockedMatch
+from app.core.views import BlockedMatch, rupees
 from app.core.wishes import Wishes
 from app.models import Restaurant
 
@@ -97,7 +97,7 @@ def _missed_limits(w: Wishes, safe: list[Option]) -> list[str]:
     spiciest = max(o.dish.spice_level for o in safe)
     missed = []
     if w.max_price is not None and cheapest > w.max_price:
-        missed.append(f"the cheapest costs ₹{cheapest}")
+        missed.append(f"the cheapest costs {rupees(cheapest)}")
     if w.max_eta_minutes is not None and fastest > w.max_eta_minutes:
         missed.append(f"the fastest takes {fastest} minutes")
     if w.min_rating is not None and rating < w.min_rating:

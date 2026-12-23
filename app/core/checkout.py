@@ -22,6 +22,7 @@ from app.config import get_settings
 from app.core import clock, diet, eta
 from app.core.cart import (
     allergens_in,
+    cart_line,
     check_orderable,
     empty_cart,
     load_items,
@@ -31,7 +32,7 @@ from app.core.cart import (
 from app.core.catalog import get_restaurant
 from app.core.errors import RuleError
 from app.core.orders import order_view
-from app.core.views import CartLine, PlaceOrderResult, Preview
+from app.core.views import PlaceOrderResult, Preview, rupees
 from app.models import Cart, CartItem, Confirmation, Order, OrderItem, Restaurant, User
 
 
@@ -47,25 +48,25 @@ async def preview(session: AsyncSession, user: User, max_total: int | None = Non
     if max_total and total > max_total:
         raise RuleError(
             "OVER_LIMIT",
-            f"The cart costs ₹{total}, which is ₹{total - max_total} over the ₹{max_total} limit "
-            "the user set for this order. No confirmation id was issued. Swap or remove a dish, "
-            "or ask the user if they want to raise the limit.",
+            f"The cart costs {rupees(total)}, which is {rupees(total - max_total)} over the "
+            f"{rupees(max_total)} limit the user set for this order. No confirmation id was "
+            "issued. Swap or remove a dish, or ask the user if they want to raise the limit.",
         )
     reasons = second_yes_reasons(user, total)
     second_check = bool(reasons) and await _said_yes_once(session, user, cart, total)
     confirmation = _new_confirmation(user, cart, total, step=2 if second_check else 1)
     session.add(confirmation)
 
-    lines = [_line(i) for i in items]
+    lines = [cart_line(i) for i in items]
     contains = allergens_in(items)
     minutes = _prep(items) + _travel(user, restaurant)
     question = "Are you sure you want to" if second_check else "Shall I"
     summary = [
-        f"{', '.join(f'{i.quantity} x {i.name} (₹{i.line_total})' for i in lines)} "
-        f"from {restaurant.name}. Total ₹{total}.",
+        f"{', '.join(f'{i.quantity} x {i.name} ({rupees(i.line_total)})' for i in lines)} "
+        f"from {restaurant.name}. Total {rupees(total)}.",
+        f"That is {' and '.join(reasons)}." if reasons else "",
         f"Contains {diet.in_words(contains)}." if contains else "",
         f"Delivery to {user.address} in about {minutes} minutes.",
-        *reasons,
         f"{question} place this order?",
     ]
     return Preview(
@@ -100,9 +101,9 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
     if reasons and confirmation.step == 1:
         return PlaceOrderResult(
             status="needs_second_yes",
-            message=f"Not ordered yet. {' '.join(reasons)} Such an order needs a second yes. Call "
-            "preview_order again, show the user the total, and ask if they are sure. Use the new "
-            "confirmation id only if they say yes again.",
+            message=f"Not ordered yet. {rupees(total)} is {' and '.join(reasons)}, so the user has "
+            "to say yes twice. Call preview_order again, show them the result and ask if they are "
+            "sure. Use the new confirmation id only after that second yes.",
         )
 
     order = Order(
@@ -145,10 +146,10 @@ def second_yes_reasons(user: User, total: int) -> list[str]:
     limit = get_settings().high_value_rupees
     reasons = []
     if total > limit:
-        reasons.append(f"The total, ₹{total}, is above ₹{limit}.")
+        reasons.append(f"above {rupees(limit)}")
     over = over_budget_by(user, total)
     if over:
-        reasons.append(f"The total, ₹{total}, is ₹{over} over the user's ₹{user.budget} budget.")
+        reasons.append(f"{rupees(over)} over the usual {rupees(user.budget)} budget")
     return reasons
 
 
@@ -257,14 +258,3 @@ def _prep(items: list[CartItem]) -> int:
 
 def _travel(user: User, restaurant: Restaurant) -> int:
     return eta.travel_minutes(restaurant.lat, restaurant.lng, user.lat, user.lng)
-
-
-def _line(item: CartItem) -> CartLine:
-    return CartLine(
-        dish_id=item.dish_id,
-        name=item.dish.name,
-        veg_type=item.dish.veg_type,
-        quantity=item.quantity,
-        unit_price=item.dish.price,
-        line_total=item.dish.price * item.quantity,
-    )
