@@ -286,3 +286,15 @@ async def cancel_order(order_id: Id) -> OrderView:
     """Cancel an order. This works until it is out for delivery."""
     async with as_caller() as (session, user):
         return await orders.cancel(session, user, order_id)
+
+
+mcp_app = mcp.http_app(
+    path="/mcp",
+    # All state is in the database, so any request can follow a restart.
+    stateless_http=True,
+    # Plain JSON replies. Our tools answer at once, and some proxies hold back event streams.
+    json_response=True,
+    # This guard is for unprotected servers on localhost. Here every call needs a bearer token,
+    # and behind a hosting proxy the guard would reject the public hostname.
+    host_origin_protection=False,
+)

@@ -25,6 +25,18 @@ class Settings(BaseSettings):
     # dish leaves two real minutes to cancel, and a delivery takes 5 to 12 minutes to watch.
     order_sim_speed: float = 5
 
+    # Genie's models, tried from left to right. One without a key is skipped, and with no keys at
+    # all Genie works with plain rules only.
+    genie_models: str = (
+        "gemini:gemini-3.5-flash-lite,gemini:gemini-3.1-flash-lite,"
+        "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b"
+    )
+    gemini_api_key: str = ""
+    groq_api_key: str = ""
+    # Any other server with OpenAI's chat format: "other:model-name" in genie_models.
+    other_base_url: str = ""
+    other_api_key: str = ""
+
     # Web and MCP tokens last past the 31 January review window.
     token_ttl_days: int = 60
     eval_token_ttl_days: int = 7

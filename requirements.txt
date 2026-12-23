@@ -81,6 +81,7 @@ httptools==0.9.0
     # via uvicorn
 httpx2==2.18.1
     # via
+    #   twiggy-genie (pyproject.toml)
     #   fastmcp-slim
     #   mcp
 httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
@@ -105,7 +106,9 @@ jsonschema-specifications==2025.9.1
 markdown-it-py==4.4.0
     # via rich
 mcp==2.4.0
-    # via fastmcp-slim
+    # via
+    #   twiggy-genie (pyproject.toml)
+    #   fastmcp-slim
 mcp-types==2.4.0
     # via
     #   fastmcp-slim

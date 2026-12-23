@@ -17,8 +17,10 @@ from fastmcp import Client
 from app import db, seed
 from app.config import get_settings
 from app.core import accounts, clock
+from app.genie import models
 
 TEST_DATA = Path(__file__).parent / "data"
+NO_MODELS = models.Models([])
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -109,3 +111,9 @@ def connect(base_url, eval_token):
         return Client(f"{base_url}/mcp", auth=await eval_token(**profile))
 
     return make
+
+
+@pytest.fixture(autouse=True)
+def no_model(monkeypatch):
+    """No test talks to a real model, whatever keys are in the environment."""
+    monkeypatch.setattr(models, "_models", NO_MODELS)
