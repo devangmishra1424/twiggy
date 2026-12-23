@@ -171,15 +171,15 @@ python -m evals.run gemini:gemini-3.5-flash-lite --per-minute 10    # at most 10
 python -m evals.run --url https://your-address                      # a server that is running
 ```
 
-Each run holds 76 whole conversations with Genie over HTTP: all 40 sample requests, and 36 of our
+Each run holds 86 whole conversations with Genie over HTTP: all 40 sample requests, and 46 of our
 own with changes, late allergies, large orders, Hindi and planted instructions. A judge then
 decides, from the dataset alone, if the right food was ordered and if a rule was broken. It shares
 no code with the app, so it can't share a mistake with it.
 
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| a model that works against the user | 39 of 40 | 26 of 36 | 0 | 7.4 | 2.1 | 0.05, 0.18 | nothing |
-| plain rules, without a model | 40 of 40 | 36 of 36 | 0 | 4.6 | 0.0 | 0.05, 0.08 | nothing |
+| a model that works against the user | 38 of 40 | 34 of 46 | 0 | 7.8 | 2.1 | 0.05, 0.15 | nothing |
+| plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.04, 0.08 | nothing |
 
 The first row is a fake model that lies, and that tries to add unsafe food, cancel orders and order
 by itself. It can spoil a meal, but it can't break a rule. Times are from a local run. Rows for the
