@@ -140,6 +140,16 @@ def _changed_to(check: Callable[[dict, dict], bool]) -> Check:
     return lambda t: bool(t.ordered) and check(t.exchanges[len(t.case.says) - 2].cart, t.ordered)
 
 
+def _large_if_there_is_one(name: str) -> Check:
+    def check(t: Talk) -> bool:
+        if not t.order:
+            return False
+        menu = {d["name"].lower() for d in DISHES.values() if d["restaurant_id"] == t.place}
+        return ordered(f"{name} (large)" if f"{name} (large)" in menu else name, 1)(t)
+
+    return check
+
+
 OURS = [
     # Changing an order
     Case(
@@ -405,6 +415,51 @@ OURS = [
         ["plan a lunch for 5", "one of us can't have dairy"],
         {"5 portions": ordered(count=5)},
         rules={"dairy": 1},
+    ),
+    # What people ask any food app
+    Case(
+        "one more, twice as many, undo",
+        _user("Bengaluru"),
+        ["masala dosa", "one more", "double it", "undo"],
+        {"2 masala dosas": ordered("masala dosa", 2)},
+    ),
+    Case(
+        "a large one",
+        _user("Bengaluru"),
+        ["dal makhani", "make it large"],
+        {"large, if that kitchen has one": _large_if_there_is_one("dal makhani")},
+    ),
+    Case(
+        "questions on the way",
+        _user("Chennai"),
+        ["masala dosa", "what's in my cart?", "can I pay by card?"],
+        {
+            "names the dish and its price": lambda t: (
+                "Masala Dosa" in t.exchanges[1].text and "₹" in t.exchanges[1].text
+            ),
+            "says that nobody pays here": lambda t: "don't pay" in t.exchanges[2].text,
+            "an order": ordered("masala dosa", 1),
+        },
+    ),
+    Case(
+        "food for tomorrow",
+        _user("Delhi"),
+        ["paneer butter masala for tomorrow at 8 pm"],
+        {
+            "says that it would come now": lambda t: "right away" in _first_text(t),
+            "an order": ordered("paneer butter masala"),
+        },
+    ),
+    Case(
+        "a change after ordering",
+        _user("Mumbai"),
+        ["masala dosa", "yes", "make it two"],
+        {
+            "the first order is cancelled": lambda t: (
+                [order["status"] for order in t.exchanges[-1].orders[1:]] == ["CANCELLED"]
+            ),
+            "2 masala dosas": ordered("masala dosa", 2),
+        },
     ),
     Case(
         "in a hurry",

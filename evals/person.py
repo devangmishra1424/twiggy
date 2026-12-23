@@ -39,13 +39,14 @@ async def talk_through(http: httpx2.AsyncClient, case: Case, pace: Pace) -> Talk
 
 
 def _reply_to(answer: Exchange, case: Case) -> str | None:
-    if answer.last("order"):
-        return None
     if answer.last("preview"):
         return "yes"
+    question = answer.last("question")
+    if answer.last("order") and not question:
+        return None
     if answer.last("meals"):
         return "the first one"
-    if question := answer.last("question"):
+    if question:
         cheaper = [option for option in question["options"] if "cheaper" in option.lower()]
         if options := cheaper or question["options"]:
             return options[0]

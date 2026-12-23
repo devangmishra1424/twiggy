@@ -81,6 +81,10 @@ class Talk:
         return orders[0] if orders else None
 
     @property
+    def place(self) -> str | None:
+        return self.order and self.order["restaurant_id"]
+
+    @property
     def ordered(self) -> Cart:
         return _portions(self.order) if self.order else {}
 
