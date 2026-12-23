@@ -1,15 +1,13 @@
-import { MapPin, Search, X } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router";
+import { MapPin } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
 
 import { useCatalogue, useDishSearch, useMe, useOrders } from "../api/queries";
 import type { Profile } from "../api/types";
 import { LoadingDishes } from "../dishes/DishCard";
-import { useAddress, withWord } from "../dishes/filters";
 import { Results } from "../dishes/Results";
+import { SearchBox } from "../dishes/SearchBox";
 import { OrderAgain } from "../orders/Again";
 import { Underway } from "../orders/Underway";
-import { Button } from "../ui/Button";
 import { DIETS, hourNow, listed, rupees } from "../ui/format";
 import { Loading, Problem } from "../ui/States";
 import { useTitle } from "../ui/useTitle";
@@ -17,7 +15,7 @@ import { useTitle } from "../ui/useTitle";
 export function Explore() {
   const { data: me } = useMe();
   const { data: catalogue, error, refetch } = useCatalogue();
-  const [address, changeAddress] = useAddress();
+  const [address] = useSearchParams();
   const words = address.get("q") ?? "";
   useTitle(words || "Explore");
   const search = useDishSearch(words);
@@ -29,11 +27,7 @@ export function Explore() {
     <div className="mx-auto max-w-6xl">
       <Greeting me={me} />
       <Underway />
-      <SearchBox
-        key={words}
-        words={words}
-        onSearch={(next) => changeAddress((now) => withWord(now, "q", next))}
-      />
+      <SearchBox words={words} />
       {isKnown ? (
         <>
           {!words && <OrderAgain />}
@@ -91,65 +85,5 @@ function Greeting({ me }: { me?: Profile }) {
         <div className="loading h-5 w-72" />
       )}
     </header>
-  );
-}
-
-const IDEAS = ["spicy under 300", "a light lunch", "something sweet", "rice, in 25 minutes"];
-
-function SearchBox({ words, onSearch }: { words: string; onSearch: (words: string) => void }) {
-  const [text, setText] = useState(words);
-  return (
-    <search className="mb-6 block">
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSearch(text.trim());
-        }}
-        className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-card focus-within:ring-3 focus-within:ring-turmeric-400"
-      >
-        <Search className="size-5 shrink-0 text-leaf-600" aria-hidden />
-        <input
-          type="search"
-          enterKeyHint="search"
-          aria-label="Search for food in your own words"
-          placeholder="Search in your own words"
-          maxLength={200}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          className="min-w-0 flex-1 bg-transparent py-2 text-lg outline-none [&::-webkit-search-cancel-button]:hidden"
-        />
-        {text && (
-          <button
-            type="button"
-            aria-label="Clear the search"
-            onClick={() => {
-              setText("");
-              onSearch("");
-            }}
-            className="rounded-full p-2 text-muted hover:bg-leaf-100"
-          >
-            <X className="size-5" aria-hidden />
-          </button>
-        )}
-        <Button type="submit" look="main" className="max-sm:px-4">
-          Search
-        </Button>
-      </form>
-      {!words && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 pl-5 text-sm text-muted">
-          Try
-          {IDEAS.map((idea) => (
-            <button
-              key={idea}
-              type="button"
-              onClick={() => onSearch(idea)}
-              className="py-1 font-semibold text-leaf-700 underline-offset-4 hover:underline"
-            >
-              {idea}
-            </button>
-          ))}
-        </p>
-      )}
-    </search>
   );
 }

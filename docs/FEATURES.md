@@ -34,11 +34,11 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | Search in own words | The dishes that fit, and how the words were read | "spicy veg under 300" works here and in Genie alike. Nothing found: why, and the closest | done |
-| Suggestions while typing | A dish, a restaurant or a kitchen, one tap away | Works with the arrow keys. Only what this person can have | next |
+| Suggestions while typing | A dish, a cuisine or a restaurant, one tap away, and "Ask Genie" with the same words | Works with the arrow keys. Only what this person can have | done |
 | Pictures of cuisines | Only this kitchen. Several can be on | Each shows something that this person can have | done |
 | Filters: price, spice, time, rating, veg or egg or non-veg, Jain | The list reacts at once | Kept in the address: back button, reload and a shared link work. One button clears them | done |
 | Sort: for you, cheapest, fastest, best rated | The same dishes in another order | "For you" weighs past orders, rating, time, budget and the hour | done |
-| Why a dish is suggested: "Ordered before", "Good for dinner" | Says it on the card | One reason, the strongest | next |
+| Why a dish is suggested: "Ordered before", "Good for dinner" | Says it on the card, also on Genie's cards | One reason, the strongest that the card doesn't show anyway | done |
 | By restaurant | Restaurants, with how many dishes fit | Closed ones come last and can be read | done |
 | "38 dishes hidden" | What was left out, and for which reason | With a way to the profile | done |
 | Order again | Past orders on the home page and beside an empty cart. One tap opens the last look | Each meal once, the newest first, and only what this person can have now | done |
@@ -51,9 +51,9 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | The card: price, rating, minutes, spice, allergens, veg mark | "Add", which turns into fewer and more | The number follows the finger | done |
-| The name or the picture | A window with everything about the dish | It has its own address, so the back button closes it | next |
-| "The same dish elsewhere" | Other kitchens side by side: what costs less, comes sooner, is milder or better rated | Only open ones, and only what this person can have | next |
-| "More from here" | Other dishes of the same restaurant | Those that fit into one order | next |
+| The name or the picture, also in the cart and on Genie's cards | A window with everything about the dish, in words | It has its own address, so the back button closes it and a link can be shared | done |
+| "Masala Dosa elsewhere" | The best one of every other kitchen, and what is different: "₹57 less, 24 min sooner, but rated lower" | Only open ones, and only what this person can have. Other sizes at the same place, too, if one is better in some way | done |
+| "More from here" | Other dishes of the same restaurant, with "+" | Other kinds, not other sizes. They fit into one order | done |
 | A dish that isn't allowed | The reason instead of "Add" | "Not for you: contains peanut" | done |
 
 ## Fill the cart and change it
@@ -123,7 +123,7 @@ machine, so these points rest on the search engine's summaries.
 ## Order of building
 
 1. **Come back:** order again, change an order, the order on its way. Done.
-2. **Choose:** the window of a dish, the same dish elsewhere, reasons, suggestions while typing.
+2. **Choose:** the window of a dish, the same dish elsewhere, reasons, suggestions while typing. Done.
 3. **Cart:** budget line, "goes with it", undo.
 4. **Genie:** quick changes, personal ideas, voice.
 5. **Plan a meal,** the weather.
