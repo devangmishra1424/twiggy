@@ -67,13 +67,15 @@ async def _answer(turn: Turn) -> None:
             commands.no(turn, waiting)
             return
     command = commands.find(turn)
+    if command and command.kind == "thanks" and turn.leaves_out:
+        command = None  # "no thanks" was the answer to "do you want egg?"
     if command and not turn.leaves_out and await commands.run(turn, command):
         return
 
     if (unread := hindi.unread(turn.said)) and not await words.translate(turn):
         turn.say(f"I can't read {speak.listed(unread[:3])}. Could you write it in English letters?")
         return
-    if await contents.tell(turn):
+    if not turn.leaves_out and await contents.tell(turn):
         return
     if turn.wishes.cannot_check:
         await words.recognise(turn)
@@ -142,10 +144,10 @@ def _note_rules(turn: Turn) -> bool:
     asks_for_food = rest.unknown or describe(rest) or turn.wanted_place.label
 
     their_diet = listen.diet_of_speaker(turn.request)
-    if their_diet and not own_words:
-        their_diet = diet.stricter(their_diet, m.diet)
     if turn.cart["items"] and not asks_for_food and wishes.diet not in (None, "nonveg"):
         their_diet = wishes.diet  # "only veg please" is about the cart
+    if their_diet and not own_words:
+        their_diet = diet.stricter(their_diet, m.diet)
     if wishes.only_sure_if_jain and not asks_for_food:  # "I don't eat onion or garlic"
         their_diet = "jain"
     # "Jain food, gluten free" does ask for food, unlike "I'm Jain and can't have gluten".

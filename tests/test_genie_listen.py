@@ -189,7 +189,8 @@ def test_a_question_about_the_dish_in_the_cart():
 CLEARLY = "I want it|yes, I want egg|egg please|with egg|keep it|it is fine|no, I can have it"
 VAGUE = (
     "leave it out|no|yes|egg|I want it out|I don't want it|hmm, not sure|I want to avoid it|"
-    "egg makes me ill|can I have it?|the second one|I have it in my family|better without"
+    "egg makes me ill|can I have it?|with egg?|I want it?|the second one|I have it in my family|"
+    "better without"
 )
 
 

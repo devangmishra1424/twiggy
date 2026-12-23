@@ -137,6 +137,20 @@ async def test_a_question_about_dish_cards(chat):
     assert "The menu lists no peanut or dairy in Plain Dosa" in answer.text
 
 
+async def test_a_question_about_one_of_two_dishes(chat):
+    me = await chat()
+    await me.say("paneer masala dosa and a peanut podi dosa")
+    answer = await me.say("does the peanut podi dosa contain dairy?")
+    assert "The menu lists no dairy in Peanut Podi Dosa." in answer.text
+    assert "Paneer Masala Dosa contains" not in answer.text
+
+
+async def test_an_egg_dish_contains_egg_even_if_the_tag_is_missing(chat):
+    me = await chat()
+    await me.say("egg dosa")
+    assert (await me.say("does it contain egg?")).text.startswith("Egg Dosa contains egg.")
+
+
 async def test_a_question_after_ordering(chat):
     me = await chat()
     await me.say("paneer masala dosa")

@@ -166,6 +166,8 @@ async def test_a_translation_adds_rules_but_says_no_yes_and_lifts_nothing(chat, 
     assert answer.last("noted") == {
         "type": "noted", "diet": "veg", "allergens": ["peanut"], "dislikes": []
     }  # fmt: skip
+    model.will("I am eggetarian.", "Okay.")
+    assert (await me.say("நான் முட்டை")).last("noted") is None  # that would allow more
     # What code can read itself counts, whatever a model makes of it.
     model.will("I love soy!", "Okay.")
     answer = await me.say("सोया से एलर्जी है, बैंगन?")

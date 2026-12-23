@@ -7,6 +7,7 @@ import pytest
 from app import seed
 from app.config import get_settings
 from app.core import cart, catalog, checkout
+from app.core.explain import _by_reason
 from app.core.recommend import Taste, score
 from tests.conftest import TEST_DATA
 
@@ -108,13 +109,18 @@ async def test_food_that_is_not_sold_here_is_not_faked(new_user, run):
 
 
 async def test_a_missing_dish_is_named_in_full(new_user, run):
-    query = "prawn fried rice and dosa"
+    query = "prawn curry and dosa"  # there is a fish curry
     result = await run(catalog.search, await new_user(city="Mumbai"), query=query)
-    assert "Nothing in Mumbai matches 'prawn fried rice' or 'dosa'" in result.note
+    assert "Nothing in Mumbai matches 'prawn curry' or 'dosa'" in result.note
     # They could not have it anyway, and that is the reason that counts.
     allergic = await new_user(city="Mumbai", allergens=["shellfish"])
     result = await run(catalog.search, allergic, query="prawn fried rice")
     assert "allergy list has shellfish on it" in result.note
+
+
+def test_a_long_list_of_blocked_dishes_is_cut():
+    names = _by_reason(dict.fromkeys("ABCDE", "contains soy") | {"F": "contains egg"})
+    assert names == "A, B, C and 2 more (contains soy); F (contains egg)"
 
 
 def test_a_side_dish_is_not_what_someone_means_by_dinner():

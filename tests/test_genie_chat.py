@@ -284,7 +284,9 @@ async def test_it_asks_when_an_allergen_is_not_clear(chat, answer, allergens):
 
 
 @pytest.mark.parametrize(
-    "answer", ["leave it out", "yes", "I can't have it", "make it two", "egg and I are no friends"]
+    "answer",
+    ["leave it out", "yes", "I can't have it", "make it two", "egg and I are no friends"]
+    + ["does it contain egg?", "exclude it", "south indian"],
 )
 async def test_what_they_do_not_clearly_want_stays_out(chat, answer):
     me = await chat()
@@ -293,6 +295,33 @@ async def test_what_they_do_not_clearly_want_stays_out(chat, answer):
     then = await me.say(answer)
     assert then.last("noted")["allergens"] == ["egg"] and "Egg" not in str(then.cart)
     assert (await me.say("egg dosa")).cart == {}
+
+
+@pytest.mark.parametrize(
+    ("reply", "portions"),
+    [("make it two", 2), ("does it contain egg?", 1), ("no thanks", 1), ("ok cool", 1)],
+)
+async def test_the_rule_is_noted_whatever_else_the_reply_says(chat, reply, portions):
+    me = await chat()
+    await me.say("plain dosa")
+    assert (await me.say("my doctor said something about egg")).text.endswith("leave it out?")
+    then = await me.say(reply)
+    assert then.last("noted")["allergens"] == ["egg"] and "welcome" not in then.text
+    assert [i["quantity"] for i in then.last("preview")["items"]] == [portions]
+    assert then.text.endswith(ASKS)
+
+
+async def test_an_answer_in_other_words_is_no_search(chat):
+    me = await chat()
+    await me.say("eggs and my tummy")
+    assert (await me.say("exclude it")).text.endswith("\n\nWhat do you feel like?")
+
+
+async def test_a_dish_that_is_made_with_it_is_a_clear_wish(chat):
+    me = await chat()
+    await me.say("dosa, and my doctor said something about egg")
+    then = await me.say("an egg dosa")
+    assert then.cart == {"Egg Dosa": 1} and then.last("noted") is None
 
 
 async def test_a_vague_request_for_an_allergen(chat):
