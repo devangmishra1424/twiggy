@@ -1,9 +1,13 @@
 """The MCP server as an outside client sees it, including attempts to get around the rules."""
 
 import asyncio
+from contextlib import asynccontextmanager
 
 import pytest
 from fastmcp.exceptions import ToolError
+
+from app import db
+from app.core.errors import RuleError
 
 TOOLS = {
     "search_restaurants",
@@ -234,3 +238,21 @@ async def test_tool_calls_sent_at_the_same_time(connect):
         )
         items = (await call(client, "view_cart"))["items"]
         assert {i["dish_id"]: i["quantity"] for i in items} == {"D9001": 3, "D9002": 3, "D9006": 3}
+
+
+async def test_a_dropped_connection_during_the_token_check(connect, monkeypatch):
+    """Neon closes idle connections. That must not look like a wrong token."""
+    client = await connect()
+    real, calls = db.transaction, []
+
+    @asynccontextmanager
+    async def drops_the_first():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuleError("TRY_AGAIN", "", 503)
+        async with real() as session:
+            yield session
+
+    monkeypatch.setattr(db, "transaction", drops_the_first)
+    async with client:
+        assert (await client.call_tool("view_cart")).data.items == []

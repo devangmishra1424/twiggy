@@ -55,11 +55,17 @@ class TwiggyTokens(TokenVerifier):
     """Turns a bearer token into a user. An unknown or expired token gets a 401."""
 
     async def verify_token(self, token: str) -> AccessToken | None:
-        async with db.transaction() as session:
-            user = await accounts.user_for_token(session, token)
+        try:
+            user = await self._owner(token)
+        except RuleError:  # A dropped connection. The second try opens a new one.
+            user = await self._owner(token)
         if user is None:
             return None
         return AccessToken(token=token, client_id=user.id, scopes=[])
+
+    async def _owner(self, token: str) -> User | None:
+        async with db.transaction() as session:
+            return await accounts.user_for_token(session, token)
 
 
 mcp = FastMCP(

@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from sqlalchemy import event
 from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import DataError, InterfaceError, OperationalError
+from sqlalchemy.exc import DataError, InterfaceError, InternalError, OperationalError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -109,7 +109,7 @@ async def transaction() -> AsyncIterator[AsyncSession]:
         raise RuleError(
             "BAD_INPUT", "This contains characters or numbers that can't be stored.", 422
         ) from None
-    except (OperationalError, InterfaceError, OSError) as error:
+    except (OperationalError, InterfaceError, InternalError, OSError) as error:
         logger.warning("No answer from the database: %r", error)
         # Trying again is safe even for an order, because a confirmation id works only once.
         raise RuleError(
