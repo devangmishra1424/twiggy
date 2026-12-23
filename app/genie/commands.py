@@ -178,31 +178,62 @@ def _replaced_by_a_pick(turn: Turn) -> dict[str, int]:
     return turn.waiting.dishes
 
 
+_SEEN_ALL = "You have seen everything that fits."
+_IN_WORDS = {"Desserts": "desserts", "Biryani": "biryanis", "Healthy": "healthy dishes"}
+
+
 async def show_others(turn: Turn) -> None:
     """ "Something else": the same request, without the dishes they have seen already."""
     seen, request = list(turn.memory.seen), turn.memory.last_request
+    lines, instead = turn.cart["items"], _replaced_by_a_pick(turn)
+    if turn.waits_for("order") and len(lines) == 1:  # "Shall I place it?" "Something else"
+        instead = {lines[0]["dish_id"]: 0}
+    these = "Here is what fits best."
     place = named_places(request, menus.current().restaurants)
     here = [r.id for r in place.places if r.city == turn.user.city and r.is_open]
     if here:
         menu = {"restaurant_id": here[0], "query": place.rest}
         found = (await turn.find("get_menu", menu, skip=seen))["dishes"]
     else:
-        again = {"query": request, "limit": 20}
+        again = {"query": request, "limit": 20, **_limits_of(turn)}
         found = (await turn.find("search_restaurants", again, skip=seen))["restaurants"]
+        # They saw every kadai paneer. If nothing has to stay in the cart, any restaurant will do.
+        any_place = turn.only_an_idea or instead or not lines
+        if not found and any_place and (kitchen := _kitchen_in_view(turn)):
+            kind = catalog.understand(request).diet or "nonveg"
+            only = "" if kind == "nonveg" else f", only {diet.DIET_NAMES[kind].lower()}"
+            again["query"] = f"{kitchen}{only}"
+            found = (await turn.find("search_restaurants", again, skip=seen))["restaurants"]
+            these = f"{_SEEN_ALL} Here are other {_IN_WORDS.get(kitchen, kitchen + ' dishes')}."
     if found:
-        instead, lines = _replaced_by_a_pick(turn), turn.cart["items"]
         if turn.only_an_idea:
+            instead = None
             await turn.take_out(line["dish_id"] for line in lines)
-        elif turn.waits_for("order") and len(lines) == 1:  # "Shall I place it?" "Something else"
-            instead = {lines[0]["dish_id"]: 0}
-        turn.let_them_choose(instead)
+        turn.let_them_choose(instead, these)
         return
-    seen_all = "I have shown you everything that fits."
-    if turn.cart["items"]:
-        turn.say(seen_all)
-        await turn.show_order()
-    else:
-        turn.ask(f"{seen_all} What would you like instead?", ["Surprise me"])
+    turn.say(_SEEN_ALL)
+    await (turn.show_order() if turn.cart["items"] else ask_what(turn))
+
+
+def _kitchen_in_view(turn: Turn) -> str | None:
+    """The cuisine of what is in the cart or on the screen."""
+    for dish in [turn.cart, *turn.memory.on_screen]:
+        if dish["restaurant_id"]:
+            return menus.current().restaurant(dish["restaurant_id"]).cuisine
+    return None
+
+
+def _limits_of(turn: Turn) -> dict:
+    """What a dish may cost and so on. "For 3 under 900" leaves 300 for each."""
+    wishes, limit = catalog.understand(turn.memory.last_request), turn.memory.limit
+    limits = {
+        "max_price": limit // turn.wanted().in_all if limit else wishes.max_price,
+        "max_eta_minutes": wishes.max_eta_minutes,
+        "min_rating": wishes.min_rating,
+        "min_spice_level": wishes.min_spice_level,
+        "max_spice_level": turn.most_spice,
+    }
+    return {name: said for name, said in limits.items() if said is not None}
 
 
 def _names_a_dish(words: str) -> bool:

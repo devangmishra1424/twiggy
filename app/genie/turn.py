@@ -254,12 +254,14 @@ class Turn:
         if missing and self.found:
             self.say(f"No menu mentions {speak.quoted(missing, 'or')}.")
 
-    def let_them_choose(self, instead: dict[str, int] | None = None) -> None:
+    def let_them_choose(
+        self, instead: dict[str, int] | None = None, these: str = "Here is what fits best."
+    ) -> None:
         """`instead` holds what is taken out once they have chosen."""
         self._admit_what_is_missing()
         question = "Which one would you like instead?" if instead else "Which one shall I add?"
         waiting = Waiting(kind="card", dishes=instead or {})
-        self.ask(f"Here is what fits best. {question}", [], waiting)
+        self.ask(f"{these} {question}", [], waiting)
 
     def offer(self, dish: dict, question: str = "Shall I add {}?") -> None:
         """A yes to the question adds the dish, without a model."""

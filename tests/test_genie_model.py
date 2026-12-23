@@ -580,7 +580,7 @@ async def test_something_else_needs_no_model(chat, model):
     assert others and not {d["dish_id"] for d in first} & {d["dish_id"] for d in others}
     assert answer.text == "Here is what fits best. Which one shall I add?"
     answer = await me.say("other options?")
-    assert answer.text == "I have shown you everything that fits. What would you like instead?"
+    assert answer.text == "You have seen everything that fits.\n\nWhat do you feel like?"
     assert len(model.requests) == 1
     # Who turns down an offer sees the others at once.
     me = await chat()

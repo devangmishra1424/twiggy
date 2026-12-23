@@ -401,7 +401,7 @@ async def test_a_vague_request_for_an_allergen(chat):
 @pytest.mark.parametrize(
     ("before", "taps"),
     [
-        (["prawn curry"], {"Yes, add it": ASKS, "No, something else": "like instead?"}),
+        (["prawn curry"], {"Yes, add it": ASKS, "No, something else": "shall I add?"}),
         (
             ["upma", "make it two", "also a plain dosa"],
             {"Yes, switch": ASKS, "No, keep my cart": "like instead?"},
@@ -508,7 +508,7 @@ async def test_something_else_from_the_place_they_named(chat):
     assert {dish["restaurant_id"] for dish in more.last("dishes")["dishes"]} == {"R901"}
     assert more.last("cart")["items"] == []  # that was only Genie's idea
     last = await me.say("something else")
-    assert last.text.startswith("I have shown you everything that fits.")
+    assert last.text == "You have seen everything that fits.\n\nWhat do you feel like?"
     assert last.last("dishes") is None
 
 
@@ -863,6 +863,33 @@ async def test_something_else_instead_of_the_order(chat):
             assert changed.cart == {mine: 2, first: 1}
         else:
             assert changed.cart == {first: 2} and changed.text.startswith(f"I took {mine} out.")
+
+
+async def test_something_else_when_nothing_like_it_is_left(chat):
+    """There is only one egg dosa, but such kitchens have more. All else they said still holds."""
+    me = await chat()
+    assert (await me.say("an egg dosa under 135")).cart == {"Egg Dosa": 1}
+    others = await me.say("something else")
+    assert others.text == (
+        "You have seen everything that fits. Here are other South Indian dishes. "
+        "Which one shall I add?"
+    )
+    cards = others.last("dishes")["dishes"]
+    assert cards and all(card["price"] <= 135 for card in cards)
+    assert "Egg Dosa" not in {card["name"] for card in cards}
+
+    me = await chat()
+    assert (await me.say("a veg thali for 2 people, 700 each")).cart == {"Party Thali": 2}
+    veg = (await me.say("something else")).last("dishes")["dishes"]
+    assert veg and {card["veg_type"] for card in veg} == {"veg"}
+
+
+async def test_something_else_keeps_to_the_limit_for_all_portions(chat):
+    me = await chat()
+    assert (await me.say("dosa for 3 under 350")).cart == {"Plain Dosa": 3}
+    others = await me.say("something else")
+    assert others.sent("search_restaurants")["max_price"] == 116
+    assert all(card["price"] <= 116 for card in others.last("dishes")["dishes"])
 
 
 async def test_something_else_to_go_with_what_they_chose(chat):
