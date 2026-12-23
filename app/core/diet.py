@@ -9,6 +9,32 @@ from typing import NamedTuple, Protocol
 DIETS = ("veg", "jain", "eggetarian", "nonveg")
 ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish")
 
+# Everyday words for each allergen, English and Hinglish. "nuts" is ambiguous, so it means both
+# kinds. Guessing one of them could hurt someone.
+ALLERGEN_WORDS = {
+    "dairy": ["dairy"],
+    "milk": ["dairy"],
+    "lactose": ["dairy"],
+    "doodh": ["dairy"],
+    "gluten": ["gluten"],
+    "wheat": ["gluten"],
+    "soy": ["soy"],
+    "soya": ["soy"],
+    "peanut": ["peanut"],
+    "groundnut": ["peanut"],
+    "moongfali": ["peanut"],
+    "tree nut": ["tree_nut"],
+    "cashew": ["tree_nut"],
+    "almond": ["tree_nut"],
+    "nut": ["peanut", "tree_nut"],
+    "egg": ["egg"],
+    "anda": ["egg"],
+    "shellfish": ["shellfish"],
+    "prawn": ["shellfish"],
+    "shrimp": ["shellfish"],
+    "crab": ["shellfish"],
+}
+
 # Which veg_type values each diet accepts.
 _ACCEPTS = {
     "veg": {"veg"},
@@ -35,6 +61,12 @@ class Eater(Protocol):
 class Block(NamedTuple):
     code: str
     reason: str
+
+
+def allergens_named(words: str) -> list[str]:
+    """The tags for one everyday word: "Tree nuts" -> tree_nut. Empty if we don't know it."""
+    key = words.strip().lower().replace("_", " ").replace("-", " ")
+    return ALLERGEN_WORDS.get(key) or ALLERGEN_WORDS.get(key.removesuffix("s"), [])
 
 
 def dish_allergens(dish: DishFacts) -> set[str]:
