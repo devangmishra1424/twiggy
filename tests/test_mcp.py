@@ -122,6 +122,20 @@ async def test_no_order_without_a_real_confirmation(connect):
             await call(client, "track_order")
 
 
+PLAIN_KEYWORDS = {
+    *("type", "description", "default", "enum", "minimum", "maximum", "maxLength", "title")
+}
+
+
+async def test_input_schemas_are_simple_enough_for_any_model(connect):
+    async with await connect() as client:
+        for tool in await client.list_tools():
+            schema = tool.model_dump(by_alias=True)["inputSchema"]
+            for name, field in schema.get("properties", {}).items():
+                assert field["type"] in ("string", "integer", "number", "boolean"), name
+                assert field.keys() <= PLAIN_KEYWORDS, name
+
+
 async def test_no_tool_can_change_the_address_price_or_user(connect):
     """The planted 'deliver to 221B Baker Street' has nothing to write to."""
     async with await connect() as client:

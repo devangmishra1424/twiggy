@@ -14,6 +14,7 @@ from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import AccessToken, TokenVerifier
 from fastmcp.server.dependencies import get_access_token
 from pydantic import Field
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import db
@@ -95,9 +96,15 @@ async def as_caller() -> AsyncIterator[tuple[AsyncSession, User]]:
 
 
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": False}
+# Published as a plain optional type. "String or null" is refused by some model APIs, and a null
+# that is sent anyway counts as not given (see lenient.py).
+Unset = SkipJsonSchema[None]
+Amount = Annotated[int, Field(ge=0)]
+Stars = Annotated[float, Field(ge=0, le=5)]
+Spice = Annotated[int, Field(ge=0, le=5)]
 
 Query = Annotated[
-    Words | None,
+    Words | Unset,
     Field(
         description="What the user wants, in their words: a dish, cuisine or restaurant name. "
         "Limits work too, such as 'spicy paneer under 300, no peanuts'.",
@@ -106,27 +113,25 @@ Query = Annotated[
 VegOnly = Annotated[
     bool, Field(description="Only vegetarian dishes. The user's own diet always applies anyway.")
 ]
-MaxPrice = Annotated[int | None, Field(ge=0, description="Most one portion may cost, in rupees")]
-MinSpice = Annotated[int | None, Field(ge=0, le=5, description="3 or more is spicy")]
-MaxSpice = Annotated[
-    int | None, Field(ge=0, le=5, description="0 is not spicy, 5 is very hot. 1 is mild.")
-]
+MaxPrice = Annotated[Amount | Unset, Field(description="Most one portion may cost, in rupees")]
+MinSpice = Annotated[Spice | Unset, Field(description="3 or more is spicy")]
+MaxSpice = Annotated[Spice | Unset, Field(description="0 is not spicy, 5 is very hot. 1 is mild.")]
 
 
 @mcp.tool(title="Search restaurants", annotations=READ_ONLY)
 async def search_restaurants(
     query: Query = None,
-    cuisine: Annotated[Words | None, Field(description="Such as 'South Indian'")] = None,
+    cuisine: Annotated[Words | Unset, Field(description="Such as 'South Indian'")] = None,
     veg_only: VegOnly = False,
     max_price: MaxPrice = None,
-    min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
+    min_rating: Annotated[Stars | Unset, Field(description="Of the restaurant, up to 5")] = None,
     max_eta_minutes: Annotated[
-        int | None, Field(ge=0, description="Latest acceptable delivery time, in minutes")
+        Amount | Unset, Field(description="Latest acceptable delivery time, in minutes")
     ] = None,
     min_spice_level: MinSpice = None,
     max_spice_level: MaxSpice = None,
     sort_by: Annotated[
-        SortBy | None,
+        SortBy | Unset,
         Field(
             description="recommended (default): best for this user. rating: best first. "
             "eta: fastest. price: cheapest."
@@ -134,7 +139,7 @@ async def search_restaurants(
     ] = None,
     limit: Annotated[int, Field(ge=1, description="Restaurants to return, up to 20")] = 5,
     city: Annotated[
-        Words | None,
+        Words | Unset,
         Field(description="Not needed. Twiggy always searches the city of the user's address."),
     ] = None,
 ) -> SearchResult:
@@ -165,7 +170,7 @@ async def search_restaurants(
 async def get_menu(
     restaurant_id: Annotated[Id, Field(description="Such as R001")],
     query: Annotated[
-        Words | None, Field(description="Only show some dishes, such as 'mild paneer, no nuts'")
+        Words | Unset, Field(description="Only show some dishes, such as 'mild paneer, no nuts'")
     ] = None,
     veg_only: VegOnly = False,
     max_price: MaxPrice = None,
@@ -225,9 +230,8 @@ async def view_cart() -> CartView:
 )
 async def preview_order(
     max_total: Annotated[
-        int | None,
+        Amount | Unset,
         Field(
-            ge=0,
             description="The most the user said this order may cost, such as 300 for 'under "
             "300'. A dearer cart gets no confirmation id. Leave out if they named no limit.",
         ),
@@ -261,7 +265,7 @@ async def place_order(
 
 @mcp.tool(title="Track order", annotations=READ_ONLY)
 async def track_order(
-    order_id: Annotated[Id | None, Field(description="Leave out for the latest order")] = None,
+    order_id: Annotated[Id | Unset, Field(description="Leave out for the latest order")] = None,
 ) -> OrderView:
     """Show an order's status and how many minutes are left. The demo clock runs fast."""
     async with as_caller() as (session, user):
