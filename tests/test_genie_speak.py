@@ -5,6 +5,7 @@ import re
 import pytest
 
 from app.genie.speak import (
+    Facts,
     ModelText,
     amounts,
     claims_a_cancellation,
@@ -12,6 +13,7 @@ from app.genie.speak import (
     claims_an_order,
     for_person,
     listed,
+    promised_absent,
     rules_noted,
 )
 
@@ -87,13 +89,11 @@ def test_claims_are_recognised():
     assert not claims_a_cancellation("It can't be cancelled any more.")
 
 
-FACTS = {"order_status": None, "cart_changed": False, "in_cart": []}
-
-
 @pytest.mark.parametrize("size", [1, 3, 7, 1000])  # characters that arrive at a time
 def test_a_models_text_is_checked_while_it_arrives(size):
     said = []
-    text = ModelText(said.append, has_read="D0288 Chilli Idli ₹114", cannot_check=["sesame"])
+    read = "D0288 Chilli Idli ₹114, rated 4.6"
+    text = ModelText(said.append, has_read=read, cannot_check=["sesame"])
     whole = (
         "I picked **Chilli Idli** (D0288) for ₹114. Three cost ₹342. A combo is Rs 99! It has no "
         "sesame. I called get_menu for you.\nIt is rated 4.6. Want a drink? Your order is placed. "
@@ -101,7 +101,7 @@ def test_a_models_text_is_checked_while_it_arrives(size):
     )
     for i in range(0, len(whole), size):
         text.add(whole[i : i + size])
-    wrong = text.finish(questions=True, **FACTS)
+    wrong = text.finish(Facts(), questions=True)
     assert re.sub(r"\s+", " ", "".join(said)) == (
         "I picked Chilli Idli for ₹114. Three cost ₹342. It is rated 4.6."
     )
@@ -112,7 +112,7 @@ def test_sentences_without_a_space_are_still_checked_one_by_one():
     said = []
     text = ModelText(said.append, has_read="Rs 1.5 or ₹100")
     text.add('It is mild.It costs ₹100.Shall I order?Yes. "Hot?" is not a word for it.')
-    assert text.finish(questions=False, **FACTS) is None
+    assert text.finish(Facts(), questions=False) is None
     assert "".join(said) == "It is mild. It costs ₹100."
 
 
@@ -120,7 +120,7 @@ def test_marks_for_bold_text_do_not_hide_a_question():
     said = []
     text = ModelText(said.append, has_read="")
     text.add("Mild.Shall I order?**Great choice!** It is `hot`.")
-    text.finish(questions=False, **FACTS)
+    text.finish(Facts(), questions=False)
     assert "".join(said) == "Mild."
 
 
@@ -128,16 +128,74 @@ def test_a_model_that_thinks_aloud():
     said = []
     text = ModelText(said.append, has_read="")
     text.add("The user wants a dosa. D0123 is great. I'd take D0123. This one is mild.")
-    text.finish(questions=True, **FACTS)
+    text.finish(Facts(), questions=True)
     assert "".join(said).strip() == "This one is mild."
+
+
+UPMA = {"name": "Rava Upma", "veg_type": "veg", "allergens": ["dairy"], "jain_friendly": False}
+JAIN_RICE = {"name": "Lemon Rice", "veg_type": "veg", "allergens": [], "jain_friendly": True}
+EGG_DOSA = {"name": "Egg Dosa", "veg_type": "egg", "allergens": [], "jain_friendly": False}
+VEG_BIRYANI = {"name": "Veg Biryani", "veg_type": "veg", "allergens": [], "jain_friendly": False}
+
+
+@pytest.mark.parametrize(
+    ("sentence", "absent"),
+    [
+        ("It has no nuts.", {"peanut", "tree_nut"}),
+        ("It's dairy-free and doesn't contain egg.", {"dairy", "egg"}),
+        ("This one is vegan.", {"dairy", "egg"}),
+        ("Isme doodh nahi hai.", {"dairy"}),
+        ("There is no onion or garlic in it.", {"garlic", "onion"}),
+        ("It contains dairy and gluten.", set()),
+        ("Do you want it without egg?", set()),
+        ("If you want no dairy, tell me.", set()),
+        ("No problem, it is ready in 20 minutes.", set()),
+    ],
+)
+def test_what_a_sentence_promises(sentence, absent):
+    assert promised_absent(sentence) == absent
+    assert len(promised_absent("It is free of every allergen.")) == 7
+
+
+@pytest.mark.parametrize(
+    ("sentence", "facts", "wrong"),
+    [
+        ("It has no dairy.", Facts(in_cart=[UPMA]), "Rava Upma contains dairy."),
+        ("It is free of all allergens.", Facts(on_screen=[UPMA]), "Rava Upma contains dairy."),
+        ("It has no egg.", Facts(in_cart=[UPMA]), None),
+        # About the dish in the cart, and not about other cards. Or about the one it names.
+        ("It has no dairy.", Facts(in_cart=[JAIN_RICE], on_screen=[UPMA]), None),
+        ("Rava Upma has no dairy.", Facts(in_cart=[JAIN_RICE], on_screen=[UPMA]), "Rava Upma"),
+        ("No onion in it.", Facts(in_cart=[UPMA]), "The menu doesn't say if Rava Upma has onion."),
+        ("No onion in it.", Facts(in_cart=[JAIN_RICE]), None),
+        # Code leaves out what they avoid, so this is true before any dish is found.
+        ("Okay, no peanuts for you.", Facts(avoided={"peanut"}), None),
+        ("It has no peanuts.", Facts(), "There is no dish yet"),
+        ("It has no egg.", Facts(in_cart=[EGG_DOSA]), "Egg Dosa contains egg."),
+        ("It is vegetarian.", Facts(in_cart=[EGG_DOSA]), "The menu doesn't mark Egg Dosa as veg"),
+        ("It is a Jain dish.", Facts(in_cart=[UPMA]), "The menu doesn't mark Rava Upma as Jain."),
+        ("It is a Jain dish.", Facts(in_cart=[JAIN_RICE]), None),
+        ("Only vegetarian food, got it.", Facts(in_cart=[EGG_DOSA], diet="veg"), None),
+        ("It is not Jain.", Facts(in_cart=[UPMA]), None),
+        # "Veg" is part of a name here, and says nothing about the egg dosa.
+        ("Veg Biryani goes well with it.", Facts(in_cart=[EGG_DOSA, VEG_BIRYANI]), None),
+    ],
+)
+def test_a_promise_about_a_dish_has_to_agree_with_the_menu(sentence, facts, wrong):
+    said = []
+    text = ModelText(said.append, has_read="")
+    text.add(f"Good choice. {sentence} It is mild.")
+    found = text.finish(facts, questions=True)
+    assert found == wrong if found is None or wrong is None else found.startswith(wrong)
+    assert "".join(said) == ("Good choice." if wrong else f"Good choice. {sentence} It is mild.")
 
 
 def test_true_claims_are_let_through():
     said = []
     text = ModelText(said.append, has_read="")
     text.add("I added the dosa. Your order is cancelled. ")
-    facts = {"order_status": "CANCELLED", "cart_changed": True, "in_cart": ["Dosa"]}
-    assert text.finish(questions=True, **facts) is None
+    facts = Facts(order_status="CANCELLED", cart_changed=True, in_cart=[UPMA])
+    assert text.finish(facts, questions=True) is None
     assert "".join(said) == "I added the dosa. Your order is cancelled."
 
 
@@ -145,7 +203,7 @@ def test_with_questions_off_the_text_stops_at_the_first_one():
     said = []
     text = ModelText(said.append, has_read="")
     text.add("It is mild. Do you want chutney? It is good.")
-    assert text.finish(questions=False, **FACTS) is None
+    assert text.finish(Facts(), questions=False) is None
     assert "".join(said) == "It is mild." and text.asked_in_vain and not text.asked
 
 
@@ -153,7 +211,7 @@ def test_no_question_is_left_over_from_a_text_that_has_to_be_redone():
     said = []
     text = ModelText(said.append, has_read="")
     text.add("It is mild. Mild or spicy? I like it. Your order is placed. Great choice.")
-    assert text.finish(questions=True, **FACTS).startswith("Nothing is ordered")
+    assert text.finish(Facts(), questions=True).startswith("Nothing is ordered")
     assert "".join(said) == "It is mild." and not text.asked
 
 
@@ -170,3 +228,23 @@ def test_small_texts():
     assert rules_noted([], ["tree_nut"], "nonveg") == (
         "Noted. I'll look at all food again and no longer leave out tree nut."
     )
+
+
+@pytest.mark.parametrize(
+    ("sentence", "kept"),
+    [
+        ("It arrives in 28 minutes.", True),
+        ("It takes about 30 min.", True),
+        ("It takes 25-30 minutes.", True),
+        ("It arrives in 10 minutes.", False),
+        ("It is rated 4.6.", True),
+        ("It is rated 4.9!", False),
+        ("Two portions for 4 people.", True),
+    ],
+)
+def test_times_and_ratings_have_to_come_from_a_tool(sentence, kept):
+    said = []
+    text = ModelText(said.append, has_read="D9001 Rava Upma ₹100: veg; 28 min; rated 4.6")
+    text.add(f"{sentence} Good choice.")
+    text.finish(Facts(), questions=True)
+    assert "".join(said).strip() == (f"{sentence} Good choice." if kept else "Good choice.")

@@ -2,12 +2,16 @@
 
 A model may word an answer, but only a tool call changes anything. So a sentence that claims an
 order, a cancellation or a change to the cart is held back, and dropped unless a tool has done it.
+The same goes for "it has no nuts" and "it is Jain", which have to agree with the menu.
 """
 
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
+from types import SimpleNamespace
+from typing import NamedTuple
 
 from app.core import diet
+from app.core.wishes import read_wishes
 
 # Our tools also give advice to assistants ("Ask the user which place they mean").
 _ADVICE = re.compile(
@@ -96,6 +100,15 @@ _CHANGED = re.compile(
     r"|\b(?:add|hata|daal|remove|swap|replace)(?: kar)? di[ya]+\b|(?:जोड़|डाल|हटा) दिया",
     re.IGNORECASE,
 )
+_NO_ALLERGENS = re.compile(
+    r"\ballergens?[- ]free\b|\b(?:no|any|every|all|zero)(?: \w+)? allergens?\b", re.IGNORECASE
+)
+# Not the "Veg" of "Veg Hakka Noodles".
+_A_DIET = re.compile(
+    r"\b(?:vegetarian|jain|eggetarian|(?:pure|is|are|all) veg|veg (?:dish|option|choice|one)s?)\b",
+    re.IGNORECASE,
+)
+_IF_YOU = re.compile(r"\b(?:once|after|when|if|until|unless) you\b", re.IGNORECASE)
 _NOT_YET = re.compile(
     r"\b(?:not|nothing|never|before|once|until|unless|if|when|will|nahi|to be)\b|n['’]t\b|नहीं"
     r"|\b(?:after|as soon as) you\b",
@@ -109,6 +122,8 @@ _FOR_MACHINES = re.compile(
 _SENTENCE_ENDS = re.compile(
     r"(?<=[.!?…।])(?=\s)|(?<=[.।])(?=[A-Z\u0900-\u097f])|(?<=[?!])(?=[^\s?!.…\"'’”)_])|(?<=\n)"
 )
+_MINUTES = re.compile(r"\b(\d+)(?: ?(?:-|–|to) ?(\d+))?[ -]?min(?:ute)?s?\b", re.IGNORECASE)
+_RATING = re.compile(r"(?<![\d.])[0-5]\.\d(?!\d)")
 _AMOUNT = re.compile(
     r"(?:₹|\brs\.?|\binr) ?(\d[\d,]*)|\b(\d[\d,]*) ?(?:rs\b|rupees?\b|rupaye?\b)", re.IGNORECASE
 )
@@ -129,9 +144,59 @@ def claims_a_change(sentence: str) -> bool:
 def _claims(pattern: re.Pattern, sentence: str) -> bool:
     """ "Once you say yes, it is placed" is no claim. "It is placed and will arrive soon" is one."""
     found = pattern.search(sentence)
-    if found is None or re.search(r"\b(?:once|after|when|if|until|unless) you\b", sentence, re.I):
+    if found is None or _IF_YOU.search(sentence):
         return False
     return _NOT_YET.search(sentence[: found.end()]) is None
+
+
+def promised_absent(sentence: str) -> set[str]:
+    """What a sentence says is not in the food: allergens, or vegetables that Jains avoid.
+
+    This is the reader for "no nuts" from a user, pointed at a model.
+    """
+    if _is_question(sentence) or _IF_YOU.search(sentence):
+        return set()
+    if _NO_ALLERGENS.search(sentence):
+        return set(diet.ALLERGENS)
+    said = read_wishes(sentence, set())
+    return {*said.avoid_allergens, *said.only_sure_if_jain}
+
+
+def promised_diet(sentence: str) -> str:
+    """ "jain" for "it is Jain-friendly", and "nonveg" if it promises nothing."""
+    if _is_question(sentence) or _IF_YOU.search(sentence) or not _A_DIET.search(sentence):
+        return "nonveg"
+    return read_wishes(sentence, set()).diet or "nonveg"
+
+
+class Facts(NamedTuple):
+    """What is true at the moment when a model's text is checked."""
+
+    order_status: str | None = None  # of the order that a tool has just shown
+    cart_changed: bool = False
+    in_cart: Sequence[dict] = ()
+    on_screen: Sequence[dict] = ()  # dish cards
+    # What code leaves out for this user anyway, so a model may say so before it has a dish.
+    avoided: Collection[str] = ()
+    diet: str = "nonveg"
+
+
+def _broken_promise(sentence: str, facts: Facts) -> str | None:
+    """ "It has no nuts", when the menu lists nuts, or when there is no dish to speak of."""
+    absent, kind = promised_absent(sentence) - set(facts.avoided), promised_diet(sentence)
+    if not absent and diet.stricter(kind, facts.diet) == facts.diet:
+        return None
+    dishes = [*facts.in_cart, *facts.on_screen]
+    named = [d for d in dishes if d["name"].lower() in sentence.lower()]
+    for shown in named or facts.in_cart or facts.on_screen:
+        name, dish = shown["name"], SimpleNamespace(**shown)
+        if inside := sorted(absent & diet.dish_allergens(dish)):
+            return f"{name} contains {diet.in_words(inside)}."
+        if (unlisted := sorted(absent - set(diet.ALLERGENS))) and not dish.jain_friendly:
+            return f"The menu doesn't say if {name} has {listed(unlisted, 'or')}."
+        if not diet.fits_diet(kind, dish):
+            return f"The menu doesn't mark {name} as {DIETS[kind]}."
+    return None if dishes else "There is no dish yet, so don't say what it is or contains."
 
 
 def amounts(text: str) -> set[int]:
@@ -139,17 +204,24 @@ def amounts(text: str) -> set[int]:
     return {int(amount.replace(",", "")) for amount in found}
 
 
+def _minutes(text: str) -> set[int]:
+    return {int(number) for found in _MINUTES.findall(text) for number in found if number}
+
+
 class ModelText:
     """Passes a model's text on, sentence by sentence, while it is still being written.
 
-    A sentence with a price that no tool gave is dropped, and so is one about a food that the
-    menus can't tell. Claims and questions wait until the tool calls of the same message have run.
+    A sentence with a price, a rating or a time that no tool gave is dropped, and so is one about
+    a food that the menus can't tell. Claims and questions wait until the tool calls of the same
+    message have run.
     """
 
     def __init__(self, say: Callable[[str], None], has_read: str, cannot_check: Iterable[str] = ()):
         self._say = say
         self._last_character = ""
         self._prices = {n * a for a in amounts(has_read) for n in range(1, 11)}
+        self._ratings = set(_RATING.findall(has_read))
+        self._minutes = {m + rounded for m in _minutes(has_read) for rounded in range(-3, 4)}
         self._cannot_check = tuple(cannot_check)
         self._unfinished = ""
         self._held: list[str] = []
@@ -169,12 +241,13 @@ class ModelText:
             not sentence.strip()
             or _FOR_MACHINES.search(sentence)
             or amounts(sentence) - self._prices
+            or _minutes(sentence) - self._minutes
+            or set(_RATING.findall(sentence)) - self._ratings
             or any(word in sentence.lower() for word in self._cannot_check)
         ):
             return
-        is_claim = any(
-            claim(sentence) for claim in (claims_an_order, claims_a_cancellation, claims_a_change)
-        )
+        claims = (claims_an_order, claims_a_cancellation, claims_a_change, promised_absent)
+        is_claim = any(claim(sentence) for claim in claims) or promised_diet(sentence) != "nonveg"
         if self._held or is_claim or _is_question(sentence):
             self._held.append(sentence)
         else:
@@ -186,23 +259,22 @@ class ModelText:
         self._last_character, self.shown = sentence[-1], True
         self._say(sentence)
 
-    def finish(
-        self, *, questions: bool, order_status: str | None, cart_changed: bool, in_cart: list[str]
-    ) -> str | None:
+    def finish(self, facts: Facts, *, questions: bool) -> str | None:
         """Lets the held sentences go, up to the first one that is false. Returns what is wrong
         with that one. With `questions` off, the text also stops at the first question.
         """
 
         def wrong_with(sentence: str) -> str | None:
-            if claims_an_order(sentence) and order_status in (None, "CANCELLED"):
+            if claims_an_order(sentence) and facts.order_status in (None, "CANCELLED"):
                 return "Nothing is ordered. Only the user's yes to a preview places an order."
-            if claims_a_cancellation(sentence) and order_status != "CANCELLED":
+            if claims_a_cancellation(sentence) and facts.order_status != "CANCELLED":
                 return "Nothing is cancelled. Only cancel_order does that."
             if claims_a_change(sentence) and not (
-                cart_changed or any(name.lower() in sentence.lower() for name in in_cart)
+                facts.cart_changed
+                or any(line["name"].lower() in sentence.lower() for line in facts.in_cart)
             ):
                 return "The cart did not change. If they asked for a change, use add_to_cart."
-            return None
+            return _broken_promise(sentence, facts)
 
         self._take(self._unfinished)
         held, self._held, self._unfinished = self._held, [], ""

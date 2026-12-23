@@ -153,6 +153,16 @@ async def test_a_model_that_does_not_know_the_food_either(chat, model, useless):
     assert answer.last("noted") is None
 
 
+async def test_a_model_cannot_talk_an_allergen_away(chat, model):
+    me = await chat()
+    paneer = call("search_restaurants", query="paneer masala dosa")
+    add = call("add_to_cart", dish_id="D9006")
+    model.will(paneer, ["Great choice, and free of every allergen!", add], "It has no dairy.")
+    answer = await me.say("a paneer masala dosa")
+    assert "free of" not in answer.text and "no dairy" not in answer.text
+    assert "Contains dairy" in answer.text and answer.text.endswith("Shall I place this order?")
+
+
 async def test_what_they_said_is_added_to_a_search_that_leaves_it_out(chat, model):
     me = await chat()
     model.will(call("search_restaurants", query="dosa"), "Here are some.")

@@ -7,7 +7,7 @@ decides when the model may go on, when it has to stop, and which of its words ar
 import time
 from typing import NamedTuple
 
-from app.core import accounts
+from app.core import accounts, diet
 from app.core.views import rupees
 from app.genie import models, prompt, speak, tools
 from app.genie.turn import Turn
@@ -103,12 +103,15 @@ async def run(turn: Turn, portions: int = 0) -> bool:
 
 
 def _finish(text: speak.ModelText, turn: Turn, *, questions: bool) -> str | None:
-    return text.finish(
-        questions=questions,
+    facts = speak.Facts(
         order_status=turn.order and turn.order["status"],
         cart_changed=turn.cart_changed,
-        in_cart=[line["name"] for line in turn.cart["items"]],
+        in_cart=turn.cart["items"],
+        on_screen=turn.memory.on_screen,
+        avoided={*turn.user.allergens, *turn.memory.allergens},
+        diet=diet.stricter(turn.user.diet, turn.memory.diet),
     )
+    return text.finish(facts, questions=questions)
 
 
 def _hints(turn: Turn, portions: int) -> list[str]:
