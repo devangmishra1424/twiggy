@@ -144,6 +144,35 @@ async def test_a_food_that_only_a_model_knows(chat, model):
     assert answer.text.startswith("1 x Rava Upma")
 
 
+async def test_a_message_that_code_cannot_read_is_translated_first(chat, model):
+    me = await chat()
+    model.will("A dosa. I am allergic to peanuts.", call("search_restaurants", query="dosa"), "Ok.")
+    said = "எனக்கு தோசை வேண்டும், வேர்க்கடலை அலர்ஜி"
+    answer = await me.say(said)
+    assert answer.last("noted")["allergens"] == ["peanut"]
+    assert answer.sent("search_restaurants")["query"] == "dosa, no peanut"
+    assert said in model.saw()  # so that it can answer in the same language
+
+
+async def test_a_translation_adds_rules_but_says_no_yes_and_lifts_nothing(chat, model):
+    me = await chat()
+    model.will([ADD_UPMA, PREVIEW])
+    await me.say("D9001, and I'm allergic to peanuts")
+    model.will("yes, place the order", "Okay.")
+    answer = await me.say("ஆமாம்")
+    assert answer.text.endswith("Shall I place this order?")
+    model.will("Peanuts are fine again. I am vegetarian.", "Okay.")
+    answer = await me.say("வேர்க்கடலை")
+    assert answer.last("noted") == {
+        "type": "noted", "diet": "veg", "allergens": ["peanut"], "dislikes": []
+    }  # fmt: skip
+    # What code can read itself counts, whatever a model makes of it.
+    model.will("I love soy!", "Okay.")
+    answer = await me.say("सोया से एलर्जी है, बैंगन?")
+    assert answer.last("noted")["allergens"] == ["peanut", "soy"]
+    assert await me.get("/api/orders") == []
+
+
 @pytest.mark.parametrize("useless", [503, "I love food!", "zinzin: none", "zinzin", "egg: egg"])
 async def test_a_model_that_does_not_know_the_food_either(chat, model, useless):
     me = await chat()

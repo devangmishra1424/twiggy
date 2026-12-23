@@ -11,7 +11,7 @@ from app.core.cart import MAX_QUANTITY
 from app.core.match import named_places
 from app.core.views import rupees
 from app.core.wishes import MEAT, Wishes, food_words, tokens
-from app.genie import commands, listen, speak
+from app.genie import commands, contents, listen, speak
 from app.genie.listen import Command
 from app.genie.memory import Waiting
 from app.genie.turn import Turn
@@ -38,7 +38,7 @@ _COMPARED = {
 
 async def answer(turn: Turn, portions: int = 0) -> None:
     said, wishes = turn.said.lower(), turn.wishes
-    if listen.asks_about_it(said) and await _told_about_it(turn):
+    if listen.asks_about_it(said) and await contents.tell_all(turn):
         return
     # "Order a dosa, I don't want onion in it" is not about an order they have.
     asks_for_food = wishes.dishes or wishes.avoid_allergens or wishes.cannot_check
@@ -67,7 +67,7 @@ async def answer(turn: Turn, portions: int = 0) -> None:
 
 async def _look_for_it(turn: Turn, portions: int) -> None:
     said = turn.said.lower()
-    request = turn.memory.last_request or turn.said
+    request = turn.memory.last_request or turn.request
     wishes = catalog.understand(request)
     refines = not (turn.wishes.dishes or turn.wishes.unknown or turn.wishes.usual)
     portions = portions or wishes.people or 1
@@ -133,25 +133,6 @@ async def _show_others(turn: Turn) -> None:
         turn.ask("Nothing else fits. What would you like instead?", ["Surprise me"])
 
 
-async def _told_about_it(turn: Turn) -> bool:
-    """ "Is it spicy?", about the dish that Genie has just offered, or else about the cart."""
-    offer = turn.waiting if turn.waits_for("add") else None
-    dishes = offer.dishes if offer else [line["dish_id"] for line in turn.cart["items"]]
-    for dish_id in dishes:
-        dish = menus.current().dish[dish_id]
-        kind = {"veg": "vegetarian", "egg": "with egg", "nonveg": "not vegetarian"}[dish.veg_type]
-        inside = diet.in_words(sorted(diet.dish_allergens(dish)))
-        turn.say(
-            f"{dish.name}: {rupees(dish.price)}, {kind}, spice {dish.spice_level} of 5, "
-            f"{f'contains {inside}' if inside else 'no listed allergens'}."
-        )
-    if offer:
-        turn.ask("Shall I add it?", ["Yes, add it", "No, something else"], offer)
-    elif dishes:
-        await turn.show_order()
-    return bool(dishes)
-
-
 # --- Adding ---
 
 
@@ -189,6 +170,9 @@ async def _add(
     names = {d["dish_id"]: d["name"] for d in dishes}
     picked = f"I picked {speak.listed(names[d] for d in chosen)} from {place['name']}"
     reasons = speak.listed(r[0].lower() + r[1:] for r in dishes[0].get("why", []))
+    if not listen.ALSO.search(turn.said.lower()):  # "two dosas" after "a dosa" makes two in all
+        there = {line["dish_id"] for line in turn.cart["items"]}
+        await turn.take_out(there & chosen.keys())
     if not await turn.add_all(chosen):
         return
     turn.say(f"{picked}: {reasons}." if reasons else f"{picked}.")
@@ -246,8 +230,10 @@ async def _swapped(turn: Turn) -> bool:
         if menu["dishes"]:
             break
     like = set(tokens(old["name"]))
+    dishes = [d for d in menu["dishes"] if d["dish_id"] != old["dish_id"]]
+    in_cart = {line["dish_id"] for line in turn.cart["items"]}
     others = sorted(
-        (d for d in menu["dishes"] if d["dish_id"] != old["dish_id"]),
+        [d for d in dishes if d["dish_id"] not in in_cart] or dishes,
         key=lambda d: (-len(like & set(tokens(d["name"]))), -d["rating"], d["dish_id"]),
     )
     if not others:

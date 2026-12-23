@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
-from app.core import catalog, diet, menus
+from app.core import catalog, diet, hindi, menus
 from app.core.cart import MAX_QUANTITY
 from app.core.match import answers_to, named_places
 from app.core.views import rupees
@@ -28,22 +28,14 @@ _PER_PERSON = re.compile(r"\b(?:each|apiece|per (?:person|head|plate|portion|dis
 class Turn:
     def __init__(self, now: Situation, tools: Tools, said: str, emit: Emit):
         self.user, self.memory, self.history, self.cart, self.usual = now
-        self.tools, self.said = tools, said
-        self.wishes = catalog.understand(said)
-        self.wanted_place = named_places(said, menus.current().restaurants)
-        # "Under 300" is about the whole order, unless they say "each".
-        per_person = _PER_PERSON.search(said.lower())
-        self.new_limit = None if per_person else self.wishes.max_price
-        yes_or_no = listen.says_yes(said) or listen.says_no(said)
-        self.names_nothing = yes_or_no or not (
-            self.wishes.unknown
-            or self.wishes.cannot_check
-            or describe(self.wishes)
-            or self.wanted_place.label
-        )
+        self.tools, self.message = tools, said
+        self.said = hindi.in_latin(said)
+        self.wants: list[str] = []  # after Genie asked if they want it or not
+        self.leaves_out: set[str] = set()  # allergens, as they did not clearly want them
+        self.read(self.said)
         self.may_ask = not self.memory.asked  # never two open questions in a row
         self.memory.asked = False
-        if listen.ALSO.search(said.lower()):
+        if listen.ALSO.search(self.said.lower()):
             self.memory.suggested = {}  # "also a raita" takes up what is in the cart
 
         self.text = ""
@@ -66,6 +58,23 @@ class Turn:
         )
         self._already_done: dict[str, str] = {}
         self._from_elsewhere: dict[str, int] = {}  # refused, as the cart has another restaurant
+
+    def read(self, request: str) -> None:
+        """Finds out what they want. `request` is what they said, or its translation."""
+        self.request = request
+        self.wishes = catalog.understand(request)
+        self.wishes.avoid_allergens = sorted({*self.wishes.avoid_allergens, *self.leaves_out})
+        self.wanted_place = named_places(request, menus.current().restaurants)
+        # "Under 300" is about the whole order, unless they say "each".
+        per_person = _PER_PERSON.search(request.lower())
+        self.new_limit = None if per_person else self.wishes.max_price
+        yes_or_no = listen.says_yes(self.said) or listen.says_no(self.said)
+        self.names_nothing = yes_or_no or not (
+            self.wishes.unknown
+            or self.wishes.cannot_check
+            or describe(self.wishes)
+            or self.wanted_place.label
+        )
 
     def waits_for(self, kind: str) -> bool:
         """Whether the last message of Genie ended with this kind of question."""

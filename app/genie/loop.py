@@ -40,7 +40,7 @@ async def run(turn: Turn, portions: int = 0) -> bool:
         turn.cart,
         _hints(turn, portions),
         turn.history,
-        turn.said,
+        turn.message,
     )
     has_read = " ".join(m["content"] for m in start)
     until = time.monotonic() + MOST_SECONDS

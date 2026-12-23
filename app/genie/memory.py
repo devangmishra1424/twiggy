@@ -17,13 +17,15 @@ class Waiting(BaseModel):
     """What the next message answers. Any other message makes Genie forget it."""
 
     # A yes places this order, adds these dishes, takes them out, lifts the price limit, or
-    # cancels an order. "quantity" waits for a dish instead: "Two of what?"
-    kind: Literal["order", "add", "take_out", "over_limit", "cancel", "quantity"]
+    # cancels an order. "quantity" waits for a dish instead: "Two of what?" And "allergen" waits
+    # for a clear wish: "Do you want soy, or should I leave it out?"
+    kind: Literal["order", "add", "take_out", "over_limit", "cancel", "quantity", "allergen"]
     confirmation_id: str = ""
     dishes: dict[str, int] = {}  # dish id -> portions
     new_cart: bool = False
     order_id: str = ""
     quantity: int = 0
+    foods: list[str] = []
 
 
 class Memory(BaseModel):
@@ -36,7 +38,6 @@ class Memory(BaseModel):
 
     waiting: Waiting | None = None
     asked: bool = False  # the last reply was an open question, so the next one has to act
-    asked_about: list[str] = []  # allergens, as in "Do you want soy, or should I leave it out?"
     on_screen: list[dict] = []  # dish cards, in the order the user sees them
     seen: list[str] = []  # ids of all dishes shown for this request, for "something else"
     suggested: dict[str, int] = {}  # the cart, while it holds only Genie's own idea

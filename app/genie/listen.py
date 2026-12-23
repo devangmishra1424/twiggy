@@ -3,8 +3,8 @@
 They need no model. That makes the most common replies instant, and it keeps the decision that
 matters most, whether someone said yes to an order, out of a model's hands.
 
-A pattern always has to match the whole message. "Yes, but make it two" is not a yes, so it goes
-on to the model.
+A pattern always has to match the whole message. "Yes, but make it two" is a change to the order and
+no yes. Hindi gets here in Latin letters, see app/core/hindi.py.
 """
 
 import re
@@ -14,8 +14,7 @@ from app.core.wishes import NUMBERS
 
 _YES = (
     r"y|ye+s+|ye+a+h*|ye+p+|yu+p+|sure|ok+|ok+a+y+|k|confirm(?:ed)?|proceed|absolutely|definitely|"
-    r"certainly|correct|done|fine|perfect|ha+n*(?:ji)?|ji|jee|bilkul|pakka|chalega|th(?:ee|i)k|"
-    r"हाँ|हां|हा|जी"
+    r"certainly|correct|done|fine|perfect|ha+n*(?:ji)?|ji|jee|bilkul|pakka|chalega|th(?:ee|i)k"
 )
 _YES_PHRASES = (
     r"go ahead|go for it|do it|please do|lets do it|lets go|of course|sounds good|looks good|"
@@ -23,9 +22,12 @@ _YES_PHRASES = (
     r"i(?: a)?m sure|i confirm|"
     r"(?:place|book|confirm|order) (?:it|this|the order|my order|this order)|"
     r"(?:order |book |confirm |place )?(?:kar do|kardo|kar de|kar dijiye|karo)|"
-    r"(?:mangwa|manga|bhej|bhijwa) do|mangwao|mangao|th(?:ee|i)k hai|ठीक है|कर दो"
+    r"(?:mangwa|manga|bhej|bhijwa) do|mangwao|mangao|th(?:ee|i)k hai"
 )
-_NO = r"n|no+|no+pe|na+h*|nahi+n?|nai|cancel|stop|wait|dont|never|later|skip|ruko|नहीं|नही|मत|रुको"
+# Together with a clear yes these change nothing. "Ok thanks" and "great" could mean anything.
+_THANKS = r"(?:thanks|thank you)(?: so much| a lot)?|great|cool|nice|awesome"
+_CLEAR_YES = r"y|ye+s+|ye+a+h*|ye+p+|yu+p+|sure|ha+n*(?:ji)?"
+_NO = r"n|no+|no+pe|na+h*|nahi+n?|nai|cancel|stop|wait|dont|never|later|skip|ruko|mat"
 _NO_PHRASES = (
     r"not (?:now|yet|today)|no thank(?:s| you)|never ?mind|leave it|forget it|hold on|"
     r"do not(?: (?:place|order|do))?|dont (?:place|order|do)|(?:abhi )?nahi(?: karo| chahiye)?|"
@@ -52,7 +54,9 @@ def says_yes(text: str, to: str = "order") -> bool:
     """A clear yes and nothing else. "Ok?" is a question, and "ok thanks" could mean anything."""
     text, laughter = _clean(text) if "?" not in text else "", r"(?:ha ?){2,}"
     phrases = f"{_YES_TO[to]}|{_YES_PHRASES}" if to in _YES_TO else _YES_PHRASES
-    return not re.fullmatch(laughter, text) and _only(text, _YES, phrases)
+    without_thanks = re.sub(rf"(?<!\S)(?:{_THANKS})(?!\S)", "", text)
+    words = _YES if without_thanks == text else _CLEAR_YES
+    return not re.fullmatch(laughter, text) and _only(without_thanks, words, phrases)
 
 
 def says_no(text: str, to: str = "order") -> bool:
@@ -71,8 +75,9 @@ ALSO = re.compile(
 
 
 _ABOUT_IT = re.compile(
-    r"^(?:is|are|does|do|how|what|whats|when|why|kya|kitna|kitne)\b.*"
-    r"\b(?:it|this|that|these|those|they|them|contains?)\b"
+    r"^(?:is|are|does|do|how|what|whats|when|why|any|contains?|kya|kitna|kitne)\b.*"
+    r"\b(?:it|this|that|these|those|they|them|contains?|is ?me(?:in)?)\b"
+    r"|\bis ?me(?:in)? .*\bhai kya\b"
 )
 
 
@@ -92,7 +97,7 @@ def _clean(text: str) -> str:
     """Lowercase words with single spaces. A thumbs up becomes "yes"."""
     text = re.sub(r"[👍👌✅]", " yes ", re.sub(r"[👎❌]", " no ", text.lower()))
     text = re.sub(r"['’]", "", text)
-    text = re.sub(r"[^\w\s₹\u0900-\u097f]|_", " ", text)  # keeps Hindi vowel signs
+    text = re.sub(r"[^\w\s₹]|_", " ", text)
     return " ".join(text.split())
 
 
@@ -153,7 +158,8 @@ _COMMANDS = {
     ],
 }
 _BEFORE = (
-    r"(?:(?:hey|hi|ok|okay|so|now|please|pls|plz|genie|can you|could you|bhai|yaar|actually) )*"
+    r"(?:(?:hey|hi|ok|okay|so|now|please|pls|plz|genie|can you|could you|bhai|yaar|actually|"
+    r"yes|yeah|haan|no|nahi|but|and|oh|wait|sorry|lekin) )*"
 )
 _AFTER = r"(?: (?:please|pls|plz|now|genie|bhai|yaar|instead|then|for me))*"
 
@@ -210,6 +216,30 @@ _BEFORE_FINE = r"(?:(?:actually|oh|well|no|ok|okay|yes|also|now|then|sorry|hey|g
 _AFTER_FINE = (
     r"(?: (?:now|again|too|also|today|then|after all|(?:for|with|by) (?:me|us)|actually))*"
 )
+
+
+_WANT = (
+    r"(?:(?:i|we) )?(?:do |really |would |will |still |can )*"
+    r"(?:want|need|like|love|prefer|eat|have|take|keep|add|include|with|yes)"
+    r"(?: to (?:eat|have))?(?: some| the| an?)?"
+)
+
+
+def wanted(text: str, foods: list[str]) -> list[str]:
+    """What they clearly want after "Do you want egg, or should I leave it out?".
+
+    Like a yes and like `taken_back`, a part of the message has to match as a whole. "I want it"
+    does. "I want it out" and "hmm, not sure" don't.
+    """
+    found = set(taken_back(text))
+    for part in re.split(r"[.,;!\n]|\b(?:and|but|aur)\b", text.lower()):
+        said = _clean(part) if "?" not in part else ""
+        for pattern in (rf"{_WANT} {_FOOD}", rf"{_FOOD} (?:please|pls|plz|chahiye)"):
+            if m := re.fullmatch(rf"{_BEFORE_FINE}{pattern}{_AFTER_FINE}(?: please)?", said):
+                found.add(m["food"])
+    if found & {"it", "that", "them", "those", "both"}:
+        return foods
+    return [food for food in foods if food.lower() in found]
 
 
 def taken_back(text: str) -> list[str]:

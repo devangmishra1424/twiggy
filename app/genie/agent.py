@@ -10,11 +10,11 @@ from collections.abc import Iterable
 from contextlib import suppress
 
 from app import db
-from app.core import cart, diet, menus, recommend
+from app.core import cart, diet, hindi, menus, recommend
 from app.core.match import similar_places
 from app.core.wishes import describe, tokens
-from app.genie import commands, foods, listen, loop, memory, plain, speak
-from app.genie.memory import ChatLine, Situation
+from app.genie import commands, contents, listen, loop, memory, plain, speak, words
+from app.genie.memory import ChatLine, Situation, Waiting
 from app.genie.tools import Emit, Refused, Tools
 from app.genie.turn import Turn
 from app.models import User
@@ -57,22 +57,33 @@ async def answer(now: Situation, token: str, said: str, emit: Emit) -> Turn:
 
 async def _answer(turn: Turn) -> None:
     waiting = turn.waiting
-    if waiting and waiting.kind != "quantity":
+    if turn.waits_for("allergen"):
+        _settle(turn, waiting.foods)
+    elif waiting and waiting.kind != "quantity":
         if listen.says_yes(turn.said, waiting.kind):
             await commands.yes(turn, waiting)
             return
         if listen.says_no(turn.said, waiting.kind):
             commands.no(turn, waiting)
             return
-    if (command := commands.find(turn)) and await commands.run(turn, command):
+    command = commands.find(turn)
+    if command and not turn.leaves_out and await commands.run(turn, command):
         return
 
+    if (unread := hindi.unread(turn.said)) and not await words.translate(turn):
+        turn.say(f"I can't read {speak.listed(unread[:3])}. Could you write it in English letters?")
+        return
+    if await contents.tell(turn):
+        return
     if turn.wishes.cannot_check:
-        await foods.recognise(turn)
+        await words.recognise(turn)
     only_rules = _note_rules(turn)  # "I'm allergic to nuts", and no word about what they want
+    withdrew = await turn.withdraw()
+    if command and turn.leaves_out and await commands.run(turn, command):
+        return
     if _asks_about_an_allergen(turn) or _asks_which_place(turn):
         return
-    if only_rules and turn.cart["items"] and not await turn.withdraw():
+    if only_rules and turn.cart["items"] and not withdrew:
         await turn.show_order()  # this checks the cart against the new rule too
         return
     if turn.may_ask and (not turn.memory.last_request if only_rules else _nothing_to_go_on(turn)):
@@ -91,29 +102,48 @@ async def _answer(turn: Turn) -> None:
 # --- What the words say, before a model sees them ---
 
 
+def _settle(turn: Turn, foods: list[str]) -> None:
+    """Their reply to "Do you want egg, or should I leave it out?".
+
+    A wrong guess could make someone ill. So it stays out unless they clearly want it, or ask for
+    a dish that is made with it.
+    """
+    wishes = turn.wishes
+    turn.wants = listen.wanted(turn.said, foods)
+    made_with = _tags(word for dish in wishes.dishes if " " in dish for word in dish.split())
+    chosen = made_with - _tags(wishes.unsure) - {*wishes.avoid_allergens}
+    turn.leaves_out = _tags(foods) - _tags(turn.wants) - chosen
+    turn.read(turn.request)
+    if turn.leaves_out and not turn.wishes.dishes:
+        turn.wishes.unknown = []  # "exclude it" and "my doctor said so" name no food
+
+
 def _note_rules(turn: Turn) -> bool:
     """Keeps what they can't or won't eat, for the rest of the chat. True if they said nothing
     else."""
     m, wishes, user = turn.memory, turn.wishes, turn.user
+    own_words = turn.request == turn.said  # a translation may add rules, but never lift one
     m.limit = turn.new_limit or m.limit
     fine_again = listen.taken_back(turn.said)
     back = _tags(fine_again)
-    avoided = {*user.allergens, *m.allergens}
+    avoided = {*user.allergens, *m.allergens, *turn.leaves_out}
     wishes.unsure = [w for w in wishes.unsure if not _tags([w]) <= avoided]
-    if wanted := [w for w in wishes.unsure if _tags([w]) <= set(m.asked_about)]:
-        fine_again += wanted  # "I want egg", after Genie asked
-        back |= _tags(wanted)
-        m.last_request = m.last_request or speak.listed(wanted)
+    if turn.wants:
+        fine_again += turn.wants
+        back |= _tags(turn.wants)
+        m.last_request = m.last_request or speak.listed(turn.wants)
     liked_again = set(m.dislikes) & set(tokens(" ".join(fine_again)))
-    for words in (wishes.dishes, wishes.unknown, wishes.unsure):  # "peanuts are fine"
-        words[:] = [w for w in words if not back & _tags([w]) and w not in liked_again]
+    for named in (wishes.dishes, wishes.unknown, wishes.unsure):  # "peanuts are fine"
+        named[:] = [w for w in named if not back & _tags([w]) and w not in liked_again]
     _what_the_profile_forbids(turn, fine_again)
 
     rules = {"avoid_allergens": [], "avoid_words": [], "cannot_check": [], "diet": None}
     rest = wishes.model_copy(update=rules)
     asks_for_food = rest.unknown or describe(rest) or turn.wanted_place.label
 
-    their_diet = listen.diet_of_speaker(turn.said)
+    their_diet = listen.diet_of_speaker(turn.request)
+    if their_diet and not own_words:
+        their_diet = diet.stricter(their_diet, m.diet)
     if turn.cart["items"] and not asks_for_food and wishes.diet not in (None, "nonveg"):
         their_diet = wishes.diet  # "only veg please" is about the cart
     if wishes.only_sure_if_jain and not asks_for_food:  # "I don't eat onion or garlic"
@@ -188,7 +218,7 @@ def _keep_request(turn: Turn) -> None:
     if wishes.unsure and not [dish for dish in wishes.dishes if not _tags([dish])]:
         return  # "my doctor warned me about soy"
     refines = m.last_request and not (wishes.dishes or wishes.unknown or wishes.usual)
-    m.last_request = f"{turn.said}, {m.last_request}"[:300] if refines else turn.said
+    m.last_request = f"{turn.request}, {m.last_request}"[:300] if refines else turn.request
     if not refines:
         m.seen = []
 
@@ -197,11 +227,10 @@ def _asks_about_an_allergen(turn: Turn) -> bool:
     """A wrong guess here could make someone ill, so neither a model nor the rules may guess."""
     if not (unsure := turn.wishes.unsure):
         return False
-    turn.memory.asked_about += _tags(unsure)
     food = speak.listed(unsure)
     question = f"Do you want {food}, or should I leave it out?"
-    turn.ask(question, [f"Leave out {food}", f"I want {food}"])
-    turn.memory.asked = False  # this was no open question, so Genie may still ask one
+    options = [f"Leave out {food}", f"I want {food}"]
+    turn.ask(question, options, Waiting(kind="allergen", foods=unsure))
     return True
 
 

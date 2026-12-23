@@ -19,7 +19,7 @@ from app import db, seed
 from app.api import account_routes, chat_routes
 from app.config import get_settings
 from app.core import accounts, clock
-from app.genie import foods, models
+from app.genie import models, words
 from tests.scripted_model import Chat, ScriptedModel
 
 TEST_DATA = Path(__file__).parent / "data"
@@ -137,7 +137,7 @@ def model(no_model, monkeypatch):
     client = httpx2.AsyncClient(transport=httpx2.MockTransport(scripted))
     chain = [models.Model("test", "scripted", "http://model/v1", "key")]
     monkeypatch.setattr(models, "_models", models.Models(chain, client))
-    monkeypatch.setattr(foods, "_answers", {})
+    monkeypatch.setattr(words, "_answers", {})
     return scripted
 
 

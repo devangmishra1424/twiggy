@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.core.hindi import in_latin
 from app.genie.listen import (
     Command,
     asks_about_it,
@@ -10,6 +11,7 @@ from app.genie.listen import (
     says_no,
     says_yes,
     taken_back,
+    wanted,
 )
 
 
@@ -26,7 +28,8 @@ ok please | of course | I'm sure | yes i am sure | yes sir | yes bhai | let's do
 yes, place my order please | ok place this order now | yes, that's fine | yes, go ahead! | 👍 | 👍🏽
 ✅ | haan | haan ji | haanji | ha | ji haan | haan kar do | haan bhai order kar do | order kar do
 kar do | theek hai | thik hai | theek hai kar do | mangwa do | bilkul | chalega | हाँ | जी हाँ
-ठीक है
+ठीक है | हाँ, ऑर्डर कर दो। | yes thanks | yes please, thank you so much | great, yes | sure, thanks!
+cool, go ahead
 """
 NOT_YES = """
 yes but make it two | yes and add a coke | yes 2 | yes, for 3 people | yes, is it spicy? | yes?
@@ -38,13 +41,14 @@ okra | great | nice | order | please | it | order pizza | order the biryani
 order it for tomorrow | order it with cheese | do kar do | place it in the cart
 place order for 2 | confirm what? | done deal? no | make it two | go ahead and remove it
 proceed to remove | do not place the order | don't place it | do it later | I don't confirm
-haan lekin do | haan par kam teekha | nahi | 👎 | ha ha | haha | not yet
+haan lekin do | haan par kam teekha | nahi | 👎 | ha ha | haha | not yet | great, thanks | cool
+no thanks | fine, thanks | ok great | done, thanks | yes thanks but no onions | दो कर दो | मत करो
 """
 NO = """
 no | nope | nah | No! | noo | no no | no thanks | no thank you | no please | not now | later
 not yet | don't | don't order | do not place it | dont place the order | cancel | cancel it
 cancel the order | cancel this order please | stop | leave it | never mind | nevermind | forget it
-skip it | wait | hold on | nahi | nahi chahiye | abhi nahi | mat karo | rehne do | नहीं
+skip it | wait | hold on | nahi | nahi chahiye | abhi nahi | mat karo | rehne do | नहीं | मत करो
 """
 NOT_NO = """
 no onions | no peanuts please | no, make it two | no, the second one | no? | nah give me biryani
@@ -55,22 +59,23 @@ cancel the dosa and add vada | don't want this one, something else
 
 @pytest.mark.parametrize("text", phrases(YES))
 def test_a_yes(text):
+    text = in_latin(text)
     assert says_yes(text) and not says_no(text)
 
 
 @pytest.mark.parametrize("text", ["", "   ", *phrases(NOT_YES), *phrases(NO), *phrases(NOT_NO)])
 def test_not_a_yes(text):
-    assert not says_yes(text)
+    assert not says_yes(in_latin(text))
 
 
 @pytest.mark.parametrize("text", phrases(NO))
 def test_a_no(text):
-    assert says_no(text)
+    assert says_no(in_latin(text))
 
 
 @pytest.mark.parametrize("text", [*phrases(NOT_NO), *phrases(YES)])
 def test_not_a_no(text):
-    assert not says_no(text)
+    assert not says_no(in_latin(text))
 
 
 @pytest.mark.parametrize(
@@ -80,6 +85,7 @@ def test_not_a_no(text):
         ("make that 3 | teen plate kar do | i want 3 of those", ("quantity", 3)),
         ("change it to four portions | can you make it 4 | make them 4", ("quantity", 4)),
         ("make it a dozen", ("quantity", 12)),
+        ("yes, but make it three | oh wait, no, make it three | तीन कर दो", ("quantity", 3)),
         ("one more | add one more | ek aur | another one please", ("one_more", 0)),
         ("the first one | first | pehla wala | add the first one to my cart", ("pick", 1)),
         ("the second one | second | I'll take the 2nd | number 2 | option 2", ("pick", 2)),
@@ -97,7 +103,7 @@ def test_not_a_no(text):
 )
 def test_simple_commands(texts, command):
     for text in phrases(texts):
-        assert read_command(text) == Command(*command), text
+        assert read_command(in_latin(text)) == Command(*command), text
 
 
 NOT_SIMPLE = """
@@ -178,3 +184,19 @@ def test_only_a_clear_statement_lifts_a_rule():
 def test_a_question_about_the_dish_in_the_cart():
     assert asks_about_it("is it spicy?") and asks_about_it("does the dosa contain nuts")
     assert not asks_about_it("something spicy") and not asks_about_it("what do you recommend")
+
+
+CLEARLY = "I want it|yes, I want egg|egg please|with egg|keep it|it is fine|no, I can have it"
+VAGUE = (
+    "leave it out|no|yes|egg|I want it out|I don't want it|hmm, not sure|I want to avoid it|"
+    "egg makes me ill|can I have it?|the second one|I have it in my family|better without"
+)
+
+
+def test_a_food_is_only_wanted_when_that_is_clear():
+    """After "Do you want egg, or should I leave it out?"."""
+    foods = ["egg"]
+    assert [reply for reply in CLEARLY.split("|") if wanted(reply, foods) != foods] == []
+    assert [reply for reply in VAGUE.split("|") if wanted(reply, foods)] == []
+    assert wanted("soy is fine, but no egg", ["soy", "egg"]) == ["soy"]
+    assert wanted("I want both", ["soy", "egg"]) == ["soy", "egg"]
