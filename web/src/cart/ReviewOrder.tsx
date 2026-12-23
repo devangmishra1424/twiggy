@@ -1,0 +1,136 @@
+import { useMutation } from "@tanstack/react-query";
+import { Check, Clock, MapPin, TriangleAlert } from "lucide-react";
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
+
+import { ApiError, call } from "../api/client";
+import { queries, showOrder } from "../api/queries";
+import type { PlacedOrder, Preview } from "../api/types";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { listed, rupees } from "../ui/format";
+import { VegMark } from "../ui/marks";
+import { Problem } from "../ui/States";
+
+/** The last look before ordering. The server makes the preview, and its id works for exactly this
+ * order: another cart, address or price needs a new look and a new yes. */
+export function ReviewOrder({ onClose }: { onClose: () => void }) {
+  const goTo = useNavigate();
+  const preview = useMutation({
+    mutationFn: () => call<Preview>("POST", "/api/orders/preview"),
+  });
+  const place = useMutation({
+    mutationFn: (id: string) => call<PlacedOrder>("POST", "/api/orders", { confirmation_id: id }),
+    onSuccess: ({ order }) => {
+      if (!order)
+        preview.mutate(); // above ₹2,000 it takes a second look and a second yes
+      else open(order.order_id, () => showOrder(order));
+    },
+    onError: (error) => {
+      if (!(error instanceof ApiError) || error.isTemporary) return; // the same id can be sent again
+      if (error.orderId)
+        open(error.orderId); // it was placed already, and the reply got lost
+      else preview.mutate();
+    },
+  });
+
+  function open(orderId: string, before = () => {}) {
+    before();
+    void queries.invalidateQueries({ queryKey: ["cart"] });
+    onClose();
+    void goTo(`/orders/${orderId}`);
+  }
+
+  const { mutate: look } = preview;
+  useEffect(() => look(), [look]);
+
+  const shown = preview.data;
+  const isBusy = place.isPending || preview.isPending;
+  return (
+    <Dialog title={shown?.is_second_check ? "Are you sure?" : "Your order"} onClose={onClose}>
+      {preview.error ? (
+        <Problem error={preview.error} onRetry={() => look()} />
+      ) : !shown ? (
+        <div className="loading h-64" />
+      ) : (
+        <>
+          {place.error && (
+            <p role="alert" className="mb-4 rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+              {place.error.message}
+            </p>
+          )}
+          {shown.is_second_check && (
+            <p className="mb-4 flex gap-3 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
+              <TriangleAlert className="size-5 shrink-0" aria-hidden />
+              This is a big order, so we ask twice. Nothing is ordered yet.
+            </p>
+          )}
+          <Receipt preview={shown} />
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Button
+              look="main"
+              busy={isBusy}
+              className="flex-1"
+              onClick={() => place.mutate(shown.confirmation_id)}
+            >
+              {shown.is_second_check
+                ? `Yes, order for ${rupees(shown.total)}`
+                : `Place order · ${rupees(shown.total)}`}
+            </Button>
+            <Button onClick={onClose}>Not yet</Button>
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+/** What will be ordered. Genie shows the same. */
+export const Receipt = ({ preview }: { preview: Preview }) => (
+  <div>
+    <p className="mb-2 font-semibold">{preview.restaurant_name}</p>
+    <ul className="space-y-1.5">
+      {preview.items.map((line) => (
+        <li key={line.dish_id} className="flex items-start gap-2">
+          <VegMark type={line.veg_type} className="mt-1 size-3.5" />
+          <span className="flex-1 leading-snug">
+            {line.quantity} x {line.name}
+          </span>
+          <span className="tabular-nums">{rupees(line.line_total)}</span>
+        </li>
+      ))}
+    </ul>
+    <p className="my-3 flex items-baseline justify-between border-t border-dashed border-leaf-300 pt-3">
+      <span>Total</span>
+      <strong className="font-display text-xl tabular-nums">{rupees(preview.total)}</strong>
+    </p>
+    <div className="space-y-1 text-sm text-muted">
+      <p className="flex gap-2">
+        <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {preview.delivery_address}
+      </p>
+      <p className="flex gap-2">
+        <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        About {preview.eta_minutes} minutes
+      </p>
+      <p className="flex gap-2">
+        {preview.contains.length ? (
+          <>
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Contains {listed(preview.contains)}
+          </>
+        ) : (
+          <>
+            <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+            No listed allergens
+          </>
+        )}
+      </p>
+      {preview.over_budget_by > 0 && (
+        <p className="font-semibold text-turmeric-800">
+          {rupees(preview.over_budget_by)} over your usual budget
+        </p>
+      )}
+    </div>
+  </div>
+);
