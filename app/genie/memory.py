@@ -53,6 +53,7 @@ class Plan(BaseModel):
     avoid: list[str] = []
     max_total: int | None = None
     max_each: int | None = None
+    cheaper: int | None = None  # for each, after "something cheaper"
     limits: dict[str, int | float | str] = {}  # what else to tell a search
 
     meals: list[dict] = []  # on the screen, see `Meal` in core/views.py

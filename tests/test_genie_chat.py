@@ -1014,6 +1014,9 @@ async def test_every_tool_call_says_what_came_back(chat):
     again = await me.say("upma")
     assert "I picked Rava Upma from Masala Street 1: ordered before" in again.text
     assert came_back(await me.say("clear the cart"))["add_to_cart"] == "empty: ₹0"
+    # A long list would push the answer off the screen.
+    four = came_back(await me.say("upma, peanut free, plain dosa, dal, thali and egg dosa"))
+    assert all(result.count(",") <= 2 for result in four.values()), four
 
 
 async def test_a_new_conversation_keeps_the_cart(chat, http):

@@ -115,8 +115,8 @@ def _compare(turn: Turn, how: set[str]) -> None:
     plan = turn.memory.plan
     in_cart = [meal for meal in plan.meals if portions_in(meal) == plan.taken == _in_cart(turn)]
     meals = in_cart or plan.meals
-    if "cheaper" in how:
-        plan.max_total, plan.max_each = min(meal["total"] for meal in meals) - 1, None
+    if "cheaper" in how:  # for each, as the number of people can change later
+        plan.cheaper = max(1, (min(meal["total"] for meal in meals) - 1) // plan.people)
     if "less spicy" in how:
         most = max(dish["spice_level"] for meal in meals for dish in meal["dishes"])
         plan.limits |= {"max_spice_level": max(0, min(2, most - 1))}
@@ -162,7 +162,9 @@ def note(turn: Turn) -> bool:
     m.plan = plan
 
     plan.people = group.people or plan.people
-    if group.diets and group.people == sum(group.diets.values()):
+    if group.adds:
+        plan.diets = dict(Counter(plan.diets) + Counter(group.diets))
+    elif group.diets and group.people == sum(group.diets.values()):
         plan.diets = group.diets
     elif group.diets:
         plan.diets = plan.diets | group.diets
@@ -173,7 +175,7 @@ def note(turn: Turn) -> bool:
     plan.food = ", ".join(filter(None, [place, *wishes.dishes])) or plan.food
     plan.avoid = list(dict.fromkeys([*plan.avoid, *wishes.avoid_words]))
     if wishes.max_price:
-        plan.max_total = turn.new_limit
+        plan.max_total, plan.cheaper = turn.new_limit, None
         plan.max_each = None if turn.new_limit else wishes.max_price
     if wishes.min_spice_level or wishes.max_spice_level is not None:
         plan.limits = {k: v for k, v in plan.limits.items() if "spice" not in k}
@@ -245,18 +247,18 @@ async def show(turn: Turn, others: bool = False) -> None:
     eaters = _eaters(turn)
     turn.show_meals(meals, people=plan.people, eaters=eaters, note=found.note)
     if found.note:
-        turn.say(found.note)
+        text = found.note
+        if _is_for_less(plan):
+            text = text.replace(f" for {rupees(min(_limits(plan)))}", " for less")
     elif len(meals) == 1:
         place = meals[0]["restaurant_name"]
-        turn.say(f"Here is a meal for {_who(turn, eaters)} from {place}.")
+        text = f"Here is a meal for {_who(turn, eaters)} from {place}."
     else:
-        turn.say(
-            f"Here are {_COUNTED[len(meals)]} for {_who(turn, eaters)}, each from one kitchen."
-        )
+        text = f"Here are {_COUNTED[len(meals)]} for {_who(turn, eaters)}, each from one kitchen."
     is_hot = any(dish["spice_level"] > 1 for meal in meals for dish in meal["dishes"])
     more = len(new) > len(meals)
     options = ["Something else"] * more + ["Something cheaper"] + ["Less spicy"] * is_hot
-    turn.which_meal(options=options)
+    turn.which_meal(text, options)
 
 
 async def _in_the_same_kitchen(turn: Turn) -> bool:
@@ -284,9 +286,20 @@ async def _find(turn: Turn, food: str) -> Meals:
         _eaters(turn),
         food=food,
         rules=", ".join(f"no {word}" for word in plan.avoid),
-        max_total=plan.max_total or (plan.max_each and plan.max_each * plan.people),
+        max_total=min(_limits(plan), default=None),
         **plan.limits,
     )
+
+
+def _limits(plan: Plan) -> list[int]:
+    """What the whole meal may cost, in every way that they have said so."""
+    each = [price * plan.people for price in (plan.max_each, plan.cheaper) if price]
+    return [plan.max_total, *each] if plan.max_total else each
+
+
+def _is_for_less(plan: Plan) -> bool:
+    """ "Something cheaper" was the last word, so the limit is a number they never named."""
+    return bool(plan.cheaper) and plan.cheaper * plan.people == min(_limits(plan))
 
 
 def _eaters(turn: Turn) -> dict[str, int]:
@@ -317,7 +330,9 @@ def _who(turn: Turn, eaters: dict[str, int]) -> str:
         who += f" ({', '.join(f'{number} {_EAT[kind]}' for kind, number in eaters.items())})"
     elif turn.user.diet not in eaters:
         who += f" (all {_EAT[next(iter(eaters))]})"
-    if plan.max_total:
+    if _is_for_less(plan):
+        who += " for less"
+    elif plan.max_total:
         who += f" within {rupees(plan.max_total)}"
     elif plan.max_each:
         who += f" at up to {rupees(plan.max_each)} each"

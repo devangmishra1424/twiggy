@@ -96,6 +96,7 @@ class Turn:
         self.group = group.read(
             request,
             planning=self.planning,
+            so_far=self.memory.plan.people if self.memory.plan else None,
             before=self.waiting.quantity if self.waits_for("quantity") else None,
             refines=bool(self.memory.last_request),
         )

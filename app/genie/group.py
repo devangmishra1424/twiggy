@@ -67,7 +67,8 @@ _PERSON = rf"(?:(?:{'|'.join(sorted(PEOPLE))}|{RELATIVE}|other|one|more)(?:s|ren
 _SOMEONE = (
     rf"\b(?:(?P<who>{ONE_OF_US}(?:{AND_ALSO}{ONE_OF_US})*)|"  # "my wife and I"
     r"(?:he|she|another|someone|somebody|(?:the )?other)(?: one)?|"
-    rf"(?P<number>{_NUMBER}|half)(?: of (?:us|them|the \w+|my \w+|our \w+))?(?: {_PERSON})*)"
+    rf"(?P<number>{_NUMBER}|half)(?: more)?(?: of (?:us|them|the \w+|my \w+|our \w+))?"
+    rf"(?: {_PERSON})*)"
 )
 _ARE = (
     r"(?:(?:is|are|am|who|that|has|have|eats?|takes?|likes?|prefers?|wants?|keeps?|can|only|just|"
@@ -96,39 +97,84 @@ _THE_REST = re.compile(
 _ME = re.compile(r"\b(?:i|me|myself|main|mai)\b")
 _ONLY_ME = re.compile(r"\b(?:just|only) (?:for )?me\b|\bmyself\b|\balone\b|\bfor me$")
 _ALL_TOGETHER = re.compile(rf"\b{_NUMBER} {_PERSON}(?:{AND_ALSO}{_NUMBER} {_PERSON})+\b")
-# "About 6" and "4 or 5", as answers to "How many of you eat?"
+# "About 6" and "4 or 5", as answers to "How many of you eat?", and "no, 5 now" later on.
 _NOTHING_BUT = re.compile(
-    rf"\W*(?:(?:about|around|maybe|just|only|we) )*(?:{_NUMBER} ?(?:-|to|or) ?)?({_NUMBER})\W*"
+    rf"\W*(?:(?:about|around|maybe|just|only|we|are|no|sorry|actually|make it|for)\W+)*"
+    rf"(?:{_NUMBER} ?(?:-|to|or) ?)?({_NUMBER})(?: (?:now|instead|then|please))*\W*"
+)
+
+# "Two more dosas" are no people, and "my son isn't eating eggs" does not mean that he stays away.
+_NO_FOOD = (
+    r"(?= *(?:$|[,.;:!?&]|(?:and|who|that|with|for|now|please|today|tonight|at|on|so|then)\b))"
+)
+# While they are planning, somebody may join them or drop out.
+_COMING = (
+    r"(?: (?:is|are|will|also|be|now|might|going|to|come|coming|join|joining|there|over|along|us|"
+    r"in|too|as well|with)\b)*"
+)
+_NOT_COMING = (
+    r"(?:(?:(?:is|are|was|were|will|could|may|might|do|does|did) ?(?:not|n'?t)|can ?(?:not|'?t)|"
+    r"won'?t)(?: (?:be|able|to))* (?:come|coming|join|joining|make it|there|eating)|"
+    r"(?:(?:has|have|had|just) )*(?:dropped out|cancell?ed|backed out|bailed(?: out)?|left))"
+    rf"{_NO_FOOD}"
+)
+_THEY = rf"(?P<who>{ONE_OF_US}(?:{AND_ALSO}{ONE_OF_US})*)"
+_A_PERSON = rf"(?: {_KIND}(?: {_PERSON})*| (?:{'|'.join(sorted(PEOPLE))}|{RELATIVE})(?:s|ren)?)"
+_JOINS = (
+    rf"\b(?P<number>{_NUMBER}) (?:more|extra|additional)(?:{_A_PERSON})?{_COMING}{_NO_FOOD}",
+    rf"\b(?:another|an? extra){_A_PERSON}{_COMING}{_NO_FOOD}",
+    rf"\b(?P<number>{_NUMBER}){_A_PERSON} (?:more|extra)\b{_COMING}{_NO_FOOD}",
+    rf"\b{_THEY} (?:(?:is|are|will|also|be) )*(?:comes?|coming|joins?|joining)\b{_COMING}",
+    rf"(?:\bplus |\+ ?)(?P<number>{_NUMBER})(?: {_PERSON})*{_NO_FOOD}",
+)
+_DROPS_OUT = (
+    rf"\b(?P<number>{_NUMBER})(?:{_A_PERSON})? (?:less|fewer)(?: {_PERSON})*{_NO_FOOD}",
+    rf"\b(?:{_THEY}|(?P<number>{_NUMBER})(?: of (?:us|them|the \w+))?(?: {_PERSON})*|he|she|"
+    rf"someone|somebody) {_NOT_COMING}",
+    rf"\bminus (?P<number>{_NUMBER})\b{_NO_FOOD}",
 )
 
 
 class Group(NamedTuple):
     people: int | None  # None if they don't say how many
     diets: dict[str, int]  # how many of them keep to which. The others eat what the user eats.
+    adds: bool  # these are more than those they named before
     own: str | None  # what the user eats, if they are one of those
     asks: bool  # for a new meal, and not only for a change to the one they are planning
     text: str  # the message without these words, but with everything else they wish for
 
 
 def read(
-    said: str, *, planning: bool = False, before: int | None = None, refines: bool = False
+    said: str,
+    *,
+    planning: bool = False,
+    so_far: int | None = None,
+    before: int | None = None,
+    refines: bool = False,
 ) -> Group | None:
     """None if they don't ask for a meal for several people.
 
-    `planning` is true while they are at it already, `before` is how many they said in the message
-    before this one, and `refines` is true if "for four" can be about a dish that they named there.
+    `planning` is true while they are at it already, for as many as `so_far`. `before` is how many
+    they said in the message before this one, and `refines` is true if "for four" can be about a
+    dish that they named there.
     """
     text, plans = _take_out(_PLANS, _clean(said))
     text, varied = _take_out(_VARIED, text)
     if plans:
         text = _FOR_MANY.sub(r"for \1 people", text)
     text = _ALL_TOGETHER.sub(lambda m: f"{sum(map(_number, _numbers(m[0])))} people", text)
+    joined = left = 0
+    if planning:
+        text, left = _count(_DROPS_OUT, text, "")
+        text, joined = _count(_JOINS, text, "{} are {}")
     text, diets, others, halves, own, are_all = _who_eats_what(text)
 
     if planning and (alone := _NOTHING_BUT.fullmatch(text)):
         people, text = _number(alone[1]), ""
     wishes = catalog.understand(text)
-    if text:
+    if joined or left:
+        people = wishes.people or max(1, (so_far or 1) + joined - left)
+    elif text:
         people = wishes.people or (1 if _ONLY_ME.search(text) else before)
     if halves and people:
         diets[halves] += (people + 1) // 2
@@ -145,7 +191,8 @@ def read(
     many = people and people >= _MANY and is_open
     is_new = bool(wishes.dishes) or not refines
     asks = plans or (not planning and bool(mixed or (several and varied) or (many and is_new)))
-    return Group(people, dict(diets), own, asks, text) if asks or planning else None
+    adds = bool(joined or re.search(r"\b(?:more|another)\b", said.lower()))
+    return Group(people, dict(diets), adds, own, asks, text) if asks or planning else None
 
 
 def names_a_dish(wishes: Wishes) -> bool:
@@ -169,6 +216,28 @@ def _take_out(pattern: re.Pattern, text: str) -> tuple[str, bool]:
     following = tokens(text[found.end() :])[:1]
     is_name = found[0].endswith(_NOUNS) and menus.current().vocabulary & {*following}
     return (text, False) if is_name else (text.replace(found[0], " ", 1), True)
+
+
+def _count(patterns: tuple[str, ...], text: str, they_eat: str) -> tuple[str, int]:
+    """How many people these speak of. In the text, `they_eat` says what those with a diet eat."""
+    people = 0
+
+    def take(found: re.Match) -> str:
+        nonlocal people
+        said = found.groupdict()
+        who, number = said.get("who"), said.get("number")
+        some = count_people(who) if who else _number(number) if number else 1
+        if not some:  # "my kids are coming", without a number
+            return found[0]
+        people += some
+        if any(said.get(kind) for kind in _KINDS):
+            return f" , {they_eat.format(some, _kind(said))} , "
+        goes_on = re.match(r" (?:who|that)\b", found.string[found.end() :])  # "who are vegetarian"
+        return f" , {some}" if goes_on else " , "
+
+    for pattern in patterns:
+        text = re.sub(pattern, take, text)
+    return text, people
 
 
 def _numbers(text: str) -> list[str]:

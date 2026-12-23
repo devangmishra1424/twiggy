@@ -25,7 +25,7 @@ async def test_a_plan_from_the_first_word_to_the_order(chat):
     answer = await me.say("plan a dinner for 4 under 900")
     assert answer.tools == ["search_restaurants"] and answer.cart == {}
     assert answer.text == (
-        f"Here are three meals for 4 people within ₹900, each from one kitchen.\n\n{WHICH}"
+        f"Here are three meals for 4 people within ₹900, each from one kitchen. {WHICH}"
     )
     shown = answer.last("meals")
     assert (shown["people"], shown["eaters"], shown["note"]) == (4, {"nonveg": 4}, None)
@@ -53,8 +53,40 @@ async def test_a_change_after_they_have_chosen(chat):
     assert answer.cart == {"Plain Dosa": 3} and answer.text.endswith(ORDER)
     # Nobody else can feed three people for less than ₹240.
     answer = await me.say("something cheaper")
-    assert answer.text.startswith("No kitchen can feed 3 people for ₹239. These come closest.")
+    assert answer.text.startswith("No kitchen can feed 3 people for less. These come closest.")
     assert answer.cart == {}  # it stays as it was, until they take one of them
+
+
+async def test_friends_who_join_or_drop_out(chat):
+    me = await chat()
+    await me.say("plan a dinner for 4, one of us is vegetarian")
+    answer = await me.say("two more are coming, and one of them is a vegetarian")
+    assert "for 6 people (2 vegetarian, 4 non-veg)" in answer.text
+    assert "for 5 people (2 vegetarian, 3 non-veg)" in (await me.say("one can't come")).text
+    # Someone who comes with an allergy eats from the same table.
+    answer = await me.say("my sister is joining us, she is allergic to soy")
+    assert "for 6 people" in answer.text
+    assert not [
+        dish["name"]
+        for meal in answer.last("meals")["meals"]
+        for dish in meal["dishes"]
+        if "soy" in dish["allergens"]
+    ]
+
+
+async def test_cheaper_is_about_each_of_them(chat):
+    """So more people may cost more. But what they named for all of them stays the limit."""
+    me = await chat()
+    first = (await me.say("plan a dinner for 3 under 600")).last("meals")["meals"]
+    answer = await me.say("something cheaper")
+    assert " for 3 people for less" in answer.text and "No kitchen" not in answer.text
+    lowest = min(meal["each"] for meal in first)
+    meals = (await me.say("one more person")).last("meals")["meals"]
+    assert meals and all(meal["total"] < 4 * lowest for meal in meals)
+    assert max(meal["total"] for meal in meals) > min(meal["total"] for meal in first)
+    answer = await me.say("we are 9")
+    assert answer.text.startswith("No kitchen can feed 9 people for ₹600.")
+    assert " for 9 people within ₹2,000, " in (await me.say("okay, up to 2000")).text
 
 
 async def test_something_else_takes_the_place_of_the_first_choice(chat):
@@ -227,7 +259,7 @@ async def test_only_one_cuisine_or_one_place(chat):
     me = await chat()
     answer = await me.say("chinese for 4")
     assert [*meals_in(answer)] == [WOK]
-    assert answer.text.endswith(f"from {WOK}.\n\nShall I take it?")
+    assert answer.text.endswith(f"from {WOK}. Shall I take it?")
     answer = await me.say("south indian then")
     assert {*meals_in(answer)} == {STREET, JUNCTION}
     answer = await me.say(f"from {WOK} please")

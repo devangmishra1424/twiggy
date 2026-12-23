@@ -69,22 +69,30 @@ class Tools:
         return reply
 
 
+_ENOUGH_NAMES = 3
+
+
 def in_short(tool: str, reply: dict) -> str:
     """What came back, for the list of calls that the user can open."""
     match tool:
         case "search_restaurants":
-            names = [place["name"] for place in reply["restaurants"]]
-            return ", ".join(names) or "nothing fits"
+            return _some([place["name"] for place in reply["restaurants"]]) or "nothing fits"
         case "get_menu":
             fits, blocked = len(reply["dishes"]), len(reply["blocked_dishes"])
             return f"{fits} dishes that you can have, {blocked} that you can't"
         case "add_to_cart" | "view_cart" | "preview_order":
             lines = [f"{line['quantity']} x {line['name']}" for line in reply["items"]]
-            return f"{', '.join(lines) or 'empty'}: {rupees(reply['total'])}"
+            return f"{_some(lines) or 'empty'}: {rupees(reply['total'])}"
         case "place_order":
             return reply["order_id"] or "asks for a second yes"
         case _:
             return f"{reply['order_id']}: {reply['message']}"
+
+
+def _some(names: list[str]) -> str:
+    """The first few, as a plan for a group looks at every kitchen in the city."""
+    shown, others = names[:_ENOUGH_NAMES], len(names) - _ENOUGH_NAMES
+    return ", ".join(shown) + (f" and {others} more" if others > 0 else "")
 
 
 # --- What the model is offered ---

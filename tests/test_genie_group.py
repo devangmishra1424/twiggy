@@ -58,7 +58,8 @@ def test_who_eats(said, people, diets):
     "said", ["plan dinner", "plan a meal for my family", "food for the whole family", "a party"]
 )
 def test_nobody_said_how_many(said):
-    assert group.read(said) == group.Group(None, {}, None, True, group.read(said).text)
+    read = group.read(said)
+    assert (read.people, read.diets, read.asks) == (None, {}, True)
 
 
 @pytest.mark.parametrize(
@@ -95,11 +96,60 @@ def test_no_meal_for_a_group(said):
         ("not sure", None, {}),
         ("two of them are jain", None, {"jain": 2}),
         ("one of us is jain, a dosa please", None, {"jain": 1}),
+        ("actually 5", 5, {}),
+        ("no, 5 now", 5, {}),
     ],
 )
 def test_while_they_are_planning(said, people, diets):
-    read = group.read(said, planning=True)
+    read = group.read(said, planning=True, so_far=6)
     assert (read.people, read.diets, read.asks) == (people, diets, False)
+
+
+@pytest.mark.parametrize(
+    ("said", "people", "diets"),
+    [
+        ("two more are coming", 8, {}),
+        ("2 more friends are joining", 8, {}),
+        ("2 guests more", 8, {}),
+        ("plus one", 7, {}),
+        ("add one more person", 7, {}),
+        ("another friend is coming", 7, {}),
+        ("my sister is also coming", 7, {}),
+        ("my parents and my brother are coming too", 9, {}),
+        ("one more jain friend is coming", 7, {"jain": 1}),
+        ("two more friends who are vegetarian", 8, {"veg": 2}),
+        ("a friend is joining, he is jain", 7, {"jain": 1}),
+        ("two more are coming, so we are 9", 9, {}),
+        ("one less", 5, {}),
+        ("one person less", 5, {}),
+        ("one vegetarian less", 5, {}),
+        ("two of us can't come", 4, {}),
+        ("my wife isn't coming", 5, {}),
+        ("me and my wife can't make it", 4, {}),
+        ("one of my friends dropped out", 5, {}),
+        ("he is not coming", 5, {}),
+        # These are no people, or not known by number.
+        ("my kids are coming too", None, {}),
+        ("one more is vegetarian", None, {"veg": 1}),
+        ("two more dishes", None, {}),
+        ("one more dessert", None, {}),
+        ("my son isn't eating eggs", None, {}),
+        ("one of us can't eat peanuts", None, {}),
+    ],
+)
+def test_who_joins_and_who_drops_out(said, people, diets):
+    read = group.read(said, planning=True, so_far=6)
+    assert (read.people, read.diets) == (people, diets)
+
+
+def test_who_joins_is_added_to_those_with_the_same_diet():
+    for said in ("one more vegetarian", "one more is vegetarian", "a friend joins, he is veg"):
+        assert group.read(said, planning=True, so_far=6).adds, said
+    assert not group.read("two of us are vegetarian", planning=True, so_far=6).adds
+
+
+def test_the_last_one_does_not_drop_out():
+    assert group.read("three of us can't come", planning=True, so_far=2).people == 1
 
 
 def test_how_many_they_said_before():

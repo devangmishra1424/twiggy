@@ -22,11 +22,12 @@ async def test_ideas_for_this_person_and_this_hour(chat, monkeypatch):
     assert await ideas_of(me) == [
         "A light dinner that comes fast",
         "Something spicy under ₹250",
-        "Chinese for two",  # Bengaluru has no desserts and no biryani in this catalogue
+        "Plan a dinner for four",
         "Surprise me",
     ]
     monkeypatch.setattr(recommend, "meal_now", lambda: "breakfast")
-    assert (await ideas_of(me))[0] == "A light breakfast that comes fast"
+    first, _, together, _ = await ideas_of(me)
+    assert (first, together) == ("A light breakfast that comes fast", "Plan a breakfast for four")
     assert "Something spicy under ₹300" in await ideas_of(await chat(budget=2000))
     assert "Something spicy under ₹300" in await ideas_of(await chat())
 
@@ -37,12 +38,13 @@ async def test_each_idea_leads_to_food(chat):
         assert suggested[-1] == "Surprise me"
         for idea in suggested:
             answer = await (await chat(**profile)).say(idea)
-            shown = answer.last("dishes")
-            assert shown and shown["exact"], f"{idea} for {profile}"
+            dishes, meals = answer.last("dishes"), answer.last("meals")
+            fits = dishes["exact"] if dishes else meals and not meals["note"]
+            assert fits, f"{idea} for {profile}"
+            assert bool(meals) == idea.startswith("Plan"), idea
 
 
 async def test_only_ideas_that_suit_them(chat):
-    assert "Chinese for two" not in await ideas_of(await chat(allergens=["soy"]))
     # Every dish with some spice has peanut, dairy or meat in it.
     veg = await chat(diet="veg", allergens=["peanut", "dairy", "soy"])
     assert not [idea for idea in await ideas_of(veg) if "spicy" in idea]
