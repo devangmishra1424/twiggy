@@ -258,7 +258,7 @@ async def test_tool_calls_sent_at_the_same_time(connect):
 async def test_a_dropped_connection_during_the_token_check(connect, monkeypatch):
     """Neon closes idle connections. That must not look like a wrong token."""
     client = await connect()
-    real, calls = db.transaction, []
+    real, calls = db.reading, []
 
     @asynccontextmanager
     async def drops_the_first():
@@ -268,6 +268,7 @@ async def test_a_dropped_connection_during_the_token_check(connect, monkeypatch)
         async with real() as session:
             yield session
 
-    monkeypatch.setattr(db, "transaction", drops_the_first)
+    monkeypatch.setattr(db, "reading", drops_the_first)
     async with client:
         assert (await client.call_tool("view_cart")).data.items == []
+    assert len(calls) > 1

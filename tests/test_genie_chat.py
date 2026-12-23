@@ -9,7 +9,7 @@ import pytest
 from app.api import chat_routes
 from app.core import checkout
 from app.core.errors import RuleError
-from app.genie import agent, swap, turn
+from app.genie import agent, memory, swap, turn
 
 ASKS = "Shall I place this order?"
 
@@ -1073,6 +1073,33 @@ async def test_a_lost_connection_loses_nothing(chat, http):
         await asyncio.sleep(0.01)
     assert kept["lines"][-1]["text"].endswith(ASKS)
     assert (await me.say("yes")).tools == ["place_order"]
+
+
+async def test_an_answer_that_is_saved_during_a_look_at_the_chat(chat, http, monkeypatch):
+    """It is missing in what was just read. So the page has to hear that it should look again."""
+    me = await chat()
+    go_on, real_answer, real_load = asyncio.Event(), agent.answer, memory.load
+
+    async def wait_first(*args):
+        await go_on.wait()
+        return await real_answer(*args)
+
+    async def saved_meanwhile(*args):
+        found = await real_load(*args)
+        go_on.set()
+        assert (await answer).status_code == 200
+        return found
+
+    monkeypatch.setattr(agent, "answer", wait_first)
+    upma = {"json": {"message": "upma"}, "headers": me.headers}
+    answer = asyncio.create_task(http.post("/api/chat", **upma))
+    while not (await me.get("/api/chat"))["answering"]:
+        await asyncio.sleep(0.01)
+    with monkeypatch.context() as patch:
+        patch.setattr(memory, "load", saved_meanwhile)
+        assert (await me.get("/api/chat"))["answering"]
+    kept = await me.get("/api/chat")
+    assert not kept["answering"] and kept["lines"][-1]["text"].endswith(ASKS)
 
 
 async def test_a_failure_before_the_answer_begins(chat, http, monkeypatch):

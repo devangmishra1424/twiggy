@@ -68,7 +68,7 @@ class TwiggyTokens(TokenVerifier):
         return AccessToken(token=token, client_id=user.id, scopes=[])
 
     async def _owner(self, token: str) -> User | None:
-        async with db.transaction() as session:
+        async with db.reading() as session:
             return await accounts.user_for_token(session, token)
 
 

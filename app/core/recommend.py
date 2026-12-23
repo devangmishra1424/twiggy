@@ -98,7 +98,7 @@ async def taste_of(
 
 
 def score(
-    dish: Dish, restaurant: Restaurant, eta_minutes: int, user: User, taste: Taste
+    dish: Dish, restaurant: Restaurant, eta_minutes: int, budget: int | None, taste: Taste
 ) -> tuple[float, list[str]]:
     points = dish.rating + restaurant.rating / 2 - eta_minutes / 30
     why = []  # also for "I picked it from there: ordered before, rated 4.6 and here in 20 min"
@@ -120,8 +120,8 @@ def score(
         why.append(f"Rated {dish.rating:g}")
     if eta_minutes <= 30:
         why.append(f"Here in {eta_minutes} min")
-    if user.budget is not None and dish.price > user.budget:
-        over = dish.price - user.budget
-        points -= 5 + 5 * over / max(user.budget, 1)  # so ₹40 over comes before ₹400 over
+    if budget is not None and dish.price > budget:
+        over = dish.price - budget
+        points -= 5 + 5 * over / max(budget, 1)  # so ₹40 over comes before ₹400 over
         why = [f"{rupees(over)} over the usual budget"]
     return points, why

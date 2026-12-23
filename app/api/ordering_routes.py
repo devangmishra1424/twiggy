@@ -1,7 +1,5 @@
 """Restaurants, cart and orders. Each route is a thin wrapper around app/core."""
 
-import asyncio
-from collections.abc import AsyncIterator
 from functools import partial
 from typing import Annotated, Literal
 
@@ -10,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import db
+from app.api import streams
 from app.api.deps import CurrentUser
 from app.core import again, cart, catalog, checkout, diet, guests, ideas, orders, plan, wording
 from app.core.diet import ALLERGENS, DIETS
@@ -32,7 +31,7 @@ from app.core.views import (
 from app.core.wishes import SortBy, Wishes
 
 router = APIRouter(prefix="/api", tags=["ordering"])
-LOOK_EVERY_SECONDS = 10
+LOOK_EVERY_SECONDS = 10  # at an order, as its minutes count down
 Eaters = Annotated[int, Query(ge=0, le=plan.MOST_PEOPLE)]
 
 
@@ -88,14 +87,14 @@ async def choices() -> Meta:
 @router.get("/ideas")
 async def what_to_have(user: CurrentUser) -> ideas.Ideas:
     """What suits this person now, by the weather and the hour, for the search box and Genie."""
-    async with db.transaction() as session:
+    async with db.reading() as session:
         return await ideas.ideas(session, user)
 
 
 @router.get("/catalogue")
 async def get_catalogue(user: CurrentUser) -> Catalogue:
     """Every dish in the user's city, about 500, so filters and sliders react at once."""
-    async with db.transaction() as session:
+    async with db.reading() as session:
         everything = await catalog.catalogue(session, user)
     for dish in everything.dishes:
         dish.blocked = _for_person(dish.blocked)
@@ -105,7 +104,7 @@ async def get_catalogue(user: CurrentUser) -> Catalogue:
 @router.get("/dishes")
 async def search_dishes(user: CurrentUser, q: Words) -> DishMatches:
     """For the search box: every dish that "spicy veg under 300" points at."""
-    async with db.transaction() as session:
+    async with db.reading() as session:
         found = await catalog.matching_dishes(session, user, q)
     for match in found.blocked_matches:
         match.reason = wording.for_person(match.reason)
@@ -141,7 +140,7 @@ async def plan_a_meal(
             group[eats] = group.get(eats, 0) + people
     if not 1 <= sum(group.values()) <= plan.MOST_PEOPLE:
         raise RuleError("BAD_GROUP", f"Plan for 1 to {plan.MOST_PEOPLE} people.", 422)
-    async with db.transaction() as session:
+    async with db.reading() as session:
         return await plan.plan(
             partial(catalog.search, session, user, dishes_each=10),
             group,
@@ -167,7 +166,7 @@ async def search_restaurants(
     sort_by: SortBy | None = None,
     limit: Annotated[int, Query(ge=1, le=20)] = 20,
 ) -> SearchResult:
-    async with db.transaction() as session:
+    async with db.reading() as session:
         return await catalog.search(
             session,
             user,
@@ -194,7 +193,7 @@ async def get_menu(
     min_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
     max_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
 ) -> Menu:
-    async with db.transaction() as session:
+    async with db.reading() as session:
         return await catalog.menu(
             session,
             user,
@@ -209,7 +208,7 @@ async def get_menu(
 
 @router.get("/cart")
 async def view_cart(user: CurrentUser) -> CartView:
-    async with db.transaction() as session:
+    async with db.reading() as session:
         now = await cart.cart_view(session, user)
     now.note = _for_person(now.note)
     return now
@@ -246,13 +245,13 @@ async def place_order(body: PlaceOrder, user: CurrentUser) -> PlaceOrderResult:
 
 @router.get("/orders")
 async def list_orders(user: CurrentUser) -> list[OrderView]:
-    async with db.transaction() as session:
+    async with db.reading() as session:
         return await orders.list_orders(session, user)
 
 
 @router.get("/orders/{order_id}")
 async def track_order(order_id: Id, user: CurrentUser) -> OrderView:
-    async with db.transaction() as session:
+    async with db.reading() as session:
         return await orders.track(session, user, order_id)
 
 
@@ -261,21 +260,14 @@ async def follow_order(order_id: Id, user: CurrentUser) -> StreamingResponse:
     """Server-sent events: the order now, at every change, and at least every ten seconds."""
 
     async def look() -> OrderView:
-        async with db.transaction() as session:
+        async with db.reading() as session:
             return await orders.track(session, user, order_id)
 
-    async def events(order: OrderView) -> AsyncIterator[str]:
-        while True:
-            yield f"data: {order.model_dump_json()}\n\n"
-            wait = orders.seconds_to_next_change(order)
-            if wait is None:
-                return
-            # The order can also be cancelled somewhere else, so look every few seconds.
-            await asyncio.sleep(min(wait + 0.05, LOOK_EVERY_SECONDS))
-            order = await look()
+    def soon(order: OrderView) -> float | None:
+        change = orders.seconds_to_next_change(order)
+        return None if change is None else min(change + 0.05, LOOK_EVERY_SECONDS)
 
-    # The first look happens before the reply starts, so an unknown order is still a 404.
-    return StreamingResponse(events(await look()), media_type="text/event-stream")
+    return await streams.follow(user.id, look, soon)
 
 
 @router.post("/orders/{order_id}/cancel")

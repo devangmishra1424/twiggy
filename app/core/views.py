@@ -184,6 +184,7 @@ class CartView(BaseModel):
     budget: int | None = Field(description="The user's default budget per order, in rupees")
     over_budget_by: int = Field(description="0 when within budget")
     note: str | None = None
+    version: int = Field(description="Goes up with every change, whoever makes it")
 
 
 class Preview(BaseModel):
@@ -212,20 +213,25 @@ class TimelineStep(BaseModel):
     reached: bool
 
 
-class OrderView(BaseModel):
-    order_id: str
+class OrderProgress(BaseModel):
+    """How far an order is. Friends who ordered together see this, so it says nothing private."""
+
     status: OrderStatus
     message: str = Field(description="The status in one sentence, for the user")
-    restaurant_id: str
     restaurant_name: str
-    items: list[CartLine]
-    total: int
-    delivery_address: str
     placed_at: datetime
     eta_minutes: int
     minutes_left: int
-    can_cancel: bool
     timeline: list[TimelineStep]
+
+
+class OrderView(OrderProgress):
+    order_id: str
+    restaurant_id: str
+    items: list[CartLine]
+    total: int
+    delivery_address: str
+    can_cancel: bool
 
 
 class Refilled(BaseModel):

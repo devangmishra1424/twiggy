@@ -218,7 +218,7 @@ async def issue_token(session: AsyncSession, user: User, label: str, days: int) 
     now = clock.now()
     session.add(
         ApiToken(
-            token_hash=_token_hash(token),
+            token_hash=token_hash(token),
             user_id=user.id,
             label=label,
             created_at=now,
@@ -232,12 +232,12 @@ async def user_for_token(session: AsyncSession, token: str) -> User | None:
     return await session.scalar(
         select(User)
         .join(ApiToken)
-        .where(ApiToken.token_hash == _token_hash(token), ApiToken.expires_at > clock.now())
+        .where(ApiToken.token_hash == token_hash(token), ApiToken.expires_at > clock.now())
     )
 
 
 async def revoke_token(session: AsyncSession, token: str) -> None:
-    row = await session.get(ApiToken, _token_hash(token))
+    row = await session.get(ApiToken, token_hash(token))
     if row:
         await session.delete(row)
 
@@ -247,7 +247,7 @@ def token_days(label: str) -> int:
     return settings.eval_token_ttl_days if label == "eval" else settings.token_ttl_days
 
 
-def _token_hash(token: str) -> str:
+def token_hash(token: str) -> str:
     # The token is 256 random bits, so a fast hash is enough. Passwords use argon2 instead.
     return hashlib.sha256(token.encode()).hexdigest()
 

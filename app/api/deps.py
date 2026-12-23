@@ -20,7 +20,7 @@ async def current_user(bearer: Bearer) -> User:
     """The user comes from the token and nowhere else. No route accepts a user id."""
     if bearer is None:
         raise RuleError("LOGIN_REQUIRED", "Send 'Authorization: Bearer <token>'.", http_status=401)
-    async with db.transaction() as session:
+    async with db.reading() as session:
         user = await accounts.user_for_token(session, bearer.credentials)
     if user is None:
         raise RuleError("BAD_TOKEN", "This token is wrong or has expired.", http_status=401)

@@ -94,7 +94,7 @@ async def options_at(
         travel = eta.travel_minutes(r.lat, r.lng, user.lat, user.lng)
         for dish in menus.current().dishes[r.id]:
             minutes = dish.prep_minutes + travel
-            points, why = recommend.score(dish, r, minutes, user, taste)
+            points, why = recommend.score(dish, r, minutes, user.budget, taste)
             options.append(
                 Option(
                     dish=dish,
@@ -304,7 +304,7 @@ async def menu(
         notes.append("No dish here fits this user and these filters.")
     return Menu(
         restaurant=restaurant_view(user, r, [o.dish for o in allowed or options]),
-        dishes=[DishView(**_dish_fields(o)) for o in allowed],
+        dishes=[DishView(**dish_fields(o.dish, o.eta_minutes)) for o in allowed],
         blocked_dishes=[
             BlockedDish(dish_id=o.dish.id, name=o.dish.name, reason=o.block.reason)
             for o in found
@@ -325,7 +325,7 @@ async def catalogue(session: AsyncSession, user: User) -> Catalogue:
         restaurants=[restaurant_view(user, r, ds) for r, ds in dishes.items()],
         dishes=[
             CatalogueDish(
-                **_dish_fields(o),
+                **dish_fields(o.dish, o.eta_minutes),
                 why=[reason for reason in o.why if not reason.startswith(recommend.PLAIN_FACTS)],
                 restaurant_id=o.restaurant.id,
                 blocked=o.block.reason if o.block else None,
@@ -389,7 +389,7 @@ def restaurant_view(user: User, r: Restaurant, dishes: Iterable[Dish]) -> Restau
 
 def option_view(o: Option) -> DishOption:
     return DishOption(
-        **_dish_fields(o),
+        **dish_fields(o.dish, o.eta_minutes),
         why=o.why,
         restaurant_id=o.restaurant.id,
         restaurant_name=o.restaurant.name,
@@ -397,8 +397,7 @@ def option_view(o: Option) -> DishOption:
     )
 
 
-def _dish_fields(o: Option) -> dict:
-    d = o.dish
+def dish_fields(d: Dish, eta_minutes: int) -> dict:
     return {
         "dish_id": d.id,
         "name": d.name,
@@ -409,13 +408,13 @@ def _dish_fields(o: Option) -> dict:
         "allergens": sorted(diet.dish_allergens(d)),
         "rating": d.rating,
         "prep_minutes": d.prep_minutes,
-        "eta_minutes": o.eta_minutes,
+        "eta_minutes": eta_minutes,
     }
 
 
 def _match(user: User, r: Restaurant, shown: list[Option], every: list[Option]) -> RestaurantMatch:
     view = restaurant_view(user, r, [o.dish for o in every])
-    dishes = [SuggestedDish(**_dish_fields(o), why=o.why) for o in shown]
+    dishes = [SuggestedDish(**dish_fields(o.dish, o.eta_minutes), why=o.why) for o in shown]
     return RestaurantMatch(**view.model_dump(), matching_dishes=dishes)
 
 

@@ -50,9 +50,12 @@ class Conversation(BaseModel):
 
 @router.get("")
 async def read_chat(user: CurrentUser) -> Conversation:
-    async with db.transaction() as session:
+    # Asked before the lines are read. An answer that is saved in between would be missing in them,
+    # and with "not answering" nobody would look again.
+    answering = user.id in _answering
+    async with db.reading() as session:
         _, lines = await memory.load(session, user)
-    return Conversation(lines=lines, answering=user.id in _answering)
+    return Conversation(lines=lines, answering=answering)
 
 
 @router.delete("", status_code=204)

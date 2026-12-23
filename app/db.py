@@ -5,8 +5,8 @@ Without DATABASE_URL we use a local SQLite file, so tests and a fresh clone need
 """
 
 import logging
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from uuid import uuid4
 
 from sqlalchemy import event
@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.config import ROOT, get_settings
+from app.core import live
 from app.core.errors import RuleError
 
 logger = logging.getLogger(__name__)
@@ -80,7 +81,8 @@ def _sqlite_engine(url: str) -> AsyncEngine:
     def _on_begin(connection):
         # SQLite has no row locks. Taking the write lock up front gives the same guarantee
         # as SELECT ... FOR UPDATE on Postgres: one cart change at a time.
-        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        only_reads = connection.get_execution_options().get("only_reads")
+        connection.exec_driver_sql("BEGIN" if only_reads else "BEGIN IMMEDIATE")
 
     return engine
 
@@ -99,12 +101,34 @@ def engine() -> AsyncEngine:
 
 @asynccontextmanager
 async def transaction() -> AsyncIterator[AsyncSession]:
-    """One unit of work: commits at the end, rolls back if anything raises."""
-    try:
+    """One unit of work: commits at the end, rolls back if anything raises. Pages that show the
+    same cart hear of it after the commit."""
+    with _errors_in_plain_words():
         engine()
         assert _sessions is not None
         async with _sessions.begin() as session:
             yield session
+        live.tell(session)
+
+
+@asynccontextmanager
+async def reading() -> AsyncIterator[AsyncSession]:
+    """For work that changes nothing. If it did, that would be thrown away.
+
+    On SQLite, any number of these run side by side, and none waits for a `transaction`.
+    """
+    with _errors_in_plain_words():
+        engine()
+        assert _sessions is not None
+        async with _sessions() as session:
+            await session.connection(execution_options={"only_reads": True})
+            yield session
+
+
+@contextmanager
+def _errors_in_plain_words() -> Iterator[None]:
+    try:
+        yield
     except DataError:  # Postgres can't store a NUL character, for example
         raise RuleError(
             "BAD_INPUT", "This contains characters or numbers that can't be stored.", 422

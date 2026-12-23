@@ -5,7 +5,7 @@ from typing import Literal
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import catalog, diet, eta
+from app.core import catalog, diet, eta, live
 from app.core.errors import RuleError
 from app.core.views import CartDish, CartView, rupees
 from app.models import Cart, CartItem, Dish, Restaurant, User
@@ -32,13 +32,21 @@ async def load_items(session: AsyncSession, user: User) -> list[CartItem]:
 
 def check_orderable(user: User, dish: Dish, restaurant: Restaurant) -> None:
     """The guardrail. Runs when a dish is added, again at preview and again at ordering."""
-    block = diet.why_blocked(user, dish)
+    check_diet(user, dish)
+    check_place(user, restaurant)
+
+
+def check_diet(eater: diet.Eater, dish: Dish) -> None:
+    block = diet.why_blocked(eater, dish)
     if block:
         raise RuleError(
             block.code,
             f"{dish.name} ({dish.id}) {block.reason}. It can't be ordered. "
             "This rule can't be overridden; suggest a different dish.",
         )
+
+
+def check_place(user: User, restaurant: Restaurant) -> None:
     if not restaurant.is_open:
         raise RuleError(
             "RESTAURANT_CLOSED",
@@ -72,7 +80,7 @@ async def change_cart(
             raise RuleError("BAD_QUANTITY", "Add at least 1 portion.", http_status=422)
         if item:
             await session.delete(item)
-            cart.version += 1
+            _changed(session, cart)
             await session.flush()
         return await cart_view(session, user, cart)
 
@@ -100,7 +108,7 @@ async def change_cart(
     else:
         session.add(CartItem(user_id=user.id, dish_id=dish.id, quantity=wanted))
     cart.restaurant_id = dish.restaurant_id
-    cart.version += 1
+    _changed(session, cart)
     await session.flush()
     return await cart_view(session, user, cart)
 
@@ -131,7 +139,7 @@ async def fill_cart(
         CartItem(user_id=user.id, dish_id=dish_id, quantity=n) for dish_id, n in wanted.items()
     )
     cart.restaurant_id = restaurant.id
-    cart.version += 1
+    _changed(session, cart)
     await session.flush()
     return await cart_view(session, user, cart)
 
@@ -139,10 +147,18 @@ async def fill_cart(
 async def empty_cart(session: AsyncSession, cart: Cart) -> None:
     await session.execute(delete(CartItem).where(CartItem.user_id == cart.user_id))
     cart.restaurant_id = None
+    _changed(session, cart)
+
+
+def _changed(session: AsyncSession, cart: Cart) -> None:
+    """After this, no confirmation for the cart as it was works any more."""
     cart.version += 1
+    live.changed(session, cart.user_id)
 
 
 async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None) -> CartView:
+    # Before its dishes. So a change in between can make the number too old, but never the dishes.
+    version = (cart or await session.get_one(Cart, user.id)).version
     items = await load_items(session, user)
     lines = [cart_line(i) for i in items]
     total = sum(line.line_total for line in lines)
@@ -175,6 +191,7 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
         budget=user.budget,
         over_budget_by=over,
         note=" ".join(dict.fromkeys(notes)) or None,
+        version=version,
     )
 
 

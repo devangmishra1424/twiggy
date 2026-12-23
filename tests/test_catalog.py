@@ -127,10 +127,10 @@ def test_a_long_list_of_blocked_dishes_is_cut():
 
 
 def test_a_side_dish_is_not_what_someone_means_by_dinner():
-    place, user = SimpleNamespace(rating=4.5, cuisine="North Indian"), SimpleNamespace(budget=None)
+    place = SimpleNamespace(rating=4.5, cuisine="North Indian")
     dinner = Taste(Counter(), Counter(), "dinner")
     rice, dal = (
-        score(SimpleNamespace(name=name, rating=4.6, price=272), place, 25, user, dinner)
+        score(SimpleNamespace(name=name, rating=4.6, price=272), place, 25, None, dinner)
         for name in ("Jeera Rice (Large)", "Dal Makhani")
     )
     assert rice[0] < dal[0] and "Good for dinner" in dal[1] and "Good for dinner" not in rice[1]

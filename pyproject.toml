@@ -9,6 +9,7 @@ dependencies = [
     "fastmcp==4.2.11",
     "mcp==2.4.0",
     "httpx2==2.18.1",
+    "anyio==4.16.0",
     "sqlalchemy[asyncio]==2.1.10",
     "asyncpg==0.32.0",
     "aiosqlite==0.22.1",

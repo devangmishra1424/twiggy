@@ -11,9 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.core import clock
+from app.core import clock, live
 from app.core.errors import RuleError, not_found
-from app.core.views import CartLine, OrderStatus, OrderView, TimelineStep
+from app.core.views import CartLine, OrderProgress, OrderStatus, OrderView, TimelineStep
 from app.models import Order, User
 
 ACCEPTED_AFTER = 1  # minutes
@@ -47,7 +47,7 @@ def _steps(order: Order) -> list[tuple[OrderStatus, int]]:
     ]
 
 
-def seconds_to_next_change(order: OrderView) -> float | None:
+def seconds_to_next_change(order: OrderProgress) -> float | None:
     """Real seconds until the status moves on by itself. None if it never will."""
     if order.status in FINISHED:
         return None
@@ -137,6 +137,7 @@ async def cancel(session: AsyncSession, user: User, order_id: str) -> OrderView:
         now = "has been delivered" if status is OrderStatus.DELIVERED else "is out for delivery"
         raise RuleError("TOO_LATE_TO_CANCEL", f"Order {order.id} {now} and can't be cancelled.")
     order.cancelled_at = clock.now()
+    live.changed(session, user.id)
     return order_view(order)
 
 
