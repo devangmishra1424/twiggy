@@ -7,9 +7,9 @@ from app import db
 from app.core import catalog, diet, menus, orders, wording
 from app.core.cart import MAX_QUANTITY
 from app.core.match import named_places
-from app.core.views import OrderStatus, OrderView
+from app.core.views import OrderStatus, OrderView, rupees
 from app.core.wishes import JAIN_AVOIDS
-from app.genie import listen
+from app.genie import listen, speak
 from app.genie.listen import Command
 from app.genie.memory import Waiting
 from app.genie.swap import swap
@@ -69,7 +69,7 @@ def find(turn: Turn) -> Command | None:
     in_cart = {line["name"].lower() for line in turn.cart["items"]}
     if said in on_screen and not (turn.waits_for("quantity") and said in in_cart):
         return Command("pick", number=1 + on_screen.index(said))
-    choosing = turn.waits_for("card")
+    choosing = turn.waits_for("card", "meal")
     command = listen.read_command(turn.said, choosing=choosing)
     if choosing and not command and (name := listen.chosen(said, on_screen)):
         return Command("pick", number=1 + on_screen.index(name))
@@ -88,6 +88,10 @@ async def run(turn: Turn, command: Command) -> bool:
         case "track":
             order = await _find_order(turn, command.words)
             turn.order_is(order)
+            if re.search(r"\bwhat\b", turn.said.lower()):  # "What was in my last order?"
+                dishes = speak.listed(f"{i['quantity']} x {i['name']}" for i in order["items"])
+                place, total = order["restaurant_name"], rupees(order["total"])
+                turn.say(f"That was {dishes} from {place} for {total}.")
             turn.say(order["message"])
         case "cancel" if turn.waits_for("order"):
             no(turn, Waiting(kind="order"))
@@ -110,7 +114,7 @@ async def run(turn: Turn, command: Command) -> bool:
                 return True
             await turn.take_out([named[0]["dish_id"]])
             await turn.finish(show_order=True)
-        case "remove" if lines and _names_a_dish(command.words):
+        case "remove" if lines and _is_a_dish(command.words):
             turn.say(f"I don't see {command.words} in your cart.")
             await turn.show_order()
         case "quantity" | "one_more":
@@ -236,7 +240,7 @@ def _limits_of(turn: Turn) -> dict:
     return {name: said for name, said in limits.items() if said is not None}
 
 
-def _names_a_dish(words: str) -> bool:
+def _is_a_dish(words: str) -> bool:
     """Not true for "the egg" or "onions". Someone who wants those out may not be able to eat
     them, so that is a rule for all dishes."""
     return any(
@@ -250,12 +254,16 @@ async def ask_what(turn: Turn) -> None:
         turn.say("Hi! I find food that suits you, fill your cart and order once you say yes.")
     async with db.transaction() as session:
         cuisines = await catalog.cuisines_for(session, turn.user)
-    usual = ["My usual"] if turn.usual else []
-    people = turn.wishes.people  # "dinner for four"
+    people = turn.wishes.people or 1  # "dinner for four"
+    usual = ["My usual"] if turn.usual and people == 1 else []
     turn.ask(
         "What do you feel like?",
-        [*usual, *cuisines[: 3 - len(usual)], "Surprise me"],
-        Waiting(kind="quantity", quantity=people) if people else None,
+        [
+            *usual,
+            *cuisines[: 3 - len(usual)],
+            "Surprise me" if people == 1 else "A mix for everyone",
+        ],
+        Waiting(kind="quantity", quantity=people) if people > 1 else None,
     )
 
 

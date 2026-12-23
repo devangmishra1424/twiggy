@@ -16,13 +16,15 @@ from app.core.cart import MAX_QUANTITY
 from app.core.match import answers_to, named_places
 from app.core.views import rupees
 from app.core.wishes import MEAT, Wishes, describe, food_words, tokens
-from app.genie import listen, prompt, speak
+from app.genie import group, listen, prompt, speak
 from app.genie.memory import Memory, Situation, Waiting
 from app.genie.models import Reply
 from app.genie.tools import Emit, Refused, Tools
 
 CARDS = 6
-_PER_PERSON = re.compile(r"\b(?:each|apiece|per (?:person|head|plate|portion|dish|piece))\b")
+_PER_PERSON = re.compile(
+    r"\b(?:each|apiece|per (?:person|head|plate|portion|dish|piece))\b|\d a (?:head|plate|piece)\b"
+)
 # "Paneer tikka with naan" and "a full meal" can be more than one dish.
 _SEVERAL = re.compile(r"\b(?:and|with|plus|aur|both|different|meal)\b|[&+]")
 _OF_THESE = re.compile(r"\b(?:which|these|those|them|ones?)\b")
@@ -53,9 +55,11 @@ class Turn:
         self.user, self.memory, self.history, self.cart, self.usual = now
         self.tools, self.message = tools, said
         self.said = hindi.in_latin(said)
+        self.waiting, self.memory.waiting = self.memory.waiting, None  # for this message
         self.wants: list[str] = []  # after Genie asked if they want it or not
         self.leaves_out: set[str] = set()  # allergens, as they did not clearly want them
         self.read(self.said)
+        self._back_to_their_own_diet()
         self.may_ask = not self.memory.asked  # never two open questions in a row
         self.memory.asked = False
         if listen.ALSO.search(self.said.lower()):
@@ -69,7 +73,6 @@ class Turn:
         self.nothing_fits = False  # by code's own search, whatever a model finds after that
         self._why_not = ""  # the reason, from the last search that found only substitutes
         self.explained = False  # why it is this dish
-        self.waiting, self.memory.waiting = self.memory.waiting, None  # for this message
         self.withdrew = False  # took back its own idea, as it breaks a rule they named
         self.proposed: dict | None = None  # what a model adds, though they have to agree first
         self.order: dict | None = None  # that a tool has just shown
@@ -79,7 +82,7 @@ class Turn:
         self._cart_at_start = _portions(self.cart)
         # Ids that a tool has shown. A model that makes one up may hit a real dish, just not the
         # one it talks about.
-        self._shown = {d["dish_id"] for d in [*self.memory.on_screen, *self.cart["items"]]}
+        self._shown = {d["dish_id"] for d in [*self.memory.in_view, *self.cart["items"]]}
         # The last answer was about an order they placed, so "when will it come?" is, too.
         last_answer = now.history[-1].events if now.history else []
         self.last_order = next((e for e in last_answer if e["type"] == "order"), None)
@@ -90,7 +93,13 @@ class Turn:
     def read(self, request: str) -> None:
         """Finds out what they want. `request` is what they said, or its translation."""
         self.request = request
-        self.wishes = catalog.understand(request)
+        self.group = group.read(
+            request,
+            planning=self.planning,
+            before=self.waiting.quantity if self.waits_for("quantity") else None,
+            refines=bool(self.memory.last_request),
+        )
+        self.wishes = catalog.understand(self.group.text if self.group else request)
         self.wishes.avoid_allergens = sorted({*self.wishes.avoid_allergens, *self.leaves_out})
         self.wanted_place = named_places(request, menus.current().restaurants)
         self.only_looks = listen.only_looks(request)
@@ -131,7 +140,7 @@ class Turn:
             return True  # "a dessert as well", unlike "which one is light?"
         if self.names_nothing:
             return False
-        cards = self.memory.on_screen
+        cards = self.memory.in_view
         in_view = {self.cart["restaurant_id"], *(dish["restaurant_id"] for dish in cards)}
         if self.wanted_place.places and not any(p.id in in_view for p in self.wanted_place.places):
             return True
@@ -140,7 +149,7 @@ class Turn:
 
     def not_in_view(self, dishes: list[str]) -> bool:
         """Whether one of these names is neither on the screen nor in the cart."""
-        ids = [dish["dish_id"] for dish in [*self.memory.on_screen, *self.cart["items"]]]
+        ids = [dish["dish_id"] for dish in [*self.memory.in_view, *self.cart["items"]]]
         return any(not any(_is_a(i, name) for i in ids) for name in dishes)
 
     @property
@@ -150,9 +159,28 @@ class Turn:
         both = [level for level in (said, self.memory.max_spice) if level is not None]
         return min(both, default=None)
 
-    def waits_for(self, kind: str) -> bool:
+    def waits_for(self, *kinds: str) -> bool:
         """Whether the last message of Genie ended with this kind of question."""
-        return self.waiting is not None and self.waiting.kind == kind
+        return self.waiting is not None and self.waiting.kind in kinds
+
+    @property
+    def planning(self) -> bool:
+        """They talk about a meal for several people."""
+        return self.memory.plan is not None and self.memory.plan.is_on
+
+    def leave_the_plan(self) -> None:
+        """They have moved on to single dishes. Who eats what is kept for the next plan."""
+        if plan := self.memory.plan:
+            plan.is_on, plan.meals = False, []
+        self._back_to_their_own_diet()
+
+    def _back_to_their_own_diet(self) -> None:
+        """ "I'm vegetarian" counts for every dish again, once nothing in the cart is for the
+        friends who eat everything."""
+        m = self.memory
+        dishes = [menus.current().dish[line["dish_id"]] for line in self.cart["items"]]
+        if not self.planning and all(diet.fits_diet(m.own_diet, dish) for dish in dishes):
+            m.diet, m.own_diet = diet.stricter(m.diet, m.own_diet), "nonveg"
 
     @property
     def cart_changed(self) -> bool:
@@ -263,6 +291,17 @@ class Turn:
         waiting = Waiting(kind="card", dishes=instead or {})
         self.ask(f"{these} {question}", [], waiting)
 
+    def which_meal(self, before: str = "", options: list[str] | None = None) -> None:
+        """`options` are the meals themselves, unless there is something better to suggest."""
+        meals = self.memory.plan.meals
+        names = [f"The meal from {meal['restaurant_name']}" for meal in meals]
+        if len(meals) == 1:
+            question, options = "Shall I take it?", ["Yes, take it", *(options or [])]
+        else:
+            question, options = "Which one shall I take?", options or names
+        waiting = Waiting(kind="meal", meal=1 if len(meals) == 1 else 0)
+        self.ask(f"{before} {question}".strip(), options, waiting)
+
     def offer(self, dish: dict, question: str = "Shall I add {}?") -> None:
         """A yes to the question adds the dish, without a model."""
         self.put_first([dish])
@@ -274,7 +313,7 @@ class Turn:
         what = f"{what} from {dish['restaurant_name']} for {price}"
         elsewhere = dish["restaurant_id"] != self.cart["restaurant_id"]
         if self.cart["items"] and elsewhere and not self.only_an_idea:
-            self._ask_to_switch(what, {dish["dish_id"]: portions})
+            self.ask_to_switch(what, {dish["dish_id"]: portions})
             return
         self.ask(
             question.format(what),
@@ -282,7 +321,7 @@ class Turn:
             Waiting(kind="add", dishes={dish["dish_id"]: portions}),
         )
 
-    def _ask_to_switch(self, what: str, dishes: dict[str, int]) -> None:
+    def ask_to_switch(self, what: str, dishes: dict[str, int]) -> None:
         self.ask(
             f"Your cart has food from {self.cart['restaurant_name']}, and an order comes from one "
             f"restaurant. Shall I empty it and add {what}?",
@@ -297,16 +336,12 @@ class Turn:
 
         `skip` holds ids of dishes that they have seen already.
         """
-        wanted = {**wanted, "query": self._with_their_rules(str(wanted.get("query") or ""))}
-        if self.memory.max_spice is not None:
-            wanted.setdefault("max_spice_level", self.memory.max_spice)
         limits = {"max_price": self.new_limit}
         if tool == "search_restaurants":
             limits["max_eta_minutes"] = self.wishes.max_eta_minutes
             limits["min_rating"] = self.wishes.min_rating
         wanted |= {name: said for name, said in limits.items() if said and not wanted.get(name)}
-
-        result = self._that_they_can_have(await self.tools.call(tool, **wanted), skip)
+        result = await self.look_up(tool, wanted, self.wishes, skip)
         dishes, exact = dishes_in_reply(result)
         place = result.get("restaurant")
         if place and not (place["is_open"] and place["city"] == self.user.city):
@@ -318,7 +353,23 @@ class Turn:
             self._why_not = "" if exact else wording.for_person(result["note"] or "")
         return result
 
+    async def look_up(
+        self, tool: str, wanted: dict, said: Wishes, skip: Container[str] = ()
+    ) -> dict:
+        """Searches with the rules of this chat and those in `said`, and shows nothing."""
+        wanted = {**wanted, "query": self._with_their_rules(str(wanted.get("query") or ""), said)}
+        if self.memory.max_spice is not None:
+            wanted.setdefault("max_spice_level", self.memory.max_spice)
+        return self._that_they_can_have(await self.tools.call(tool, **wanted), skip)
+
+    def show_meals(self, meals: list[dict], **about) -> None:
+        self.memory.plan.meals = meals
+        self.memory.on_screen = []
+        self._shown |= {dish["dish_id"] for dish in self.memory.in_view}
+        self._emit("meals", {"meals": meals, **about})
+
     def _show(self, cards: list[dict], exact: bool) -> None:
+        self.leave_the_plan()
         self.memory.on_screen = cards
         self.memory.seen += [d["dish_id"] for d in cards if d["dish_id"] not in self.memory.seen]
         self.exact = exact
@@ -342,10 +393,9 @@ class Turn:
             self._show(cards, self.exact)
         self.memory.on_screen = cards
 
-    def _with_their_rules(self, query: str) -> str:
+    def _with_their_rules(self, query: str, said: Wishes) -> str:
         """ "Biryani" becomes "biryani, only vegetarian, no peanut" if that is what they said."""
-        has, said = catalog.understand(query), self.wishes
-        needed = self.memory.diet
+        has, needed = catalog.understand(query), self.memory.diet
         # In "a chicken biryani and a veg biryani", the veg is only about the second one.
         if said.diet_for_all or not any(MEAT & set(dish.split()) for dish in said.dishes):
             needed = diet.stricter(needed, said.diet or "nonveg")
@@ -407,11 +457,13 @@ class Turn:
         self._shown |= {line["dish_id"] for line in cart["items"]}
         self._emit("cart", cart)
 
-    async def add_all(self, dishes: dict[str, int], new_cart: bool = False) -> bool:
+    async def add_all(
+        self, dishes: dict[str, int], mode: str = "add", new_cart: bool = False
+    ) -> bool:
         """False if they come from another restaurant than what is in the cart."""
         for dish_id, quantity in dishes.items():
             try:
-                await self.change_cart(dish_id, quantity, new_cart=new_cart)
+                await self.change_cart(dish_id, quantity, mode, new_cart=new_cart)
             except Refused as refusal:
                 if refusal.code != "DIFFERENT_RESTAURANT":
                     raise
@@ -437,8 +489,12 @@ class Turn:
             # A model may add the new dish first and take the old one out after that.
             await self.add_all(wanted)
         elif wanted:
-            names = (menus.current().dish[dish_id].name for dish_id in wanted)
-            self._ask_to_switch(speak.listed(names), wanted)
+            self._admit_what_is_missing()
+            menu = menus.current()
+            dishes = [menu.dish[dish_id] for dish_id in wanted]
+            places = {menu.restaurant(dish.restaurant_id).name for dish in dishes}
+            place = f" from {places.pop()}" if len(places) == 1 else ""
+            self.ask_to_switch(speak.listed(dish.name for dish in dishes) + place, wanted)
 
     def against_chat_rules(self, dish_id: str, who: str = "you") -> str | None:
         """Why a dish breaks something said in this chat. The profile is checked by the tools."""
@@ -531,7 +587,8 @@ class Turn:
         self.cart = {**self.cart, "items": [], "total": 0}
         # The next request starts from a clean slate, apart from what they can't eat.
         m = self.memory
-        self.memory = Memory(diet=m.diet, allergens=m.allergens, dislikes=m.dislikes)
+        eats = diet.stricter(m.diet, m.own_diet)
+        self.memory = Memory(diet=eats, allergens=m.allergens, dislikes=m.dislikes)
 
     async def _could_not_place(self, refusal: Refused, waiting: Waiting) -> None:
         again = {
@@ -675,11 +732,17 @@ class Turn:
             self.say("Your cart is empty now. What would you like instead?")
 
     def remember_whose_idea(self) -> None:
-        """A cart that holds only Genie's own idea can be replaced without asking first."""
-        if self.cart_changed:
-            now = _portions(self.cart)
-            theirs = self.their_choice or self._cart_at_start.keys() & now.keys()
-            self.memory.suggested = {} if theirs else now
+        """A cart that holds only Genie's own idea can be replaced without asking first. So can
+        one with a planned meal, by another meal."""
+        if not self.cart_changed:
+            return
+        now, plan = _portions(self.cart), self.memory.plan
+        theirs = self.their_choice or self._cart_at_start.keys() & now.keys()
+        self.memory.suggested = {} if theirs else now
+        if plan and now in map(portions_in, plan.meals):
+            plan.taken = now
+        else:
+            self.leave_the_plan()
 
 
 class _Change(BaseModel):
@@ -702,6 +765,10 @@ def _is_a(dish_id: str, name: str) -> bool:
         return False
     cuisine = menus.current().restaurant(dish.restaurant_id).cuisine
     return set(tokens(name)) <= food_words(dish.name, cuisine)
+
+
+def portions_in(meal: dict) -> dict[str, int]:
+    return {dish["dish_id"]: dish["quantity"] for dish in meal["dishes"]}
 
 
 def _portions(cart: dict) -> dict[str, int]:

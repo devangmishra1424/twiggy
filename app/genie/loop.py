@@ -179,7 +179,7 @@ def _finish(
         order_status=turn.order and turn.order["status"],
         cart_changed=turn.cart_changed,
         in_cart=turn.cart["items"],
-        on_screen=turn.memory.on_screen,
+        on_screen=turn.memory.in_view,
         may_change=goes_on,
         avoided={*turn.user.allergens, *turn.memory.allergens},
         diet=diet.stricter(turn.user.diet, turn.memory.diet),

@@ -34,6 +34,14 @@ def why_picked(dishes: list[dict], place: str) -> str:
     return f"{picked}: {reasons}." if reasons else f"{picked}."
 
 
+def profile_says(rules: Iterable[str]) -> str:
+    """`rules` is what they do by their profile, such as "avoid peanut"."""
+    return (
+        f"Your profile says you {listed(rules)}, so I keep to that. You can change it in your "
+        "profile."
+    )
+
+
 def nobody_can_tell(words: Iterable[str]) -> str:
     return f"The menus don't say anything about {quoted(words, 'and')}, so I can't check that."
 

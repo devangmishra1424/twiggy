@@ -14,6 +14,7 @@ from app.core.views import Meal, Meals, PlannedDish, RestaurantMatch, SearchResu
 
 MOST_PEOPLE = 20
 _MOST_MEALS = 9
+_VARIED = 3  # different dishes
 _NO_MEAL = "Desserts"  # unless they ask for it
 # How to search without one of the limits, so that what comes is as close to it as possible.
 _CLOSEST = {"max_price": "price", "max_eta_minutes": "eta"}
@@ -52,6 +53,8 @@ async def plan(
         else:
             if meals := _meals(found, group, any_kitchen=not food):
                 note = _what_was_given_up(given_up, people, max_total, limits)
+                if note:
+                    note += " This comes closest." if len(meals) == 1 else " These come closest."
                 return Meals(people=people, meals=_in_order(meals, given_up), note=note)
     return Meals(people=people, meals=[], note="No open kitchen has something for all of you.")
 
@@ -77,10 +80,12 @@ def _meals(
     first, *_ = menus.values()
     if any_kitchen:
         kitchens = {k for k in kitchens if first[k].cuisine != _NO_MEAL}
-    return [
+    meals = [
         _meal(first[k], [(eats, group[eats], menus[eats][k].matching_dishes) for eats in menus])
         for k in sorted(kitchens, key=lambda k: (sum(r.index(k) for r in ranks.values()), k))
     ]
+    # Four plates of pani puri are not much of a dinner, if another kitchen has more to offer.
+    return sorted(meals, key=lambda meal: len(meal.dishes) < min(_VARIED, sum(group.values())))
 
 
 def _meal(place: RestaurantMatch, menus: list[tuple]) -> Meal:
@@ -155,4 +160,4 @@ def _what_was_given_up(
     }
     missed = "".join(parts[name] for name in given_up)
     who = "one person" if people == 1 else f"{people} people"
-    return f"No kitchen can feed {who}{missed}. These come closest."
+    return f"No kitchen can feed {who}{missed}."

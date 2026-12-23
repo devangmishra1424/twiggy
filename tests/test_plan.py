@@ -88,7 +88,7 @@ async def test_everyone_gets_an_equal_share_of_the_budget(meals_for):
         ),
         (
             {"food": "Chinese", "max_spice_level": 0},
-            "No kitchen can feed 2 people with food that is mild enough. These come closest.",
+            "No kitchen can feed 2 people with food that is mild enough. This comes closest.",
         ),
     ],
 )

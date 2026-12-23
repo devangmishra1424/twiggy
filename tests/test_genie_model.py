@@ -347,6 +347,20 @@ async def test_too_little_for_all_portions(chat, model):
     )
 
 
+async def test_a_model_knows_the_meals_on_the_screen(chat, model):
+    me = await chat()
+    shown = (await me.say("plan a dinner for 4")).last("meals")["meals"]
+    assert model.requests == []  # code plans the meals
+    model.will("Take the one from Dosa Junction 2 for ₹380, it is nice and mild.")
+    answer = await me.say("hmm, my grandma has a sensitive stomach")
+    assert answer.text.startswith("Take the one from Dosa Junction 2 for ₹380")
+    now = model.requests[-1]["messages"][-2]["content"]
+    assert "They plan a meal for 4 people" in now
+    for number, meal in enumerate(shown, 1):
+        assert f"  {number}. {meal['restaurant_id']} {meal['restaurant_name']}" in now
+        assert all(f"{d['quantity']} x {d['dish_id']}" in now for d in meal["dishes"])
+
+
 async def test_a_rule_that_a_model_notes_after_its_own_suggestion(chat, model):
     me = await chat()
     podi, rule = call("add_to_cart", dish_id="D9003"), call("avoid_allergens", allergens=["peanut"])
@@ -960,7 +974,7 @@ async def test_dishes_from_two_restaurants(chat, model):
     )
     asked = await me.say("an upma and a plain dosa")
     assert asked.cart == {"Rava Upma": 1}
-    assert asked.text.endswith("Shall I empty it and add Plain Dosa?")
+    assert asked.text.endswith("and add Plain Dosa from Dosa Junction 2?")
     switched = await me.say("yes")
     assert switched.last("preview")["restaurant_name"] == "Dosa Junction 2"
 
@@ -971,7 +985,7 @@ async def test_also_never_replaces_the_first_dish(chat, model):
     await me.say("upma")
     model.will(call("search_restaurants", query="plain dosa"), call("add_to_cart", dish_id="D9021"))
     answer = await me.say("also a plain dosa")
-    assert answer.text.endswith("Shall I empty it and add Plain Dosa?") and answer.cart == {}
+    assert answer.text.endswith("and add Plain Dosa from Dosa Junction 2?") and answer.cart == {}
 
 
 async def test_switching_to_several_dishes_of_another_restaurant(chat, model):
@@ -985,7 +999,7 @@ async def test_switching_to_several_dishes_of_another_restaurant(chat, model):
         [call("add_to_cart", dish_id="D9021"), call("add_to_cart", dish_id="D9022", quantity=2)],
     )
     asked = await me.say("rather a plain dosa and two uttapams")
-    assert asked.text.endswith("Shall I empty it and add Plain Dosa and Onion Uttapam?")
+    assert asked.text.endswith("and add Plain Dosa and Onion Uttapam from Dosa Junction 2?")
     assert (await me.say("Yes, switch")).cart == {"Plain Dosa": 1, "Onion Uttapam": 2}
 
 
@@ -1005,7 +1019,7 @@ async def test_a_dish_that_is_ruled_out_after_it_was_chosen(chat, model):
         ],
     )
     asked = await me.say("rather upma and that dosa with podi")
-    assert asked.text.endswith("Shall I empty it and add Rava Upma?")
+    assert asked.text.endswith("and add Rava Upma from Masala Street 1?")
 
 
 async def test_a_change_is_shown_even_if_the_next_one_fails(chat, model, monkeypatch):
@@ -1037,7 +1051,7 @@ async def test_an_id_that_they_type_themselves(chat, model):
     await me.say("upma")
     await me.say("make it two")
     model.will(call("add_to_cart", dish_id="D9021"))
-    assert (await me.say("add D9021")).text.endswith("Shall I empty it and add Plain Dosa?")
+    assert (await me.say("add D9021")).text.endswith("and add Plain Dosa from Dosa Junction 2?")
 
 
 async def test_a_rule_that_rules_out_the_idea_of_genie(chat, model):

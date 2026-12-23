@@ -4,7 +4,8 @@ import itertools
 
 import pytest
 
-from app.genie.contents import Question, read
+from app.core import menus
+from app.genie.contents import Question, _about_a_diet, _about_allergens, read
 from tests.test_genie_chat import ASKS
 
 DOSA = {"paneer", "masala", "dosa"}
@@ -138,6 +139,64 @@ async def test_a_question_about_dish_cards(chat):
     assert "Peanut Podi Dosa contains peanut." in answer.text
     assert "Paneer Masala Dosa contains dairy." in answer.text
     assert "The menu lists no peanut or dairy in Plain Dosa" in answer.text
+
+
+async def test_a_question_about_one_of_the_cards(chat):
+    me = await chat()
+    shown = (await me.say("show me some dosas")).last("dishes")["dishes"]
+    place = 1 + [dish["name"] for dish in shown].index("Peanut Podi Dosa")
+    for one in (f"number {place}", f"option {place}"):
+        answer = await me.say(f"is there peanut in {one}?")
+        assert answer.text == "Peanut Podi Dosa contains peanut.\n\nWhich one shall I add?"
+    assert answer.tools == [] and answer.cart == {}
+    # A question that only a model could answer gets all that the menu says of this one.
+    answer = await me.say(f"how spicy is option {place}?")
+    assert answer.text.startswith("Peanut Podi Dosa: ₹120, vegetarian, spice 3 of 5, contains pea")
+    assert "Plain Dosa" not in answer.text
+    assert (await me.say(f"number {place}")).cart == {"Peanut Podi Dosa": 1}
+
+
+async def test_a_question_about_another_card_than_the_one_offered(chat):
+    """A yes adds what Genie offered, so the question has to name it again."""
+    me = await chat()
+    offer = await me.say("pizza under 100")
+    others = [dish["name"] for dish in offer.last("dishes")["dishes"]]
+    answer = await me.say("how spicy is the last one?")
+    assert answer.text.startswith(f"{others[-1]}: ₹")
+    offered = next(name for name in others if name in offer.text)
+    assert offered != others[-1] and answer.text.endswith(f"Shall I add {offered}?")
+    assert (await me.say("yes")).cart == {offered: 1}
+
+
+async def test_the_names_of_many_dishes_would_fill_the_screen():
+    dishes = menus.current().dishes["R901"]
+    peanut, others = _about_allergens(dishes, ["peanut"])
+    assert peanut == "Peanut Podi Dosa contains peanut."
+    assert others == "The menu lists no peanut in the others."
+    [none] = _about_allergens(dishes, ["shellfish"])
+    assert none == "The menu lists no shellfish in these dishes."
+    few, many = _about_a_diet(dishes, "eggetarian")
+    assert few == "Chicken Dosa is not okay for eggetarians."
+    assert many == "The others are okay for eggetarians."
+    # With two groups of them, "the others" could be either.
+    assert "others" not in " ".join(_about_allergens(dishes, ["dairy", "peanut"]))
+
+
+async def test_questions_about_the_last_order(chat):
+    me = await chat()
+    assert (await me.say("is there dairy in my last order?")).cart == {}
+    await me.say("paneer masala dosa")
+    await me.say("yes")
+    await me.say("something light")
+    answer = await me.say("was there dairy in my last order?")
+    assert answer.text.startswith("Paneer Masala Dosa contains dairy.")
+    answer = await me.say("was my last order spicy?")
+    assert answer.text.startswith("Paneer Masala Dosa: ₹180, vegetarian, spice 4 of 5")
+    answer = await me.say("what was in my last order?")
+    assert answer.text.startswith(
+        "That was 1 x Paneer Masala Dosa from Masala Street 1 for ₹180.\n\n"
+    )
+    assert answer.last("order")["items"][0]["name"] == "Paneer Masala Dosa"
 
 
 async def test_a_question_about_one_of_two_dishes(chat):

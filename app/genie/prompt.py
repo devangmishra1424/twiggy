@@ -72,6 +72,12 @@ def messages(
     if on_screen:
         now.append("On their screen, in this order:")
         now += [f"  {n}. {dish_in_short(d)}" for n, d in enumerate(on_screen, 1)]
+    if memory.plan and memory.plan.meals:
+        now.append(
+            f"They plan a meal for {memory.plan.people} people, and choose from these on their "
+            "screen. To take one, add all of its dishes:"
+        )
+        now += [f"  {n}. {_meal(meal)}" for n, meal in enumerate(memory.plan.meals, 1)]
     now += hints
     return [
         {"role": "system", "content": SYSTEM},
@@ -139,6 +145,14 @@ def _menu(r: dict) -> str:
     lines += [f"  {dish_in_short(d)}" for d in r["dishes"]]
     lines += [f"Can't have {b['name']}: {b['reason']}" for b in r["blocked_dishes"]]
     return "\n".join(lines)
+
+
+def _meal(meal: dict) -> str:
+    dishes = "\n".join(f"    {d['quantity']} x {dish_in_short(d)}" for d in meal["dishes"])
+    return (
+        f"{meal['restaurant_id']} {meal['restaurant_name']}, {meal['cuisine']}, "
+        f"{rupees(meal['total'])} in all, {meal['eta_minutes']} min:\n{dishes}"
+    )
 
 
 def dish_in_short(d: dict) -> str:

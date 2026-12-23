@@ -24,25 +24,49 @@ class Waiting(BaseModel):
         "allergen",  # "Do you want soy, or should I leave it out?"
         "choice",  # "Which one?", with these options
         "card",  # "Which one shall I add?", about the cards on the screen
+        "meal",  # "Which one shall I take?", about the meals on the screen
+        "people",  # "How many of you eat?"
     ]
     confirmation_id: str = ""
     dishes: dict[str, int] = {}  # dish id -> portions
     new_cart: bool = False
     order_id: str = ""
     quantity: int = 0
+    meal: int = 0  # the number of the one that a yes takes
     foods: list[str] = []
     options: list[str] = []
 
     @property
     def is_open(self) -> bool:
         """A question that a plain yes does not answer."""
-        return self.kind in ("quantity", "choice", "card")
+        return self.kind in ("quantity", "choice", "card", "meal", "people")
+
+
+class Plan(BaseModel):
+    """A meal for several people, see meals.py."""
+
+    is_on: bool = True  # they still talk about it, and not about a single dish
+    people: int | None = None
+    diets: dict[str, int] = {}  # how many of them keep to which
+    diet: str = "nonveg"  # what all the others eat, as in "a Jain dinner for four"
+    food: str = ""  # "south indian"
+    avoid: list[str] = []
+    max_total: int | None = None
+    max_each: int | None = None
+    limits: dict[str, int | float | str] = {}  # what else to tell a search
+
+    meals: list[dict] = []  # on the screen, see `Meal` in core/views.py
+    seen: list[str] = []  # the restaurants of all meals shown so far, for "something else"
+    taken: dict[str, int] = {}  # the one that is in the cart
 
 
 class Memory(BaseModel):
     # Said in the chat, on top of the profile. The names match core/diet.py, so the same rule
     # checks both.
     diet: str = "nonveg"
+    # "I'm vegetarian, my friends eat everything" is a rule for one plate, until they order for
+    # themselves again.
+    own_diet: str = "nonveg"
     allergens: list[str] = []
     dislikes: list[str] = []  # "I don't like paneer". Asking for paneer by name lifts it.
     limit: int | None = None  # "under 300"
@@ -54,6 +78,17 @@ class Memory(BaseModel):
     seen: list[str] = []  # ids of all dishes shown for this request, for "something else"
     suggested: dict[str, int] = {}  # the cart, while it holds only Genie's own idea
     last_request: str = ""  # "under 200 please" only makes sense after "masala dosa"
+    plan: Plan | None = None
+
+    @property
+    def in_view(self) -> list[dict]:
+        """The dishes on the newest cards, each on its own or as part of a meal."""
+        place = ("restaurant_id", "restaurant_name")
+        return self.on_screen or [
+            dish | {name: meal[name] for name in place}
+            for meal in (self.plan.meals if self.plan else [])
+            for dish in meal["dishes"]
+        ]
 
     def rules(self) -> str:
         """The rules said in the chat, in words that search_restaurants understands."""

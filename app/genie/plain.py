@@ -12,7 +12,7 @@ from app.core.wishes import MEAT, food_words, tokens
 from app.genie import commands, contents, listen, speak
 from app.genie.listen import Command
 from app.genie.memory import Waiting
-from app.genie.swap import swap
+from app.genie.swap import not_in_the_cart, swap
 from app.genie.turn import Turn, Wanted
 
 _SOMETHING_ELSE = re.compile(
@@ -38,10 +38,16 @@ async def answer(turn: Turn) -> None:
         return
     if await swap(turn):
         return
+    if missing := not_in_the_cart(turn):
+        turn.say(f"I don't see {missing} in your cart.")
+        await turn.show_order()
+        return
     if _SOMETHING_ELSE.search(said):
         await commands.show_others(turn)
     elif turn.just_ordered and (turn.names_nothing or listen.asks_about_it(said)):
         await commands.run(turn, Command("track"))  # "how long will it take?"
+    elif turn.names_nothing and turn.waits_for("meal") and turn.memory.plan.meals:
+        turn.which_meal()
     elif turn.names_nothing and turn.cart["items"]:
         await turn.show_order()
     elif turn.names_nothing and turn.memory.on_screen and not listen.JUST_LOOKING.search(said):

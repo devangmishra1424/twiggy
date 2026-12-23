@@ -1,0 +1,136 @@
+"""Who eats together, as people say it. What counts somebody is no rule for all food, and what is
+not about people stays what it was."""
+
+import pytest
+
+from app.genie import group
+
+
+@pytest.fixture(autouse=True)
+def with_menus(database):
+    """The words of the dishes, so that "party thali" is known to be one."""
+
+
+@pytest.mark.parametrize(
+    ("said", "people", "diets"),
+    [
+        ("plan a dinner for 4 under 1500", 4, {}),
+        ("help me plan a birthday party for 10", 10, {}),
+        ("a feast for six", 6, {}),
+        ("a mix of dishes for 3", 3, {}),
+        ("something for everyone, we are 4", 4, {}),
+        ("4 log ke liye khana plan karo, ek jain hai", 4, {"jain": 1}),
+        ("4 adults and 2 kids, plan something for lunch", 6, {}),
+        ("plan dinner for me and my wife", 2, {}),
+        ("2 veg and 2 non-veg people", 4, {"veg": 2, "nonveg": 2}),
+        ("one of us is Jain, plan lunch for 5", 5, {"jain": 1}),
+        ("we are 6, 2 vegetarians", 6, {"veg": 2}),
+        (
+            "we are 5: one jain, two veg, others eat everything",
+            5,
+            {"jain": 1, "veg": 2, "nonveg": 2},
+        ),
+        ("order food for a party of 12, half of them are veg", 12, {"veg": 6}),
+        ("two of us don't eat meat, plan dinner for five", 5, {"veg": 2}),
+        (
+            "my friend and I are vegetarian, the other two eat everything",
+            4,
+            {"veg": 2, "nonveg": 2},
+        ),
+        ("me, my wife and my parents, plan a dinner, my parents are jain", 4, {"jain": 2}),
+        ("plan dinner for 3, he's jain and she is vegetarian", 3, {"jain": 1, "veg": 1}),
+        ("dinner for me and my vegetarian wife", 2, {"veg": 1}),
+        ("dinner with a jain friend", 2, {"jain": 1}),
+        ("lunch for 7, 3 veg, 2 jain", 7, {"veg": 3, "jain": 2}),
+        ("plan a dinner for 4, two of us eat chicken", 4, {"nonveg": 2}),
+        ("chinese for 4 under 1200", 4, {}),
+        ("something spicy for 3", 3, {}),
+        ("plan a dinner for me", 1, {}),
+    ],
+)
+def test_who_eats(said, people, diets):
+    read = group.read(said)
+    assert read is not None and read.asks
+    assert (read.people, read.diets) == (people, diets)
+
+
+@pytest.mark.parametrize(
+    "said", ["plan dinner", "plan a meal for my family", "food for the whole family", "a party"]
+)
+def test_nobody_said_how_many(said):
+    assert group.read(said) == group.Group(None, {}, None, True, group.read(said).text)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "dinner for 4 people",  # nothing to go on, so Genie asks what they feel like
+        "3 party thalis",
+        "2 veg biryanis and 2 chicken biryanis",
+        "a veg biryani and a chicken biryani for two",
+        "chicken biryani for two",
+        "4 veg thalis",
+        "one of us is jain, a dosa please",
+        "we are vegetarian",
+        "dessert for two",
+        "my usual for 4",
+        "show me some dosas for the school party",
+        "I have dinner plans at 8, get me a snack",
+    ],
+)
+def test_no_meal_for_a_group(said):
+    assert group.read(said) is None
+
+
+@pytest.mark.parametrize(
+    ("said", "people", "diets"),
+    [
+        ("4", 4, {}),
+        ("about 10", 10, {}),
+        ("4 or 5", 5, {}),
+        ("3-4", 4, {}),
+        ("two of us", 2, {}),
+        ("just me", 1, {}),
+        ("we are six", 6, {}),
+        ("not sure", None, {}),
+        ("two of them are jain", None, {"jain": 2}),
+        ("one of us is jain, a dosa please", None, {"jain": 1}),
+    ],
+)
+def test_while_they_are_planning(said, people, diets):
+    read = group.read(said, planning=True)
+    assert (read.people, read.diets, read.asks) == (people, diets, False)
+
+
+def test_how_many_they_said_before():
+    assert group.read("a mix for everyone") is None
+    assert group.read("a mix for everyone", before=4).people == 4
+    assert group.read("chinese", before=4).people == 4
+    assert group.read("dosa", before=4) is None  # four of the same is what they want
+
+
+def test_a_limit_for_the_dish_of_before():
+    """ "Under 800 for 4 people" after "masala dosa" is about four masala dosas."""
+    assert group.read("under 800 for 4 people").people == 4
+    assert group.read("under 800 for 4 people", refines=True) is None
+    assert group.read("chinese for 4 people", refines=True).people == 4
+
+
+def test_what_the_user_eats():
+    assert group.read("I'm vegetarian, my three friends eat non-veg. Plan a dinner").own == "veg"
+    assert group.read("my wife is vegetarian, I eat everything, plan dinner for us").own == "nonveg"
+    assert group.read("plan a dinner for 5, one of us is Jain").own is None
+
+
+@pytest.mark.parametrize(
+    ("said", "left"),
+    [
+        ("plan a dinner for 6 under 2000, one of us is Jain", "under 2000"),
+        ("family dinner for 5, my son is allergic to nuts", "my son is allergic to nuts"),
+        ("plan a jain dinner for 3", "jain"),
+        ("my kids are vegetarian, plan a dinner for 4", "my kids are vegetarian"),
+    ],
+)
+def test_every_other_wish_stays(said, left):
+    """Above all an allergy, and a diet that counts for everyone or for nobody knows how many."""
+    assert left in group.read(said).text

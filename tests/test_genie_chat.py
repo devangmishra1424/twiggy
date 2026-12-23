@@ -273,7 +273,7 @@ async def test_a_rule_that_gets_lost_on_the_way_to_the_search(chat, monkeypatch)
     """The second lock: what comes back is checked as well."""
     me = await chat()
     await me.say("I'm allergic to peanuts, and I don't like paneer")
-    monkeypatch.setattr(turn.Turn, "_with_their_rules", lambda self, query: query)
+    monkeypatch.setattr(turn.Turn, "_with_their_rules", lambda self, query, said: query)
     shown = str((await me.say("show me dosas")).last("dishes"))
     assert "Dosa" in shown and "Peanut" not in shown and "Paneer" not in shown
 
@@ -727,6 +727,23 @@ async def test_which_card(chat):
         assert "I picked" not in answer.text  # they did
 
 
+async def test_swapping_what_is_not_there(chat):
+    me = await chat()
+    await me.say("paneer masala dosa")
+    answer = await me.say("swap the thali for something else")
+    assert answer.text.startswith("I don't see the thali in your cart.") or answer.text.startswith(
+        "I don't see thali in your cart."
+    )
+    assert answer.text.endswith(ASKS) and answer.cart == {}
+
+
+async def test_a_word_that_no_menu_has_is_named_before_a_switch(chat):
+    me = await chat()
+    await me.post("/api/cart", {"dish_id": "D9001"})
+    answer = await me.say("hakka pizza")
+    assert answer.text.startswith("No menu mentions 'pizza'.") or "'pizza'" in answer.text
+
+
 async def test_something_cheaper_of_another_kind_is_no_swap(chat):
     me = await chat()
     await me.post("/api/cart", {"dish_id": "D9006"})
@@ -739,7 +756,7 @@ async def test_after_a_swap_the_order_is_theirs(chat):
     await me.say("paneer masala dosa")
     await me.say("make it less spicy")
     answer = await me.say("veg hakka noodles")
-    assert answer.text.endswith("Shall I empty it and add Veg Hakka Noodles?")
+    assert answer.text.endswith("and add Veg Hakka Noodles from Wok Express 4?")
 
 
 def test_what_a_swap_looks_for():
@@ -921,7 +938,7 @@ async def test_food_from_another_restaurant(chat):
     await me.say("upma")
     await me.say("make it two")  # now it is their order, and no longer Genie's idea
     asked = await me.say("also a plain dosa")
-    assert asked.text.endswith("Shall I empty it and add Plain Dosa?")
+    assert asked.text.endswith("Shall I empty it and add Plain Dosa from Dosa Junction 2?")
     assert "left your cart as it is" in (await me.say("no")).text
     await me.say("also a plain dosa")
     assert (await me.say("yes")).cart == {"Plain Dosa": 1}
@@ -1195,4 +1212,6 @@ async def test_choosing_another_one_than_genie_did(chat):
     # Once it is their own choice, another one comes on top, or has to be cleared with them.
     answer = await me.say("the first one")
     both = {first["name"]: 1, second["name"]: 1}
-    assert answer.cart == both or answer.text.endswith(f"add {first['name']}?")
+    assert answer.cart == both or answer.text.endswith(
+        f"add {first['name']} from {first['restaurant_name']}?"
+    )

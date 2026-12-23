@@ -13,7 +13,19 @@ from app import db
 from app.core import cart, diet, hindi, menus, recommend, wording
 from app.core.match import similar_places
 from app.core.wishes import describe, tokens
-from app.genie import commands, contents, listen, loop, memory, models, plain, speak, words
+from app.genie import (
+    commands,
+    contents,
+    listen,
+    loop,
+    meals,
+    memory,
+    models,
+    plain,
+    speak,
+    words,
+)
+from app.genie.group import names_a_dish
 from app.genie.memory import ChatLine, Situation, Waiting
 from app.genie.tools import Emit, Refused, Tools
 from app.genie.turn import Turn
@@ -73,6 +85,8 @@ async def _answer(turn: Turn) -> None:
     command = commands.find(turn)
     if command and command.kind == "thanks" and turn.leaves_out:
         command = None  # "no thanks" was the answer to "do you want egg?"
+    if not turn.leaves_out and await meals.choose(turn, command):
+        return
     if command and not turn.leaves_out and await commands.run(turn, command):
         return
 
@@ -84,10 +98,16 @@ async def _answer(turn: Turn) -> None:
     if turn.wishes.cannot_check:
         await words.recognise(turn)
     only_rules = _note_rules(turn)  # "I'm allergic to nuts", and no word about what they want
+    for_a_group = meals.note(turn)
+    if turn.planning and not for_a_group and turn.names_something_new:
+        turn.leave_the_plan()
     withdrew = await turn.withdraw()
     if command and turn.leaves_out and await commands.run(turn, command):
         return
     if _asks_about_an_allergen(turn) or _asks_which_place(turn):
+        return
+    if for_a_group:
+        await meals.show(turn)
         return
     if only_rules and turn.cart["items"] and not withdrew:
         await turn.show_order()  # this checks the cart against the new rule too
@@ -145,8 +165,9 @@ def _note_rules(turn: Turn) -> bool:
     rules = {"avoid_allergens": [], "avoid_words": [], "cannot_check": [], "diet": None}
     rest = wishes.model_copy(update=rules)
     asks_for_food = rest.unknown or describe(rest) or turn.wanted_place.label
+    asks_for_food = asks_for_food or (turn.group and turn.group.asks)
 
-    their_diet = listen.diet_of_speaker(turn.request)
+    their_diet = _diet_of_speaker(turn)
     if turn.cart["items"] and not asks_for_food and wishes.diet not in (None, "nonveg"):
         their_diet = wishes.diet  # "only veg please" is about the cart
     if their_diet and not own_words:
@@ -198,6 +219,15 @@ def _note_rules(turn: Turn) -> bool:
     return only_rules
 
 
+def _diet_of_speaker(turn: Turn) -> str | None:
+    if (group := turn.group) is None:
+        return listen.diet_of_speaker(turn.request)
+    own = group.own or listen.diet_of_speaker(group.text)
+    if own and any(diet.strictness(kind) < diet.strictness(own) for kind in group.diets):
+        return None  # "I'm vegetarian, my friends eat everything" is no rule for all food
+    return own
+
+
 def _what_the_profile_forbids(turn: Turn, fine_again: list[str]) -> None:
     """ "Peanuts are fine", from someone whose profile says that they are not."""
     user = turn.user
@@ -207,10 +237,7 @@ def _what_the_profile_forbids(turn: Turn, fine_again: list[str]) -> None:
     if "nonveg" in fine_again and user.diet != "nonveg":
         rules.append(f"eat {diet.DIET_NAMES[user.diet]} food")
     if rules:
-        turn.say(
-            f"Your profile says you {speak.listed(rules)}, so I keep to that. You can change it in "
-            "your profile."
-        )
+        turn.say(speak.profile_says(rules))
 
 
 def _tags(words: Iterable[str]) -> set[str]:
@@ -222,7 +249,13 @@ def _keep_request(turn: Turn) -> None:
     m, wishes, request = turn.memory, turn.wishes, turn.request
     if turn.waits_for("quantity"):  # this answers "2 of what?"
         request += "" if wishes.people else f" for {turn.waiting.quantity} people"
-    elif turn.names_nothing or (turn.cart["items"] and listen.asks_about_it(turn.said)):
+    elif turn.planning and names_a_dish(wishes) and not turn.cart["items"]:
+        people = turn.memory.plan.people  # "butter chicken", while they plan a meal for four
+        request += "" if wishes.people or not people else f" for {people} people"
+    elif turn.names_nothing or (
+        # "How spicy is option 6?" asks for nothing, and above all not for six portions.
+        (turn.cart["items"] or m.in_view) and listen.asks_about_it(turn.said)
+    ):
         return
     if wishes.unsure and not [dish for dish in wishes.dishes if not _tags([dish])]:
         return  # "my doctor warned me about soy"

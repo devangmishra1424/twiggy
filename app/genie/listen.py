@@ -75,15 +75,19 @@ ALSO = re.compile(
 
 
 _ABOUT_IT = re.compile(
-    r"^(?:is|are|does|do|how|what|whats|when|why|any|contains?|kya|kitna|kitne)\b.*"
+    r"^(?:is|are|was|were|does|do|did|how|what|whats|when|why|any|contains?|kya|kitna|kitne)\b.*"
     r"\b(?:it|this|that|these|those|they|them|contains?|is ?me(?:in)?)\b"
     r"|\bis ?me(?:in)? .*\bhai kya\b"
 )
 
 
+LAST_ORDER = re.compile(r"\b(?:my |the |our )?(?:last|previous|latest) order\b", re.IGNORECASE)
+
+
 def asks_about_it(text: str) -> bool:
-    """ "Is it spicy?" is about the dish in the cart, and no wish for spicy food."""
-    return _ABOUT_IT.search(_clean(text)) is not None
+    """ "Is it spicy?" is about the dish in the cart, and no wish for spicy food. "Is the second
+    one spicy?" and "was my last order spicy?" are no wishes either."""
+    return _ABOUT_IT.search(_clean(which_one(LAST_ORDER.sub("it", text))[1])) is not None
 
 
 JUST_LOOKING = re.compile(
@@ -168,6 +172,7 @@ _COMMANDS = {
         r"(?:options?|choices|ones|dishes|suggestions|ideas)",
         r"what else(?: (?:do you have|have you got|is there|can i (?:get|have|order)))?",
         r"show (?:me )?more|(?:kuch )?aur (?:dikhao|batao|options?)|kuch (?:aur|alag)",
+        r"none of (?:these|them|those)|not (?:these|those)|neither(?: of them)?",
     ],
     "again": [
         rf"(?:{_GET} )?(?:the )?same{_THING}(?: again| as (?:before|last time|yesterday|always))",
@@ -180,6 +185,8 @@ _COMMANDS = {
         rf"(?:where is|wheres|track|show|check) {_ORDER}(?: status)?",
         rf"{_ORDER} (?:status|kahan hai|kaha hai|kidhar hai|kab (?:aayega|ayega|tak aayega))",
         rf"(?:status of|kahan hai|kaha hai|kab aayega) {_ORDER}|track it",
+        r"what (?:was|is|did i have)(?: in)? (?:my |the )?(?:last|previous) order",
+        r"what did i (?:order|get|have|eat)(?: last(?: time)?| before| yesterday)?",
     ],
     "cancel": [
         rf"cancel (?:it|that|this|{_ORDER})",
@@ -207,6 +214,12 @@ _COMMANDS = {
         r"great|cool|nice|awesome|good|bye|goodbye|good night",
     ],
 }
+# "The last one" and "option 2", but not "my last order".
+_WHICH_ONE = re.compile(
+    rf"\b(?:the )?{_PLACE}\b"
+    r"(?(digit)|(?(word)|(?: (?:one|option|dish|meal|card|wala|waala)\b|(?=\W*$))))",
+    re.IGNORECASE,
+)
 _BEFORE = (
     r"(?:(?:hey|hi|ok|okay|so|now|please|pls|plz|genie|can you|could you|bhai|yaar|actually|"
     r"yes|yeah|haan|no|nahi|but|and|oh|wait|sorry|lekin) )*"
@@ -230,13 +243,26 @@ def read_command(text: str, *, choosing: bool = False) -> Command | None:
             if m := re.fullmatch(rf"{_BEFORE}(?:{pattern}){_AFTER}", text):
                 found = m.groupdict()
                 if found.get("place"):
-                    counted = found["digit"] or found["word"]
-                    number = _UP_TO_SIX[counted] if counted else _PLACES[found["place"]]
+                    number = _place(found)
                 else:
                     said = found.get("number") or "0"
                     number = NUMBERS.get(said) or int(said)
                 return Command(kind, number, found.get("words") or "")
     return None
+
+
+def which_one(text: str) -> tuple[int, str]:
+    """2 for "is there egg in the second one?", and the question without it. 0 if it's about all
+    of them, and -1 for the last."""
+    found = _WHICH_ONE.search(text)
+    if not found:
+        return 0, text
+    return _place(found.groupdict()), f"{text[: found.start()]}it{text[found.end() :]}"
+
+
+def _place(found: dict[str, str | None]) -> int:
+    counted = found["digit"] or found["word"]
+    return _UP_TO_SIX[counted.lower()] if counted else _PLACES[(found["place"] or "").lower()]
 
 
 _CHOOSING = (
@@ -250,9 +276,14 @@ def chosen(text: str, options: list[str]) -> str | None:
     command = read_command(text, choosing=True)
     if command and command.kind == "pick" and options and command.number <= len(options):
         return options[command.number - 1 if command.number > 0 else -1]
-    words = set(tokens(re.sub(_CHOOSING, " ", _clean(text))))
+    words = words_of_choice(text)
     fitting = [name for name in dict.fromkeys(options) if words and words <= set(tokens(name))]
-    return fitting[0] if len(fitting) == 1 and "?" not in text else None
+    return fitting[0] if len(fitting) == 1 else None
+
+
+def words_of_choice(text: str) -> set[str]:
+    """What "I'll take the one with paneer" says about it. Nothing for a question."""
+    return set(tokens(re.sub(_CHOOSING, " ", _clean(text)))) if "?" not in text else set()
 
 
 # --- Who someone is, as opposed to what they want right now ---

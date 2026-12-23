@@ -13,7 +13,7 @@ from app.core.wishes import tokens
 from app.genie import speak
 from app.genie.turn import Turn, dishes_in_reply
 
-_OLD_AND_NEW = re.compile(
+OLD_AND_NEW = re.compile(
     r"\b(?:swap|replace|change|exchange|switch)(?: out)? (?:the |my )?(?P<old>.+?) "
     r"(?:for|with|to|by) (?P<new>.+)"
 )
@@ -28,11 +28,15 @@ _COMPARED = {
 _ANYTHING = re.compile(r"\b(?:some|any)(?:thing| other)\b")
 
 
+def compares(said: str) -> set[str]:
+    """What should be different: "cheaper", "less spicy" or "spicier"."""
+    return {name for name, pattern in _COMPARED.items() if re.search(pattern, said)}
+
+
 async def swap(turn: Turn) -> bool:
     """False if the message is about something else."""
     said, lines = turn.said.lower(), turn.cart["items"]
-    asked = _OLD_AND_NEW.search(said)
-    compared = {name for name, pattern in _COMPARED.items() if re.search(pattern, said)}
+    asked, compared = OLD_AND_NEW.search(said), compares(said)
     if asked:
         words = set(tokens(asked["old"])) - {"it", "that", "this", "one", "dish"}
         lines = [line for line in lines if words <= set(tokens(line["name"]))]
@@ -76,6 +80,14 @@ async def swap(turn: Turn) -> bool:
     turn.say(f"I swapped {old['name']}{was} for {best['name']}{now}{place}.")
     await turn.show_order()
     return True
+
+
+def not_in_the_cart(turn: Turn) -> str | None:
+    """The paneer in "swap the paneer for something else", if the cart has other food."""
+    asked = OLD_AND_NEW.search(turn.said.lower())
+    old = catalog.understand(asked["old"]) if asked and turn.cart["items"] else None
+    is_there = asked and turn.in_cart(asked["old"])
+    return asked["old"] if old and old.dishes and not old.unknown and not is_there else None
 
 
 async def _find_another(turn: Turn, old: dict, new: str, compared: set[str]) -> dict | None:
