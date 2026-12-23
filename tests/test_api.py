@@ -1,5 +1,6 @@
 """REST: accounts, the grader's token endpoint, and privacy between users."""
 
+import json
 import secrets
 
 import httpx
@@ -7,7 +8,9 @@ import pytest
 from sqlalchemy import event
 
 from app import db
+from app.config import get_settings
 from app.core import accounts
+from app.core.views import OrderStatus
 
 # A new address each run, because a Postgres test database outlives the run.
 EMAIL = f"asha-{secrets.token_hex(4)}@example.com"
@@ -170,6 +173,28 @@ async def test_ordering_over_rest(http, eval_token):
 
     stranger = bearer(await eval_token())
     assert (await http.get(f"/api/orders/{order_id}", headers=stranger)).status_code == 404
+
+
+async def test_live_tracking(http, eval_token, monkeypatch):
+    # At this speed the ten minute dish leaves the kitchen after 0.1 seconds.
+    monkeypatch.setattr(get_settings(), "order_sim_speed", 6000)
+    headers = bearer(await eval_token())
+    await http.post("/api/cart", json={"dish_id": "D9001"}, headers=headers)
+    shown = (await http.post("/api/orders/preview", headers=headers)).json()
+    body = {"confirmation_id": shown["confirmation_id"]}
+    order_id = (await http.post("/api/orders", json=body, headers=headers)).json()["order_id"]
+
+    seen = []
+    async with http.stream("GET", f"/api/orders/{order_id}/live", headers=headers) as reply:
+        assert reply.headers["content-type"].startswith("text/event-stream")
+        async for line in reply.aiter_lines():
+            if line.startswith("data: "):
+                seen.append(json.loads(line.removeprefix("data: "))["status"])
+    assert seen[-1] == "DELIVERED"  # and then the stream ends by itself
+    assert seen == [s for s in OrderStatus if s in seen]  # in order, none twice
+
+    stranger = bearer(await eval_token())
+    assert (await http.get(f"/api/orders/{order_id}/live", headers=stranger)).status_code == 404
 
 
 @pytest.mark.parametrize("headers", [{}, bearer("twg_made_up")])

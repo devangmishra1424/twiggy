@@ -5,7 +5,7 @@ nothing is lost or stuck when the free web host restarts. Cancelling is the one 
 can't know, so it is stored.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +19,7 @@ from app.models import Order, User
 ACCEPTED_AFTER = 1  # minutes
 PREPARING_AFTER = 2
 CANCELLABLE = {OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING}
+FINISHED = {OrderStatus.DELIVERED, OrderStatus.CANCELLED}
 _MESSAGES = {
     OrderStatus.PLACED: "Sent to {place}.",
     OrderStatus.ACCEPTED: "{place} accepted the order.",
@@ -46,6 +47,15 @@ def _steps(order: Order) -> list[tuple[OrderStatus, int]]:
     ]
 
 
+def seconds_to_next_change(order: OrderView) -> float | None:
+    """Real seconds until the status moves on by itself. None if it never will."""
+    if order.status in FINISHED:
+        return None
+    minutes = next(step.at_minute for step in order.timeline if not step.reached)
+    due = order.placed_at + timedelta(minutes=minutes / get_settings().order_sim_speed)
+    return max(0.0, (due - clock.now()).total_seconds())
+
+
 def current_status(order: Order) -> OrderStatus:
     if order.cancelled_at is not None:
         return OrderStatus.CANCELLED
@@ -59,13 +69,14 @@ def order_view(order: Order) -> OrderView:
     # A cancelled order's clock stops at the moment it was cancelled.
     elapsed = _elapsed_minutes(order, order.cancelled_at or clock.now())
     timeline = [
-        TimelineStep(status=step, reached=elapsed >= start) for step, start in _steps(order)
+        TimelineStep(status=step, at_minute=start, reached=elapsed >= start)
+        for step, start in _steps(order)
     ]
     if status is OrderStatus.CANCELLED:
         timeline = [step for step in timeline if step.reached]
-        timeline.append(TimelineStep(status=status, reached=True))
+        timeline.append(TimelineStep(status=status, at_minute=round(elapsed), reached=True))
 
-    active = status not in (OrderStatus.DELIVERED, OrderStatus.CANCELLED)
+    active = status not in FINISHED
     minutes_left = max(1, round(eta_minutes - elapsed)) if active else 0
     message = _MESSAGES[status].format(place=order.restaurant.name)
     if active:

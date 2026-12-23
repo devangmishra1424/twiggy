@@ -164,6 +164,7 @@ class Preview(BaseModel):
 
 class TimelineStep(BaseModel):
     status: OrderStatus
+    at_minute: int = Field(description="Minutes after ordering")
     reached: bool
 
 

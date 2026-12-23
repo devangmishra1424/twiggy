@@ -1,8 +1,11 @@
 """Restaurants, cart and orders. Each route is a thin wrapper around app/core."""
 
+import asyncio
+from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import db
@@ -24,6 +27,7 @@ from app.core.views import (
 from app.core.wishes import SortBy, Wishes
 
 router = APIRouter(prefix="/api", tags=["ordering"])
+LOOK_EVERY_SECONDS = 10
 
 
 class CartChange(BaseModel):
@@ -155,6 +159,28 @@ async def list_orders(user: CurrentUser) -> list[OrderView]:
 async def track_order(order_id: Id, user: CurrentUser) -> OrderView:
     async with db.transaction() as session:
         return await orders.track(session, user, order_id)
+
+
+@router.get("/orders/{order_id}/live")
+async def follow_order(order_id: Id, user: CurrentUser) -> StreamingResponse:
+    """Server-sent events: the order now, at every change, and at least every ten seconds."""
+
+    async def look() -> OrderView:
+        async with db.transaction() as session:
+            return await orders.track(session, user, order_id)
+
+    async def events(order: OrderView) -> AsyncIterator[str]:
+        while True:
+            yield f"data: {order.model_dump_json()}\n\n"
+            wait = orders.seconds_to_next_change(order)
+            if wait is None:
+                return
+            # The order can also be cancelled somewhere else, so look every few seconds.
+            await asyncio.sleep(min(wait + 0.05, LOOK_EVERY_SECONDS))
+            order = await look()
+
+    # The first look happens before the reply starts, so an unknown order is still a 404.
+    return StreamingResponse(events(await look()), media_type="text/event-stream")
 
 
 @router.post("/orders/{order_id}/cancel")
