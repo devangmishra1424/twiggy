@@ -192,3 +192,27 @@ class OrderItem(Base):
     veg_type: Mapped[str] = mapped_column(String(16))
     unit_price: Mapped[int]
     quantity: Mapped[int]
+
+
+# --- Genie's conversation, one per user. ---
+
+
+class Chat(Base):
+    """What Genie remembers between two messages. See genie/memory.py."""
+
+    __tablename__ = "chats"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    memory: Mapped[dict] = mapped_column(JSON)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    role: Mapped[str] = mapped_column(String(16))  # user or genie
+    text: Mapped[str]
+    # The tool calls and cards that came with the text, so a reload shows them again.
+    events: Mapped[list[dict]] = mapped_column(JSON)
+    created_at: Mapped[datetime]

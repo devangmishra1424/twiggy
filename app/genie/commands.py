@@ -1,0 +1,182 @@
+"""Messages with one clear meaning, which need no model: a yes, a no, "make it two", "where is my
+order"."""
+
+import re
+
+from app import db
+from app.core import catalog, diet, orders
+from app.core.cart import MAX_QUANTITY
+from app.core.wishes import JAIN_AVOIDS
+from app.genie import listen
+from app.genie.listen import Command
+from app.genie.memory import Waiting
+from app.genie.turn import Turn
+
+_HELLO = re.compile(r"\b(?:hi+|hello|hey+|namaste|help|who are you|what (?:can|do) you do)\b")
+
+
+async def yes(turn: Turn, waiting: Waiting) -> None:
+    match waiting.kind:
+        case "order":
+            await turn.place(waiting)
+        case "over_limit":
+            turn.memory.limit = None
+            await turn.show_order()
+        case "add":
+            turn.their_choice = True
+            await turn.add_all(waiting.dishes, new_cart=waiting.new_cart)
+            await turn.finish(show_order=True)
+        case "take_out":
+            await turn.take_out(waiting.dishes)
+            await turn.finish(show_order=True)
+
+
+def no(turn: Turn, waiting: Waiting) -> None:
+    match waiting.kind:
+        case "order":
+            turn.say("Okay, nothing is ordered. Your cart stays as it is. What should I change?")
+        case "take_out":
+            turn.say(
+                "Okay, it stays in your cart, but I can't order it like this. If you can have it "
+                f"after all, tell me, such as: {diet.in_words(turn.memory.allergens[:1])} is fine."
+                if turn.memory.allergens
+                else "Okay, it stays in your cart, but it does not fit the diet you named."
+            )
+        case "over_limit":
+            turn.say("Okay. Tell me what to take out, or say: find something cheaper.")
+        case _:
+            turn.memory.last_request = ""
+            left = "I left your cart as it is" if turn.cart["items"] else "I didn't add it"
+            turn.say(f"Okay, {left}. What would you like instead?")
+
+
+def find(turn: Turn) -> Command | None:
+    if named := re.search(r"\bORD-[0-9A-F]{8}\b", turn.said.upper()):
+        return Command("cancel" if "cancel" in turn.said.lower() else "track", words=named[0])
+    # The second "yes" of someone who tapped twice comes after the order was placed.
+    just_ordered = turn.history and any(e["type"] == "order" for e in turn.history[-1].events)
+    if just_ordered and listen.says_yes(turn.said):
+        return Command("track")
+    return listen.read_command(turn.said)
+
+
+async def run(turn: Turn, command: Command) -> bool:
+    """False if it turns out not to be that simple."""
+    lines = turn.cart["items"]
+    match command.kind:
+        case "thanks":
+            turn.say("You're welcome!")
+            if turn.order_was_waiting:
+                turn.say("Your order is not placed yet.")
+                await turn.show_order()
+        case "track":
+            order = await _find_order(turn, command.words)
+            turn.order_is(order)
+            turn.say(order["message"])
+        case "cancel" if turn.order_was_waiting:
+            no(turn, Waiting(kind="order"))
+        case "cancel":
+            await _cancel(turn, command.words)
+        case "cart" if lines:
+            turn.say(f"Your cart from {turn.cart['restaurant_name']}:")
+            await turn.show_order()
+        case "checkout" if lines:
+            await turn.show_order()
+        case "cart" | "checkout" | "empty" if not lines:
+            turn.say("Your cart is empty.")
+            await ask_what(turn)
+        case "empty":
+            await turn.take_out(line["dish_id"] for line in lines)
+            await turn.finish()
+        case "remove" if named := turn.in_cart(command.words):
+            if len(named) > 1:
+                turn.ask("Which one?", [f"Remove {line['name']}" for line in named[:4]])
+                return True
+            await turn.take_out([named[0]["dish_id"]])
+            await turn.finish(show_order=True)
+        case "remove" if lines and _names_a_dish(command.words):
+            turn.say(f"I don't see {command.words} in your cart.")
+            await turn.show_order()
+        case "quantity" | "one_more":
+            await _how_many(turn, command)
+        case "pick" if turn.memory.on_screen:
+            shown = turn.memory.on_screen
+            if command.number > len(shown):
+                turn.say(f"I only showed {len(shown)}. Which one do you mean?")
+                return True
+            dish = shown[command.number - 1 if command.number > 0 else -1]
+            turn.their_choice = True
+            await turn.add_all({dish["dish_id"]: 1})
+            await turn.finish(show_order=True)
+        case _:
+            return False
+    return True
+
+
+def _names_a_dish(words: str) -> bool:
+    """Not true for "the egg" or "onions". Someone who wants those out may not be able to eat
+    them, so that is a rule for all dishes."""
+    return any(
+        " " in dish or not (diet.allergens_named(dish) or dish in JAIN_AVOIDS)
+        for dish in catalog.understand(words).dishes
+    )
+
+
+async def ask_what(turn: Turn) -> None:
+    if _HELLO.search(turn.said.lower()):
+        turn.say("Hi! I find food that suits you, fill your cart and order once you say yes.")
+    async with db.transaction() as session:
+        cuisines = await catalog.cuisines_for(session, turn.user)
+    usual = ["My usual"] if turn.usual else []
+    people = turn.wishes.people  # "dinner for four"
+    turn.ask(
+        "What do you feel like?",
+        [*usual, *cuisines[: 3 - len(usual)], "Surprise me"],
+        Waiting(kind="quantity", quantity=people) if people else None,
+    )
+
+
+async def _how_many(turn: Turn, command: Command) -> None:
+    lines = turn.cart["items"]
+    if len(lines) != 1:
+        number = command.number or 1
+        shown = [line["name"] for line in lines or turn.memory.on_screen]
+        turn.ask(
+            f"{number} of what?" if number > 1 else "One more of what?",
+            list(dict.fromkeys(shown))[:4],
+            Waiting(kind="quantity", quantity=number),
+        )
+        return
+    turn.their_choice = True
+    if command.number > MAX_QUANTITY:
+        turn.say(f"I can order up to {MAX_QUANTITY} portions of one dish.")
+    elif command.kind == "one_more":
+        await turn.change_cart(lines[0]["dish_id"], 1)
+    else:
+        await turn.change_cart(lines[0]["dish_id"], command.number, "set")
+    await turn.finish(show_order=True)
+
+
+async def _find_order(turn: Turn, order_id: str) -> dict:
+    return await turn.tools.call("track_order", **({"order_id": order_id} if order_id else {}))
+
+
+async def _cancel(turn: Turn, order_id: str) -> None:
+    async with db.transaction() as session:
+        latest = await orders.list_orders(session, turn.user, limit=5)
+    active = [o for o in latest if o.can_cancel]
+    if len(active) > 1 and not order_id:
+        turn.ask(
+            "You have more than one order that can still be cancelled. Which one?",
+            [f"Cancel {o.order_id} from {o.restaurant_name}" for o in active[:4]],
+        )
+        return
+    order = await _find_order(turn, order_id or (active[0].order_id if active else ""))
+    if order["can_cancel"]:
+        order = await turn.tools.call("cancel_order", order_id=order["order_id"])
+        turn.say(f"Order {order['order_id']} from {order['restaurant_name']} is cancelled.")
+    elif order["status"] == "CANCELLED":
+        turn.say("That order is already cancelled.")
+    else:
+        turn.say(f"It's too late to cancel that one. {order['message']}")
+    turn.order_is(order)

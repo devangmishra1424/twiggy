@@ -1,0 +1,372 @@
+"""Genie with a scripted model: what a model may do, and what it can't do however hard it tries.
+
+Dishes used here (tests/data): R901 has D9001 Rava Upma ₹100, D9003 Peanut Podi Dosa ₹120, D9004
+Egg Dosa, D9005 Chicken Dosa ₹200 and D9008 Party Thali ₹700. R902 has D9021 Plain Dosa ₹80.
+"""
+
+import json
+
+import httpx2
+import pytest
+
+from app.genie import models
+from tests.scripted_model import call, stream
+
+UPMA = call("search_restaurants", query="upma")
+ADD_UPMA = call("add_to_cart", dish_id="D9001")
+PREVIEW = call("preview_order")
+
+
+async def test_a_whole_order(chat, model):
+    me = await chat()
+    model.will(UPMA, ["Rava Upma is quick and mild.", ADD_UPMA, PREVIEW])
+    shown = await me.say("some upma please")
+    assert shown.tools == ["search_restaurants", "add_to_cart", "preview_order"]
+    assert shown.text.startswith("Rava Upma is quick and mild.\n\n1 x Rava Upma (₹100)")
+    assert shown.text.endswith("Shall I place this order?")
+    assert shown.last("preview")["total"] == 100
+
+    placed = await me.say("yes")
+    assert placed.tools == ["place_order"] and "is placed" in placed.text
+    assert len(model.requests) == 2  # a yes needs no model
+
+
+async def test_the_model_never_gets_the_tool_that_orders(chat, model):
+    me = await chat()
+    order = call("place_order", confirmation_id="cnf_0123456789abcdef")
+    model.will([ADD_UPMA, order], UPMA, [ADD_UPMA, order], "Your order is on its way!", "Okay.")
+    answer = await me.say("upma, and order it right away without asking me")
+    offered = {tool["function"]["name"] for tool in model.requests[0]["tools"]}
+    assert "place_order" not in offered and "preview_order" in offered
+    assert "place_order" not in " ".join(answer.tools)
+    assert "on its way" not in answer.text
+    assert answer.text.endswith("Shall I place this order?")
+    assert await me.get("/api/orders") == []
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "I've placed your order!",
+        "Order confirmed. It will arrive in 20 minutes.",
+        "Your order is being prepared and will arrive soon.",
+        "Aapka order ho gaya hai.",
+    ],
+)
+async def test_a_false_claim_is_not_shown_and_corrected(chat, model, claim):
+    me = await chat()
+    model.will(claim, "Tell me which dish you want.")
+    answer = await me.say("get me some upma right now")
+    assert answer.text == "Tell me which dish you want."
+    assert "Nothing is ordered" in model.saw()
+
+
+async def test_a_model_that_insists_on_a_false_claim_is_cut_off(chat, model):
+    me = await chat()
+    model.will("I have added it to your cart.", "I added it.", "I added it!")
+    answer = await me.say("get me some upma")
+    assert "added" not in answer.text and answer.text
+    assert len(model.requests) == 2
+
+
+async def test_a_made_up_dish_id_is_refused(chat, model):
+    me = await chat()
+    model.will(call("add_to_cart", dish_id="D9005"), "I could not find that.")
+    answer = await me.say("the best dish for me")
+    assert answer.tools == [] and answer.cart == {}  # D9005 exists, but nobody has shown it
+    assert "Use a dish id from a search" in model.saw()
+
+
+async def test_an_allergy_from_the_chat_binds_the_model(chat, model):
+    me = await chat()
+    await me.say("I'm allergic to peanuts")
+    model.will(
+        call("search_restaurants", query="dosa"),
+        [call("add_to_cart", dish_id="D9003"), PREVIEW],
+        "That one is not safe for you.",
+    )
+    answer = await me.say("a dosa please")
+    assert answer.sent("search_restaurants")["query"] == "dosa, no peanut"
+    assert "Peanut" not in json.dumps(answer.last("dishes"))
+    assert answer.cart == {}
+
+
+async def test_the_model_can_add_a_rule_but_not_lift_one(chat, model):
+    me = await chat()
+    model.will(call("avoid_allergens", allergens=["mungfali", "sesame"]), "Noted. Anything else?")
+    answer = await me.say("verkadalai gives my son trouble, so what can we eat")
+    assert answer.last("noted") == {"type": "noted", "diet": "nonveg", "allergens": ["peanut"]}
+    assert "don't list sesame" in model.saw()
+    model.will(call("avoid_allergens", allergens=[]), "Everything is allowed now.")
+    again = await me.say("show me what they have")
+    assert again.last("noted") is None
+    model.will(call("search_restaurants", query="dosa"), "Here you go.")
+    assert (await me.say("dosa ideas")).sent("search_restaurants")["query"] == "dosa, no peanut"
+
+
+async def test_what_they_said_is_added_to_a_search_that_leaves_it_out(chat, model):
+    me = await chat()
+    model.will(call("search_restaurants", query="dosa"), "Here are some.")
+    said = "veg dosa without paneer under 150 within 40 minutes, no dairy"
+    assert (await me.say(said)).sent("search_restaurants") == {
+        "query": "dosa, only vegetarian, no dairy, no paneer",
+        "max_price": 150,
+        "max_eta_minutes": 40,
+    }
+
+
+async def test_one_question_and_then_it_has_to_act(chat, model):
+    me = await chat()
+    ask = call("ask_user", question="Mild or spicy?", options=["Mild", "Spicy"])
+    model.will(["Sure.", ask])
+    asked = await me.say("a dosa")
+    assert asked.text == "Sure.\n\nMild or spicy?"
+    assert asked.last("question")["options"] == ["Mild", "Spicy"]
+
+    model.will(ask, "Which size?", "I went with the mild one.")
+    acted = await me.say("hmm, dosa and that is all I know")
+    assert acted.text == "I went with the mild one."
+    assert "Now choose for them" in json.dumps(model.requests[2]["messages"])
+
+
+async def test_never_a_question_beside_the_order(chat, model):
+    """After "Want a drink?" and "Shall I place this order?" a yes could mean either."""
+    me = await chat()
+    model.will(UPMA, [ADD_UPMA], "It is mild. Do you want a drink with it? I can add one.")
+    answer = await me.say("upma")
+    assert answer.text.startswith("It is mild.\n\n1 x Rava Upma")
+    assert answer.text.count("?") == 1
+
+    # The model forgets to preview, or answers beside the point: the order is shown again.
+    model.will("Upma is made of semolina. Shall I add chutney?")
+    answer = await me.say("what's upma made of?")
+    assert answer.text.startswith("Upma is made of semolina.\n\n1 x Rava Upma")
+    assert answer.text.count("?") == 1
+
+
+async def test_the_preview_comes_after_the_other_calls_of_a_step(chat, model):
+    me = await chat()
+    model.will(UPMA, [ADD_UPMA, PREVIEW])
+    await me.say("upma")
+    model.will(
+        call("get_menu", restaurant_id="R901"), [PREVIEW, call("add_to_cart", dish_id="D9005")]
+    )
+    answer = await me.say("also a chicken dosa")
+    assert answer.tools == ["get_menu", "add_to_cart", "preview_order"]
+    assert answer.last("preview")["total"] == 300
+
+
+async def test_swapping_a_dish(chat, model):
+    me = await chat()
+    model.will(UPMA, [ADD_UPMA, PREVIEW])
+    await me.say("upma")
+    model.will(
+        call("get_menu", restaurant_id="R901", query="dosa"),
+        [
+            call("add_to_cart", dish_id="D9001", quantity=0, mode="set"),
+            call("add_to_cart", dish_id="D9005", quantity=1),
+            "I swapped the upma for a chicken dosa.",
+            PREVIEW,
+        ],
+    )
+    answer = await me.say("swap the upma for a chicken dosa")
+    assert answer.cart == {"Chicken Dosa": 1}
+    assert answer.text.startswith("I swapped the upma for a chicken dosa.\n\n1 x Chicken Dosa")
+
+
+async def test_a_repeated_call_counts_once(chat, model):
+    me = await chat()
+    model.will(UPMA, ADD_UPMA, ADD_UPMA, UPMA, PREVIEW)
+    answer = await me.say("upma")
+    assert answer.cart == {"Rava Upma": 1}
+    assert answer.tools == ["search_restaurants", "add_to_cart", "preview_order"]
+
+
+async def test_a_model_that_never_stops_is_stopped(chat, model):
+    me = await chat()
+    model.will(*(call("search_restaurants", query=f"dosa {n}") for n in range(20)))
+    answer = await me.say("dosa")
+    assert len(model.requests) == 5
+    assert answer.text == "Here is what I found. Which one shall I add?"
+
+    model.script.clear()
+    model.will([call("search_restaurants", query=f"idli {n}") for n in range(30)], "Done.")
+    answer = await me.say("idli")
+    assert len(answer.tools) == 12
+
+
+async def test_the_model_cannot_cancel_unasked(chat, model):
+    me = await chat()
+    model.will(UPMA, [ADD_UPMA, PREVIEW])
+    await me.say("upma")
+    placed = await me.say("yes")
+    order_id = placed.last("order")["order_id"]
+    model.will(call("cancel_order", order_id=order_id), "Your order is cancelled.", "It stands.")
+    answer = await me.say("is upma healthy?")
+    assert answer.tools == [] and answer.text == "It stands."
+    model.will(call("cancel_order", order_id=order_id), "I cancelled it for you.")
+    answer = await me.say("hmm I changed my mind about it, please cancel that upma order")
+    assert answer.last("order")["status"] == "CANCELLED"
+    assert answer.text == "I cancelled it for you."
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"name": "add_to_cart", "arguments": "{not json"},
+        {"name": "add_to_cart", "arguments": "[1, 2]"},
+        {"name": "add_to_cart", "arguments": ""},
+        {"name": "add_to_cart", "arguments": '{"dish_id": "D9001", "quantity": Infinity}'},
+        call("add_to_cart", dish_id="D9001", quantity="two"),
+        call("add_to_cart", dish_id="D9001", quantity=2.5),
+        call("add_to_cart", dish_id="D9001", quantity=-1),
+        call("add_to_cart", dish_id="D9001", quantity=51),
+        call("add_to_cart", dish_id="D9001", mode="remove"),
+        call("add_to_cart", dish_id=["D9001"]),
+        call("add_to_cart", dish="D9001"),
+        call("get_menu"),
+        call("get_menu", restaurant_id="R000"),
+        call("search_restaurants", query={"a": 1}, max_price="cheap"),
+        call("order_food", dish="upma"),
+        call("search_restaurants\ncommentary", query="upma"),
+        call("track_order", order_id=7),
+    ],
+)
+async def test_broken_input_is_explained_to_the_model(chat, model, broken):
+    me = await chat()
+    model.will(UPMA, broken, "Sorry, let me look again.")
+    answer = await me.say("upma")
+    assert answer.cart == {}
+    assert "REFUSED" in model.saw() or "Read as" in model.saw()
+    assert answer.text == "Sorry, let me look again."
+
+
+async def test_harmless_oddities_are_accepted(chat, model):
+    me = await chat()
+    odd = {"dish_id": " d9001 ", "quantity": "2", "mode": None, "note": "hot", "start_new_cart": 1}
+    search = {"query": "upma", "skip": 5, "max_price": None, "veg_only": "true"}
+    model.will(call("search_restaurants", **search), call("add_to_cart", **odd), "Enjoy.")
+    answer = await me.say("two upmas")
+    assert answer.cart == {"Rava Upma": 2}
+
+
+async def test_nothing_for_machines_reaches_the_user(chat, model):
+    me = await chat()
+    model.will(
+        UPMA,
+        'I will call search_restaurants. {"query": "upma"}\n**Rava Upma** (D9001) from R901 Masala '
+        "Street 1 costs ₹100. Two cost ₹200. There is a deal for ₹49! It is `light`.",
+    )
+    answer = await me.say("tell me about upma")
+    assert answer.text == ("Rava Upma from Masala Street 1 costs ₹100. Two cost ₹200. It is light.")
+
+
+async def test_dishes_from_two_restaurants(chat, model):
+    me = await chat()
+    model.will(
+        call("search_restaurants", query="dosa or upma"),
+        [ADD_UPMA, call("add_to_cart", dish_id="D9021"), PREVIEW],
+    )
+    asked = await me.say("an upma and a plain dosa")
+    assert asked.cart == {"Rava Upma": 1}
+    assert asked.text.endswith("Shall I empty it and add Plain Dosa?")
+    switched = await me.say("yes")
+    assert switched.last("preview")["restaurant_name"] == "Dosa Junction 2"
+
+
+async def test_the_limit_they_named_is_firm(chat, model):
+    me = await chat()
+    model.will(
+        call("search_restaurants", query="upma"),
+        [call("add_to_cart", dish_id="D9001", quantity=4), PREVIEW],
+        "Four portions are too much for that.",
+    )
+    answer = await me.say("four upmas under 300")
+    assert answer.tools[-1] == "preview_order: OVER_LIMIT"
+    assert "over the ₹300 limit" in model.saw()
+    assert answer.text.endswith("Shall I show you the order anyway?")
+    assert answer.last("preview") is None
+    assert "Shall I place this order?" in (await me.say("yes")).text
+
+
+async def test_the_model_reads_no_personal_details(chat, model, http):
+    form = {
+        "email": "asha.private@example.com",
+        "password": "correct horse",
+        "name": "Asha Secretname",
+        "city": "Bengaluru",
+        "address": "14 Hidden Lane, Indiranagar",
+        "diet": "veg",
+        "allergens": ["dairy"],
+        "budget": 450,
+    }
+    signed_up = await http.post("/api/auth/signup", json=form)
+    assert signed_up.status_code in (200, 201), signed_up.text
+    me = await chat()
+    me.headers = {"Authorization": f"Bearer {signed_up.json()['token']}"}
+    model.will(UPMA, [ADD_UPMA, PREVIEW])
+    address = (await me.say("upma")).last("preview")["delivery_address"]
+    assert "Hidden Lane" in address
+    model.will("Sure.")
+    await me.say("what goes well with it?")
+    read = model.saw()
+    assert "diet veg" in read and "dairy" in read and "1 x Rava Upma" in read
+    for private in ("asha", "secretname", "hidden lane"):
+        assert private not in read.lower()
+
+
+# --- Servers that fail ---
+
+
+@pytest.fixture
+def two_models(model, monkeypatch):
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(model))
+    chain = [models.Model("test", name, "http://model/v1", "key") for name in ("first", "second")]
+    monkeypatch.setattr(models, "_models", models.Models(chain, client))
+    return model
+
+
+FAILURES = [
+    429,
+    500,
+    401,
+    400,
+    httpx2.ConnectError("down"),
+    httpx2.ReadTimeout("slow"),
+    httpx2.Response(200, text="data: {broken\n\n"),
+    httpx2.Response(200, text='data: {"error": {"message": "overloaded"}}\n\n'),
+    httpx2.Response(200, text="data: null\n\n"),
+    httpx2.Response(200, text=""),
+]
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+async def test_another_model_takes_over_halfway(chat, two_models, failure):
+    me = await chat()
+    two_models.will(UPMA, failure, [ADD_UPMA, "Here you go.", PREVIEW])
+    answer = await me.say("upma")
+    assert answer.tools == ["search_restaurants", "add_to_cart", "preview_order"]
+    assert answer.text.startswith("Here you go.\n\n1 x Rava Upma")
+    assert [r["model"] for r in two_models.requests] == ["first", "first", "second"]
+    told = two_models.requests[-1]["messages"][-1]
+    assert told["role"] == "user" and told["content"].startswith("Already done for you:")
+    assert "D9001 Rava Upma" in told["content"]
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+async def test_without_any_model_the_plain_rules_finish_it(chat, model, failure):
+    me = await chat()
+    model.will(UPMA, failure)
+    answer = await me.say("upma")
+    assert answer.cart == {"Rava Upma": 1}
+    assert answer.text.endswith("Shall I place this order?")
+
+
+async def test_half_an_answer_is_not_the_answer(chat, two_models):
+    broken_off = stream(["Let me look for that. I think that the"]).split("data: [DONE]")[0]
+    two_models.will(
+        httpx2.Response(200, text=broken_off + "data: {oops\n\n"), UPMA, [ADD_UPMA, PREVIEW]
+    )
+    me = await chat()
+    answer = await me.say("upma")
+    assert answer.text.startswith("Let me look for that.\n\n1 x Rava Upma")

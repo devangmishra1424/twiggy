@@ -10,14 +10,17 @@ from datetime import timedelta
 from pathlib import Path
 
 import httpx
+import httpx2
 import pytest
 import uvicorn
 from fastmcp import Client
 
 from app import db, seed
+from app.api import chat_routes
 from app.config import get_settings
 from app.core import accounts, clock
 from app.genie import models
+from tests.scripted_model import Chat, ScriptedModel
 
 TEST_DATA = Path(__file__).parent / "data"
 NO_MODELS = models.Models([])
@@ -117,3 +120,24 @@ def connect(base_url, eval_token):
 def no_model(monkeypatch):
     """No test talks to a real model, whatever keys are in the environment."""
     monkeypatch.setattr(models, "_models", NO_MODELS)
+
+
+@pytest.fixture
+def model(no_model, monkeypatch):
+    """Genie's only model. A test writes its answers."""
+    scripted = ScriptedModel()
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(scripted))
+    chain = [models.Model("test", "scripted", "http://model/v1", "key")]
+    monkeypatch.setattr(models, "_models", models.Models(chain, client))
+    return scripted
+
+
+@pytest.fixture
+def chat(http, eval_token):
+    """Starts a conversation with Genie as a fresh user."""
+    chat_routes.few_messages._calls.clear()
+
+    async def start(**profile):
+        return Chat(http, await eval_token(**profile))
+
+    return start
