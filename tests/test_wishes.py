@@ -4,7 +4,7 @@ import pytest
 
 from app.core.hindi import in_latin, unread
 from app.core.places import take_out_places
-from app.core.small_talk import SMALL_TALK, TASTES
+from app.core.small_talk import SMALL_TALK, TASTES, UNSTATED
 from app.core.wishes import _FILLER, describe, food_words, read_wishes
 
 MENU = {
@@ -73,6 +73,7 @@ def test_the_sample_requests(text, wishes):
         ("between 200 and 400 rupees", {"max_price": 400}),
         ("under 1k", {"max_price": 1000}),
         ("biryani 300", {"dishes": ["biryani"], "max_price": 300}),
+        ("biryani 300 for two", {"dishes": ["biryani"], "max_price": 300, "people": 2}),
         ("more than 500 rupees", {}),  # a wish to spend more is not a limit
         ("less than 200 rupees in half an hour", {"max_price": 200, "max_eta_minutes": 30}),
         ("for 10 people within 45 mins", {"max_eta_minutes": 45, "people": 10}),
@@ -130,7 +131,7 @@ def test_allergies_however_they_are_said(text, allergens):
         # Things no menu mentions are reported, never ignored.
         ("no sesame", {"cannot_check": ["sesame"]}),
         ("sugar-free dessert", {"dishes": ["dessert"], "cannot_check": ["sugar"]}),
-        ("halal chicken", {"dishes": ["chicken"], "unknown": ["halal"]}),
+        ("truffle chicken", {"dishes": ["chicken"], "unknown": ["truffle"]}),
         ("large pizza", {"unknown": ["pizza"]}),
         # Jain food has no onion or garlic, so there is a tag for this one.
         ("no onion no garlic", {"diet": "jain", "only_sure_if_jain": ["garlic", "onion"]}),
@@ -185,7 +186,7 @@ def test_diet_spice_hinglish_and_spelling(text, wishes):
         ("nothing over 500 please", {"max_price": 500}),
         ("not later than 30 minutes", {"max_eta_minutes": 30}),
         ("nothing below 4 stars", {"min_rating": 4}),
-        ("under 500 calories", {"unknown": ["calories"]}),
+        ("under 500 calories", {"unstated": ["calories"]}),
         ("300-400 range", {"max_price": 400}),
         ("under two hundred", {"max_price": 200}),
         ("do sau ke andar biryani", {"dishes": ["biryani"], "max_price": 200}),
@@ -261,7 +262,7 @@ def test_an_unclear_allergen_is_reported_not_guessed():
     # The "no" is about a word that no menu has, so it may be about the prawns too.
     assert read("prawns and mushrooms make me ill")["unsure"] == ["prawn"]
     assert "unsure" not in read("show me prawns, no mushrooms")
-    assert "unsure" not in read("halal egg fried rice")  # that is clearly a dish
+    assert "unsure" not in read("truffle egg fried rice")  # that is clearly a dish
     assert "unsure" not in read("prawns please")
 
 
@@ -474,7 +475,12 @@ def test_words_in_a_script_that_code_cannot_read():
         ("something warm and filling", {"tastes": ["warm", "filling"]}),
         # A dish word stays one, and what matters for someone's health is never dropped in silence.
         ("a light lunch", {"dishes": ["light"]}),
-        ("I am diabetic", {"unknown": ["diabetic"]}),
+        ("I am diabetic", {"unstated": ["diabetic"]}),
+        ("halal chicken", {"dishes": ["chicken"], "unstated": ["halal"]}),
+        ("a low calorie lunch, high in protein", {"unstated": ["calorie", "protein"]}),
+        ("a masala dosa for my navratri fast", {"dishes": ["masala dosa"], "unstated": ["vrat"]}),
+        ("I'm fasting today", {"unstated": ["vrat"]}),
+        ("a fast lunch, my fast delivery please", {"sort_by": "eta"}),
         # Next to an allergen, small talk is a warning.
         ("eggs and I broke up", {"dishes": ["egg"], "unsure": ["egg"]}),
         ("suddenly, prawns", {"dishes": ["prawn"], "unsure": ["prawn"]}),
@@ -487,4 +493,5 @@ def test_small_talk_is_not_food(text, wishes):
 
 def test_no_word_is_both_a_filler_and_small_talk():
     """A filler such as "please" says nothing at all, so it must not count as a warning."""
-    assert not (SMALL_TALK | TASTES) & _FILLER
+    assert not (SMALL_TALK | TASTES | UNSTATED) & _FILLER
+    assert not SMALL_TALK & (TASTES | UNSTATED) and not TASTES & UNSTATED

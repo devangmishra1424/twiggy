@@ -21,7 +21,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.core import diet
-from app.core.small_talk import SMALL_TALK, TASTES
+from app.core.small_talk import SMALL_TALK, TASTES, UNSTATED
 from app.core.views import rupees
 
 SortBy = Literal["recommended", "rating", "eta", "price"]
@@ -193,6 +193,11 @@ _ALLERGIC_TO_MILK = (
     r"(?= ?(?:[,.&/]|(?:and|or|aur|so|but)\b|$))|"
     rf"\b{_MILK}(?= (?:(?:and|or|aur|&) \w+ )?(?:allerg|intoleran))"
 )
+_FASTING = (
+    r"\b(?:(?:navratri|navaratri|ekadashi|shivratri|janmashtami|religious) fast|"
+    r"(?:on|during|keeping|observing) (?:a|my|the|our|his|her) fast|"
+    r"(?:for|break|breaking|after) (?:my|our|his|her) fast|fasting)\b(?! (?:food )?delivery)"
+)
 _ASKS_FOR = r"\b(?:want|need|like|love|order|show|get|give)(?: (?:me|us|some|an?|the|any|extra))*"
 # No dish lists these, but food marked Jain never has them.
 JAIN_AVOIDS = {"onion", "garlic", "aloo"}
@@ -211,6 +216,7 @@ class Wishes(BaseModel):
     unknown: list[str] = []  # words that no menu uses, such as "pizza" or "halal"
     unsure: list[str] = []  # allergens named without a clear "no", where one may be meant
     tastes: list[str] = []  # such as "filling", which no menu says anything about
+    unstated: list[str] = []  # such as "halal", which nobody may promise for the same reason
     diet: Literal["veg", "jain", "eggetarian", "nonveg"] | None = None
     # "I'm vegetarian" or "only veg", and not just the second dish in "chicken rice and veg rice"
     diet_for_all: bool = False
@@ -279,6 +285,7 @@ class _Reader:
         rest = re.sub(r"\b(is|are) (?:an? )?(?:big )?no (?:go|no)\b", r"\1 not allowed", rest)
         rest = re.sub(rf"\b(a|{'|'.join(NUMBERS)}) (?:hundred|sau)\b", _hundreds, rest)
         rest = re.sub(r"\bhalf (?:a )?dozen\b", "6", rest)
+        rest = re.sub(_FASTING, "vrat", rest)  # and not a fast delivery
         self.rest = _turn_limits_round(" " + " ".join(rest.split()) + " ")
 
     def take(self, pattern: str) -> re.Match | None:
@@ -350,7 +357,7 @@ def _read_price(reader: _Reader, wishes: Wishes) -> None:
         rf"{_MONEY} ?(\d{{2,5}})\b",
         rf"\b(\d{{2,5}}) ?{_MONEY}",
         r"\b(?:around|about|approx\w*|roughly) (\d{2,5})\b",
-        r"\b(\d{3,4}) (?:\. )?$",  # "biryani 300"
+        rf"\b(\d{{3,4}}) (?=(?:\. )?$|for (?:\d|{'|'.join(NUMBERS)}))",  # "biryani 300 for two"
     ):
         if m := reader.take(pattern):
             wishes.max_price = int(m.groups()[-1])  # for a range, the upper end
@@ -516,7 +523,9 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
             avoiding = "done"
             continue
         avoiding = None
-        if _singular(word) in TASTES and word not in vocabulary:
+        if _singular(word) in UNSTATED:
+            wishes.unstated.append(word)
+        elif _singular(word) in TASTES and word not in vocabulary:
             wishes.tastes.append(word)
         elif known := _known(word, vocabulary, wishes):
             phrase.append(known)

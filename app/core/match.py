@@ -87,7 +87,8 @@ def within_limits(o: Option, w: Wishes) -> bool:
 def add_cuisine(w: Wishes, kitchen: Wishes) -> None:
     """A dish has to match the words and the cuisine."""
     if kitchen.dishes:
-        w.dishes = [f"{dish} {k}".strip() for dish in w.dishes or [""] for k in kitchen.dishes]
+        both = ([*dish.split(), *k.split()] for dish in w.dishes or [""] for k in kitchen.dishes)
+        w.dishes = [" ".join(dict.fromkeys(words)) for words in both]
     elif kitchen.unknown:  # "Italian": nothing here can match
         w.dishes, w.unknown = [], kitchen.unknown
     w.diet = w.diet or kitchen.diet
@@ -153,8 +154,13 @@ def named_places(query: str, every_place: list[Restaurant]) -> Named:
     """Finds "Spice House 7" or "R007" in a search.
 
     The whole name has to be there. Names say little about the food (Dosa Junction 7 sells
-    desserts), so "dosa" alone must never lead to it.
+    desserts), so "dosa" alone must never lead to it. We show places as "Dosa Junction 7
+    (Desserts)", and in a name the cuisine is no wish.
     """
+    for r in every_place:
+        with_cuisine = f"{r.name} ({r.cuisine})"
+        if with_cuisine.lower() in query.lower():
+            query = re.sub(re.escape(with_cuisine), r.name, query, flags=re.IGNORECASE)
     if by_id := re.search(r"\br\d{3}\b", query, re.IGNORECASE):
         places = [r for r in every_place if r.id == by_id[0].upper()]
         return Named(by_id[0].upper(), places, query.replace(by_id[0], " "))

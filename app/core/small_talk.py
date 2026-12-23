@@ -49,7 +49,7 @@ SMALL_TALK = set(
     luxurious expensive pricey costly classic traditional authentic homemade homely modern
     unique local famous favourite favorite fav ideal suitable appropriate possible impossible
     important urgent urgently easy difficult hard late early lately super mega ultra max mini
-    gigantic enormous massive generous satisfied satisfying ready happy sad angry mad tired
+    gigantic enormous massive generous low high satisfied ready happy sad angry mad tired
     bored lazy sleepy busy excited nervous lonely stressed stress exhausted thirsty peckish
     famished
 
@@ -59,9 +59,10 @@ SMALL_TALK = set(
     wind windy storm
 
     birthday anniversary wedding celebration festival festive diwali holi eid christmas xmas
-    navratri pongal onam puja occasion event function gathering meeting conference exam test
-    study studying class school college university hostel hotel airport station train bus flight
-    car bike travel travelling trip journey vacation holiday picnic movie film series match
+    pongal onam puja iftar sehri suhoor occasion event function gathering meeting conference
+    exam test study studying class school college university hostel hotel airport station train
+    bus flight car bike travel travelling trip journey vacation holiday picnic movie film series
+    match
     cricket game ipl football gym workout exercise yoga shift job interview project deadline
     break client company student teacher manager employee roommate flatmate neighbour neighbor
     girlfriend boyfriend mum mummy gf bf fiance baby toddler grandma grandpa grandmother
@@ -99,5 +100,14 @@ TASTES = set(
     comfort cooling soothing indulgent satisfying oily greasy steaming piping homestyle fusion
     exotic western continental junk unhealthy nutritious wholesome energetic energy strong
     subtle flavourful flavorful aromatic garam thanda chatkara karara
+    sick unwell fever flu cough sore throat hangover hungover acidity pregnant recovering
+    """.split()
+)
+# Rules that people live by, and that no menu here says anything about. Nobody may promise them.
+UNSTATED = set(
+    """
+    halal jhatka kosher haram sattvic satvik sattvik saatvik vrat upvas upwas navratri navaratri
+    ekadashi falahari phalahari farali organic keto ketogenic paleo diabetic diabetes calorie carb
+    carbohydrate protein fibre fiber fat sodium cholesterol nutrition hygiene hygienic boneless
     """.split()
 )

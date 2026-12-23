@@ -67,6 +67,11 @@ def what_was_not_checked(user: User, w: Wishes) -> list[str]:
             f"The menus don't say which dishes are {_quoted(w.tastes)}, so that word did not "
             "affect these results. Go by the names of the dishes."
         )
+    if w.unstated:
+        notes.append(
+            f"The menus don't say anything about {_quoted(w.unstated)}, so this could not be "
+            "checked. Tell the user."
+        )
     if w.only_sure_if_jain:
         notes.append(
             f"Only Jain food is sure to have no {_quoted(w.only_sure_if_jain)}, so nothing else "

@@ -106,6 +106,9 @@ async def test_food_that_is_not_sold_here_is_not_faked(new_user, run):
     # A cuisine that nobody here cooks is a reason to find nothing.
     italian = await run(catalog.search, user, query="chicken", cuisine="Italian")
     assert italian.restaurants == [] and "'italian'" in italian.note
+    # Models like to say it twice.
+    twice = await run(catalog.search, user, query="a south indian dosa", cuisine="South Indian")
+    assert twice.understood_as == "south indian dosa" and twice.restaurants
 
 
 async def test_a_missing_dish_is_named_in_full(new_user, run):
