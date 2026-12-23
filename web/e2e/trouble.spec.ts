@@ -1,6 +1,6 @@
 /** What can go wrong on the way: no connection, a lost reply, quick fingers, two tabs. */
 
-import type { Page, Route } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 
 import type { User } from "./user";
 import { expect, test } from "./user";
@@ -125,11 +125,15 @@ test("what is known stays when a later look at it fails", async ({ logIn, page, 
   const dish = await fillCart(user);
   await user.post("/api/orders", await user.post("/api/orders/preview"));
   await fillCart(user);
+  const waiting = new Set<Request>();
+  page.on("request", (one) => /\/api\/(?!.*\/live$)/.test(one.url()) && waiting.add(one));
+  page.on("requestfinished", (one) => waiting.delete(one));
   await page.clock.install();
   for (const path of ["/", `/restaurants/${dish.restaurant_id}`, "/cart", "/orders"]) {
     await page.goto(path);
     const known = page.getByRole("main").getByText(dish.name).first();
     await expect(known).toBeVisible();
+    await expect.poll(() => waiting.size).toBe(0); // the chat and the cart are known, too
     await page.route("/api/**", (route) => route.abort());
     const looksAgain = page.waitForRequest("/api/**");
     await page.clock.fastForward("10:00"); // someone comes back to the tab after ten minutes
@@ -139,6 +143,7 @@ test("what is known stays when a later look at it fails", async ({ logIn, page, 
     await expect(known).toBeVisible();
     await expect(page.getByText("That didn't work")).toHaveCount(0);
     await page.unroute("/api/**");
+    waiting.clear();
   }
 });
 
