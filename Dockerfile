@@ -1,3 +1,11 @@
+# The web app. Only the finished files go into the image that runs.
+FROM node:24-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web .
+RUN npm run build
+
 FROM python:3.13-slim
 WORKDIR /srv
 
@@ -6,6 +14,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app app
 COPY data data
+COPY --from=web /web/dist web/dist
 # Compiled now, because the server's small CPU would need seconds for it at every start.
 RUN python -m compileall -q app
 
