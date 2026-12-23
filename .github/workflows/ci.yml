@@ -31,3 +31,14 @@ jobs:
       - run: pytest -q
         env:
           TEST_DATABASE_URL: ${{ matrix.url }}
+
+  windows: # development happens on Windows, which has no time zone data, among other things
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pytest -q
