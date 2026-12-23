@@ -52,6 +52,19 @@ async def test_search_only_shows_dishes_the_user_can_eat(new_user, run):
     assert "R904" not in ids(result)  # nothing there is safe for them
 
 
+async def test_an_allergy_that_is_only_said_counts_too(new_user, run):
+    user = await new_user()  # nothing in the profile
+    said = "dosa under 130, I am allergic to peanuts"
+    found = await run(catalog.search, user, query=said)
+    assert {d.dish_id for r in found.restaurants for d in r.matching_dishes} == {"D9004", "D9021"}
+    # Nothing left: the alternatives respect it as well.
+    nothing = await run(catalog.search, user, query="noodles, no soy")
+    assert nothing.restaurants == [] and nothing.alternatives
+    assert not any("soy" in d.allergens for d in nothing.alternatives)
+    menu = await run(catalog.menu, user, "R901", query="no dairy, no peanuts")
+    assert {d.dish_id for d in menu.dishes} == {"D9001", "D9002", "D9004", "D9005", "D9008"}
+
+
 async def test_a_blocked_dish_is_explained_and_replaced(new_user, run):
     result = await run(catalog.search, await new_user(allergens=["shellfish"]), query="fried rice")
     assert result.restaurants == []

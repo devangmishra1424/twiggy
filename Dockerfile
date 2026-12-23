@@ -6,6 +6,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app app
 COPY data data
+# Compiled now, because the server's small CPU would need seconds for it at every start.
+RUN python -m compileall -q app
 
 RUN useradd --system twiggy
 USER twiggy

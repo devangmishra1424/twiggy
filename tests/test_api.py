@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import event
 
 from app import db
+from app.core import accounts
 
 # A new address each run, because a Postgres test database outlives the run.
 EMAIL = f"asha-{secrets.token_hex(4)}@example.com"
@@ -49,6 +50,14 @@ async def test_sign_up_log_in_and_log_out(http, asha):
     assert (await http.get("/api/me", headers=bearer(token))).status_code == 401
     # Logging out of one device leaves the others alone.
     assert (await http.get("/api/me", headers=bearer(asha["token"]))).status_code == 200
+
+
+async def test_tokens_stop_working(new_user, run, move_clock):
+    user = await new_user()
+    token = await run(accounts.issue_token, user, "eval", 7)
+    assert (await run(accounts.user_for_token, token)).id == user.id
+    move_clock(days=7)
+    assert await run(accounts.user_for_token, token) is None
 
 
 @pytest.mark.parametrize("email", [EMAIL, "nobody@example.com"], ids=["known", "unknown"])

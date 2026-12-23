@@ -7,7 +7,7 @@ import pytest
 from app.config import get_settings
 from app.core import accounts, cart, checkout, orders
 from app.core.errors import RuleError
-from app.models import User
+from app.models import Dish, User
 
 
 async def refused(code, awaitable):
@@ -151,6 +151,22 @@ async def test_a_profile_change_after_the_preview_is_rechecked(new_user, run):
 
     moved = await run(move_house)
     await refused("ORDER_CHANGED", run(checkout.place, moved, shown.confirmation_id))
+
+
+async def test_a_price_change_after_the_preview_is_noticed(new_user, run):
+    user = await new_user()
+    await run(cart.change_cart, user, "D9022")
+    shown = await run(checkout.preview, user)
+
+    async def set_price(session, price):
+        (await session.get(Dish, "D9022")).price = price
+
+    await run(set_price, 150)
+    try:
+        await refused("ORDER_CHANGED", run(checkout.place, user, shown.confirmation_id))
+        assert (await run(checkout.preview, user)).total == 150
+    finally:
+        await run(set_price, 110)
 
 
 @pytest.mark.parametrize(
