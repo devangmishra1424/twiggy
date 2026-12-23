@@ -61,10 +61,11 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | Fewer, more, empty | The cart, on every page | One cart for the buttons, Genie and other assistants. After five quick taps only the newest number is sent | done |
-| "Emptied. Undo" | The cart as it was | | next |
+| "Your cart is empty. Undo" | The cart as it was | Stays until something else is in the cart, so nobody has to hurry | done |
 | A dish from another restaurant | "Start a new cart?" | An order comes from one restaurant | done |
-| The usual budget | A line that fills up, and by how much it is over | A note, never an obstacle | next |
-| "Goes with it" | Two or three dishes from the same kitchen | Other kinds than those in the cart, and within what is left of the budget | next |
+| The usual budget | A line that fills up: "₹152 left of your usual ₹400", or by how much it is over | A note, never an obstacle | done |
+| "More from Biryani Express 31" | Other dishes from the same kitchen, with "+" | Other kinds than those in the cart, and within what is left of the budget. Rice and bread first, next to a curry | done |
+| On a phone: "2 portions, ₹248. View cart" | The cart | Stands above the page while choosing, so the total is always in sight | done |
 | Add more | The menu of this restaurant | | done |
 
 ## Order
@@ -124,7 +125,7 @@ machine, so these points rest on the search engine's summaries.
 
 1. **Come back:** order again, change an order, the order on its way. Done.
 2. **Choose:** the window of a dish, the same dish elsewhere, reasons, suggestions while typing. Done.
-3. **Cart:** budget line, "goes with it", undo.
+3. **Cart:** the budget as a line, more from the same kitchen, undo. Done.
 4. **Genie:** quick changes, personal ideas, voice.
 5. **Plan a meal,** the weather.
 6. **Order together.**

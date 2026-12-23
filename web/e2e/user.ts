@@ -46,7 +46,7 @@ export class User {
 
   /** The cart and Genie stand beside every page, or have a tab of their own on a phone. */
   async open(what: "Cart" | "Genie") {
-    if (this.isPhone) await this.page.getByRole("link", { name: what }).click();
+    if (this.isPhone) await this.page.getByRole("link", { name: what }).last().click();
   }
   async say(text: string) {
     await this.page.getByLabel("Message to Genie").fill(text);

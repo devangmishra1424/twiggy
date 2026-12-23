@@ -31,14 +31,24 @@ export function sameDish(choices: Choice[], { dish, place }: Choice) {
   };
 }
 
-/** The best one of every other kind on the same menu. */
-export function otherKinds(choices: Choice[], placeId: string, without: string[]): Choice[] {
+const WITH_A_CURRY = new Set(["Jeera Rice", "Aloo Paratha"]);
+
+/** The best one of every other kind on the same menu that costs at most this much. */
+export function otherKinds(
+  choices: Choice[],
+  placeId: string,
+  without: string[],
+  under: number,
+): Choice[] {
   const kinds = groupBy(
-    choices.filter(({ dish }) => dish.restaurant_id === placeId),
+    choices.filter(({ dish }) => dish.restaurant_id === placeId && dish.price <= under),
     ({ dish }) => kindOf(dish.name),
   );
   for (const name of without) kinds.delete(kindOf(name));
-  return [...kinds.values()].map(([best]) => best!);
+  const best = [...kinds].toSorted(
+    ([a], [b]) => Number(WITH_A_CURRY.has(b)) - Number(WITH_A_CURRY.has(a)),
+  );
+  return best.map(([, [first]]) => first!);
 }
 
 /** Seen from this dish: "₹57 less" and "24 min sooner" speak for the other one, "rated lower" does

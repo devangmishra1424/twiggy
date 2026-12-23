@@ -3,8 +3,10 @@
 import { Link, useRouteError } from "react-router";
 
 import { useCart } from "../api/queries";
+import type { Cart } from "../api/types";
 import { DishArt } from "../art/DishArt";
 import { CartPanel } from "../cart/CartPanel";
+import { MoreFrom } from "../dishes/MoreFrom";
 import { Genie } from "../genie/Genie";
 import { OrderAgain } from "../orders/Again";
 import { Button } from "../ui/Button";
@@ -15,20 +17,21 @@ import { useTitle } from "../ui/useTitle";
 export function GeniePage() {
   useTitle("Genie");
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-6 max-lg:-mb-28 max-lg:sm:-mx-7 lg:h-[calc(100dvh-7.5rem)]">
+    <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-6 max-lg:-mb-44 max-lg:sm:-mx-7 lg:h-[calc(100dvh-7.5rem)]">
       <Genie heading="h1" />
     </div>
   );
 }
 
 export function CartPage() {
-  const isEmpty = useCart().data?.items.length === 0;
+  const { data: cart } = useCart();
   useTitle("Your cart");
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="mb-5 text-3xl font-bold sm:text-4xl">Your cart</h1>
       <CartPanel />
-      {isEmpty && (
+      {cart?.restaurant_id && <WhatElse cart={cart} />}
+      {cart?.items.length === 0 && (
         <div className="mt-8">
           <OrderAgain />
           <Link
@@ -39,6 +42,22 @@ export function CartPage() {
           </Link>
         </div>
       )}
+    </div>
+  );
+}
+
+function WhatElse({ cart }: { cart: Cart }) {
+  const left = cart.budget ? cart.budget - cart.total : Infinity;
+  return (
+    <div className="mt-8">
+      <MoreFrom
+        title={`More from ${cart.restaurant_name}`}
+        note={cart.budget ? "Within what is left of your budget." : undefined}
+        placeId={cart.restaurant_id!}
+        without={cart.items.map((line) => line.name)}
+        under={left}
+        most={6}
+      />
     </div>
   );
 }

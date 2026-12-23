@@ -1,8 +1,9 @@
 import { Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { useCart } from "../api/queries";
-import type { Cart } from "../api/types";
+import type { Cart, CartLine } from "../api/types";
 import { DishLink } from "../dishes/DishLink";
 import { Button } from "../ui/Button";
 import { count, listed, rupees } from "../ui/format";
@@ -20,9 +21,25 @@ interface Props {
 export function CartPanel({ isAside = false }: Props) {
   const { data: cart, error, refetch } = useCart();
   const change = useCartChange();
+  const [emptied, setEmptied] = useState<CartLine[]>([]);
+  if (emptied.length > 0 && cart?.items.length) setEmptied([]); // there is something new in it
+  // The button that is pressed goes away, and the focus must not go with it.
+  const panel = useRef<HTMLElement>(null);
+
+  function empty(lines: CartLine[]) {
+    panel.current?.focus();
+    for (const { dish_id } of lines)
+      change({ dish_id, quantity: 0 }, { onSuccess: () => setEmptied(lines) }); // after the last one
+  }
+  function undo() {
+    panel.current?.focus();
+    for (const { dish_id, quantity } of emptied) change({ dish_id, quantity });
+  }
 
   return (
     <section
+      ref={panel}
+      tabIndex={-1}
       aria-label="Your cart"
       className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card"
     >
@@ -36,6 +53,15 @@ export function CartPanel({ isAside = false }: Props) {
         <p className="flex items-center gap-3 px-5 py-4 text-muted">
           <ShoppingBag className="size-5 text-leaf-600" aria-hidden />
           Your cart is empty.
+          {emptied.length > 0 && (
+            <button
+              type="button"
+              onClick={undo}
+              className="-my-2 ml-auto rounded-full px-3 py-2 font-semibold text-leaf-700 underline underline-offset-2 hover:bg-leaf-100"
+            >
+              Undo
+            </button>
+          )}
         </p>
       ) : (
         <>
@@ -65,9 +91,7 @@ export function CartPanel({ isAside = false }: Props) {
               type="button"
               aria-label="Empty the cart"
               title="Empty the cart"
-              onClick={() => {
-                for (const { dish_id } of cart.items) change({ dish_id, quantity: 0 });
-              }}
+              onClick={() => empty(cart.items)}
               className="rounded-full p-2 text-muted hover:bg-chilli-50 hover:text-chilli-600"
             >
               <Trash2 className="size-4" aria-hidden />
@@ -98,6 +122,31 @@ const Lines = ({ cart }: { cart: Cart }) => (
   </ul>
 );
 
+/** How much of the usual budget is taken, and what goes beyond it. That is said in the note above. */
+function BudgetLine({ total, budget }: { total: number; budget: number }) {
+  const isOver = total > budget;
+  const taken = isOver ? budget / total : total / budget;
+  return (
+    <div className="mb-2">
+      <div
+        aria-hidden
+        className={`flex h-1.5 gap-0.5 overflow-hidden rounded-full ${isOver ? "" : "bg-leaf-200"}`}
+      >
+        <span
+          className="bg-leaf-600 transition-[width] duration-300"
+          style={{ width: `${100 * taken}%` }}
+        />
+        {isOver && <span className="flex-1 bg-turmeric-500" />}
+      </div>
+      {!isOver && (
+        <p className="mt-1 text-sm leading-tight text-muted">
+          {rupees(budget - total)} left of your usual {rupees(budget)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Total({ cart }: { cart: Cart }) {
   const portions = cart.items.reduce((sum, line) => sum + line.quantity, 0);
   return (
@@ -107,6 +156,7 @@ function Total({ cart }: { cart: Cart }) {
           {cart.note}
         </p>
       )}
+      {cart.budget && <BudgetLine total={cart.total} budget={cart.budget} />}
       <div className="flex items-center justify-between gap-4">
         <div>
           <strong className="font-display text-2xl leading-7 tabular-nums">

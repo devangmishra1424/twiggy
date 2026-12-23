@@ -1,4 +1,12 @@
-import { Compass, MapPin, ReceiptText, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
+import {
+  ChevronRight,
+  Compass,
+  MapPin,
+  ReceiptText,
+  ShoppingBag,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 
 import { useCart, useMe } from "./api/queries";
@@ -6,6 +14,7 @@ import { CartDialogs } from "./cart/CartDialogs";
 import { CartPanel } from "./cart/CartPanel";
 import { DishWindow } from "./dishes/DishWindow";
 import { Genie } from "./genie/Genie";
+import { count, rupees } from "./ui/format";
 import { Logo } from "./ui/Logo";
 import { useWide } from "./ui/useWide";
 
@@ -25,7 +34,7 @@ export function Shell() {
       <div className="mx-auto max-w-[110rem] lg:grid lg:grid-cols-[minmax(0,1fr)_25rem]">
         <main
           id="content"
-          className="min-h-[calc(100dvh-4rem)] rounded-t-4xl bg-leaf-50 px-4 pt-6 pb-28 sm:px-7 lg:rounded-tl-none lg:pb-12"
+          className="min-h-[calc(100dvh-4rem)] rounded-t-4xl bg-leaf-50 px-4 pt-6 pb-44 sm:px-7 lg:rounded-tl-none lg:pb-12"
         >
           <Outlet />
         </main>
@@ -101,12 +110,27 @@ function Header({ isWide }: { isWide: boolean }) {
 
 function BottomBar() {
   const { data: cart } = useCart();
+  const { pathname } = useLocation();
   const portions = cart?.items.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
+  const isChoosing = pathname === "/" || pathname.startsWith("/restaurants/");
   return (
     <nav
       aria-label="Pages"
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-leaf-800 bg-leaf-900 pb-[env(safe-area-inset-bottom)] text-white"
     >
+      {isChoosing && portions > 0 && (
+        <Link
+          to="/cart"
+          className="absolute inset-x-4 bottom-[calc(100%+0.5rem)] flex animate-rise items-center justify-between rounded-full bg-turmeric-400 px-5 py-3 font-semibold text-ink shadow-lift"
+        >
+          <span>
+            {count(portions, "portion")}, {rupees(cart!.total)}
+          </span>
+          <span className="flex items-center gap-1">
+            View cart <ChevronRight className="size-5" aria-hidden />
+          </span>
+        </Link>
+      )}
       <Tab to="/" icon={Compass} name="Explore" />
       <Tab to="/genie" icon={Sparkles} name="Genie" />
       <Tab to="/cart" icon={ShoppingBag} name="Cart" badge={portions} />

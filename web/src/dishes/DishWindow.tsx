@@ -197,7 +197,7 @@ function Others({ title, dish, choices, name }: OthersProps) {
   if (!choices.length) return null;
   return (
     <section aria-label={title} className="mt-6">
-      <h3 className="mb-1 text-lg font-bold">{title}</h3>
+      <h2 className="mb-1 text-lg font-bold">{title}</h2>
       <ul className="divide-y divide-line">
         {choices.map((choice) => {
           const { good, bad } = differences(choice.dish, dish);

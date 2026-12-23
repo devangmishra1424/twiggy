@@ -7,6 +7,8 @@ import { DishLink } from "./DishLink";
 
 interface Props {
   title: string;
+  /** Stands under the title. */
+  note?: string;
   placeId: string;
   /** Names of dishes. Another size of one of them is nothing new. */
   without: string[];
@@ -18,20 +20,20 @@ interface Props {
 }
 
 /** Other food from the same kitchen, since an order comes from one. */
-export function MoreFrom({ title, placeId, without, under = Infinity, most, isWindow }: Props) {
+export function MoreFrom(props: Props) {
+  const { title, note, placeId, without, under = Infinity, most, isWindow } = props;
   const { data: catalogue } = useCatalogue();
-  const dishes = catalogue
-    ? otherKinds(orderable(catalogue), placeId, without).filter(({ dish }) => dish.price <= under)
-    : [];
+  const dishes = catalogue ? otherKinds(orderable(catalogue), placeId, without, under) : [];
   if (!dishes.length) return null;
   return (
     <section aria-label={title}>
-      <h3 className="mb-2 text-lg font-bold">{title}</h3>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <h2 className="text-lg font-bold">{title}</h2>
+      {note && <p className="text-sm text-muted">{note}</p>}
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {dishes.slice(0, most).map(({ dish }) => (
           <li
             key={dish.dish_id}
-            className="relative flex items-center gap-2 rounded-2xl border border-line p-2 pr-3"
+            className="relative flex items-center gap-2 rounded-2xl border border-line bg-white p-2 pr-3"
           >
             <DishArt name={dish.name} className="size-12 shrink-0" />
             <div className="min-w-0 flex-1 leading-tight">
