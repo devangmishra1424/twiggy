@@ -62,6 +62,7 @@ function EditProfile({ me }: { me: Profile }) {
       className="space-y-6 rounded-3xl bg-white p-5 shadow-card sm:p-8"
     >
       <FoodFields form={form} onChange={change} />
+      <PlaceFields form={form} onChange={change} />
       <Field label="Name">
         <input
           required
@@ -72,7 +73,6 @@ function EditProfile({ me }: { me: Profile }) {
           className={INPUT}
         />
       </Field>
-      <PlaceFields form={form} onChange={change} />
       {save.error && (
         <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
           {save.error.message}

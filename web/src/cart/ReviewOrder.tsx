@@ -75,7 +75,7 @@ export function ReviewOrder({ onClose }: { onClose: () => void }) {
             >
               {shown.is_second_check
                 ? `Yes, order for ${rupees(shown.total)}`
-                : `Place order · ${rupees(shown.total)}`}
+                : `Place order for ${rupees(shown.total)}`}
             </Button>
             <Button onClick={onClose}>Not yet</Button>
           </div>

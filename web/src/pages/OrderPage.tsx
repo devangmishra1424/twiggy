@@ -53,7 +53,7 @@ function Details({ order }: { order: Order }) {
         className={`rounded-3xl p-6 text-white shadow-card sm:p-8 ${order.status === "CANCELLED" ? "bg-ink" : "bg-leaf-800"}`}
       >
         <p className="text-sm text-white/80">
-          {order.order_id} · {when(order.placed_at)}
+          Order {order.order_id}. {when(order.placed_at)}.
         </p>
         <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{headline(order)}</h1>
         <p role="status" className="mt-1 mb-6 text-lg text-white/90">

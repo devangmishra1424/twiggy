@@ -1,7 +1,7 @@
 import { useMeta } from "../api/queries";
 import type { Diet, Profile } from "../api/types";
 import { DishArt } from "../art/DishArt";
-import { Field, INPUT } from "../ui/Field";
+import { Field, INPUT, SELECT } from "../ui/Field";
 import { DIETS, plain } from "../ui/format";
 import { Toggle } from "../ui/Toggle";
 
@@ -38,6 +38,8 @@ interface Props {
   onChange: (changed: Partial<ProfileForm>) => void;
 }
 
+export const HEADING = "mb-3 font-display text-xl font-bold";
+
 const PICTURES: Record<Diet, string> = {
   veg: "Paneer Butter Masala",
   jain: "Jeera Rice",
@@ -50,7 +52,7 @@ export function FoodFields({ form, onChange }: Props) {
   return (
     <>
       <fieldset>
-        <legend className="mb-2 font-semibold">What do you eat?</legend>
+        <legend className={HEADING}>What do you eat?</legend>
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {(Object.keys(DIETS) as Diet[]).map((diet) => (
             <label
@@ -73,8 +75,8 @@ export function FoodFields({ form, onChange }: Props) {
         </div>
       </fieldset>
       <fieldset>
-        <legend className="font-semibold">Any allergies?</legend>
-        <p className="mb-2 text-sm text-muted">
+        <legend className={HEADING}>Any allergies?</legend>
+        <p className="-mt-2 mb-3 text-muted">
           A dish with one of these can't be ordered, neither by you nor by Genie.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -104,6 +106,7 @@ export function PlaceFields({ form, onChange }: Props) {
   const areas = meta?.cities[form.city] ?? [];
   return (
     <>
+      <h2 className={HEADING}>Where should it go?</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="City">
           <select
@@ -111,7 +114,7 @@ export function PlaceFields({ form, onChange }: Props) {
             value={form.city}
             // The old address is in the old city.
             onChange={(event) => onChange({ city: event.target.value, area: "", address: "" })}
-            className={INPUT}
+            className={SELECT}
           >
             <option value="" disabled>
               Choose
@@ -125,7 +128,7 @@ export function PlaceFields({ form, onChange }: Props) {
           <select
             value={form.area}
             onChange={(event) => onChange({ area: event.target.value })}
-            className={INPUT}
+            className={SELECT}
           >
             <option value="">City centre</option>
             {areas.map((area) => (

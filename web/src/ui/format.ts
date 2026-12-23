@@ -17,11 +17,19 @@ export function listed(names: string[], last = "and"): string {
     : `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`;
 }
 
-export const DIETS: Record<Diet, { name: string; meaning: string }> = {
-  veg: { name: "Vegetarian", meaning: "No egg, no meat, no fish" },
-  jain: { name: "Jain", meaning: "Vegetarian, and only what the kitchen marks as Jain" },
-  eggetarian: { name: "Eggetarian", meaning: "Vegetarian, and egg is fine" },
-  nonveg: { name: "Everything", meaning: "Veg, egg, meat and fish" },
+export const DIETS: Record<Diet, { name: string; food: string; meaning: string }> = {
+  veg: { name: "Vegetarian", food: "vegetarian food", meaning: "No egg, no meat, no fish" },
+  jain: {
+    name: "Jain",
+    food: "Jain food",
+    meaning: "Vegetarian, and only what the kitchen marks as Jain",
+  },
+  eggetarian: {
+    name: "Eggetarian",
+    food: "vegetarian food and egg",
+    meaning: "Vegetarian, and egg is fine",
+  },
+  nonveg: { name: "Everything", food: "everything", meaning: "Veg, egg, meat and fish" },
 };
 
 export const STATUS: Record<OrderStatus, string> = {

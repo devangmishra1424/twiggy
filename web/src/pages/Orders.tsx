@@ -66,10 +66,9 @@ const OrderRow = ({ order }: { order: Order }) => (
       <p className="truncate text-muted">
         {order.items.map((line) => `${line.quantity} x ${line.name}`).join(", ")}
       </p>
-      <p className="text-sm text-muted">
-        {when(order.placed_at)} · {rupees(order.total)}
-      </p>
+      <p className="text-sm text-muted">{when(order.placed_at)}</p>
     </div>
+    <strong className="font-display text-xl tabular-nums">{rupees(order.total)}</strong>
     <ChevronRight className="shrink-0 text-muted" aria-hidden />
   </Link>
 );

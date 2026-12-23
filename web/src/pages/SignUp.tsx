@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { enter } from "../api/queries";
-import { FoodFields, PlaceFields, sent, type ProfileForm } from "../people/ProfileFields";
+import { FoodFields, HEADING, PlaceFields, sent, type ProfileForm } from "../people/ProfileFields";
 import { Button } from "../ui/Button";
 import { Field, INPUT } from "../ui/Field";
 import { DoorPage } from "./DoorPage";
@@ -33,13 +33,12 @@ export function SignUp() {
         }}
         className="space-y-8"
       >
-        <Part number={1} title="What you eat">
-          <FoodFields form={form} onChange={change} />
-        </Part>
-        <Part number={2} title="Where it goes">
+        <FoodFields form={form} onChange={change} />
+        <section className="space-y-5">
           <PlaceFields form={form} onChange={change} />
-        </Part>
-        <Part number={3} title="Your account">
+        </section>
+        <section className="space-y-5">
+          <h2 className={HEADING}>Your account</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Name">
               <input
@@ -74,7 +73,7 @@ export function SignUp() {
               className={INPUT}
             />
           </Field>
-        </Part>
+        </section>
         {signUp.error && (
           <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
             {signUp.error.message}
@@ -93,21 +92,3 @@ export function SignUp() {
     </DoorPage>
   );
 }
-
-interface PartProps {
-  number: number;
-  title: string;
-  children: ReactNode;
-}
-
-const Part = ({ number, title, children }: PartProps) => (
-  <section aria-label={title}>
-    <h2 className="mb-4 flex items-center gap-3 text-xl font-bold">
-      <span className="flex size-8 items-center justify-center rounded-full bg-leaf-700 text-base text-white">
-        {number}
-      </span>
-      {title}
-    </h2>
-    <div className="space-y-5">{children}</div>
-  </section>
-);

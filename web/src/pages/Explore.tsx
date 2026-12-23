@@ -76,9 +76,9 @@ function Greeting({ me }: { me?: Profile }) {
         >
           <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            {me.area ? `${me.area}, ${me.city}` : me.city} · {DIETS[me.diet].name}
-            {me.allergens.length > 0 && ` · no ${listed(me.allergens, "or")}`}
-            {me.budget && ` · usually up to ${rupees(me.budget)}`}
+            {me.area ? `${me.area}, ${me.city}` : me.city}. {DIETS[me.diet].name}
+            {me.allergens.length > 0 && `, no ${listed(me.allergens, "or")}`}
+            {me.budget && `, usually up to ${rupees(me.budget)}`}.
           </span>
         </Link>
       )}

@@ -97,9 +97,7 @@ function Welcome() {
       </p>
       {me && (
         <p className="text-leaf-200">
-          {me.diet === "nonveg"
-            ? "You eat everything"
-            : `You eat ${DIETS[me.diet].name.toLowerCase()}`}
+          You eat {DIETS[me.diet].food}
           {me.allergens.length > 0 && `, without ${listed(me.allergens, "or")}`}. I keep to that.
           Say a dish, a price, a time or just a mood.
         </p>

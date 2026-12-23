@@ -20,7 +20,7 @@ export function DishCard({ dish, place, showPlace = true }: Props) {
   return (
     <article
       aria-label={dish.name}
-      className={`group relative flex animate-rise flex-row-reverse overflow-hidden rounded-3xl bg-white shadow-card transition sm:flex-col ${canOrder ? "hover:-translate-y-0.5 hover:shadow-lift" : ""}`}
+      className="group relative flex flex-row-reverse overflow-hidden rounded-3xl bg-white shadow-card sm:flex-col"
     >
       <div
         className={`relative w-32 shrink-0 overflow-hidden sm:h-40 sm:w-full ${tintOf(place.cuisine)} ${canOrder ? "" : "opacity-50 grayscale"}`}

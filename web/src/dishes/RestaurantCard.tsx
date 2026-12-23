@@ -18,14 +18,16 @@ export function RestaurantCard({ place, dishes }: Props) {
   return (
     <Link
       to={`/restaurants/${place.restaurant_id}`}
-      className={`group flex animate-rise overflow-hidden rounded-3xl bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift ${place.is_open ? "" : "opacity-75"}`}
+      className={`group flex overflow-hidden rounded-3xl bg-white shadow-card transition hover:shadow-lift ${place.is_open ? "" : "opacity-75"}`}
     >
-      <div className={`flex w-36 shrink-0 items-center pl-2 sm:w-44 ${tintOf(place.cuisine)}`}>
+      <div
+        className={`flex w-36 shrink-0 items-center justify-center sm:w-44 ${tintOf(place.cuisine)}`}
+      >
         {drawn.slice(0, 3).map((name, i) => (
           <DishArt
             key={name}
             name={name}
-            className={`w-20 shrink-0 transition group-hover:rotate-6 sm:w-24 ${i ? "-ml-10 sm:-ml-12" : ""}`}
+            className={`w-16 shrink-0 transition group-hover:rotate-6 sm:w-20 ${i ? "-ml-8 sm:-ml-10" : ""}`}
           />
         ))}
       </div>
@@ -46,7 +48,7 @@ export function RestaurantCard({ place, dishes }: Props) {
 export const Facts = ({ place }: { place: Restaurant }) => (
   <>
     <p className="text-sm text-muted">
-      {place.cuisine} · <span title="Price level">{"₹".repeat(place.price_band)}</span>
+      {place.cuisine}, <span title="Price level">{"₹".repeat(place.price_band)}</span>
     </p>
     <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
       <Rating value={place.rating} />

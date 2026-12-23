@@ -70,6 +70,7 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
       {!nothingFound && (
         <p role="status" className="mt-4 mb-3 text-sm text-muted">
           {count(shown.length, "dish", "dishes")} that you can have
+          {showsPlaces && `, in ${count(new Set(shown.map(place)).size, "restaurant")}`}
         </p>
       )}
       {!nothingFound && shown.length === 0 && (

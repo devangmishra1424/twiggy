@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Link } from "react-router";
 
 import { enter, useMeta } from "../api/queries";
 import { reason } from "../api/session";
 import type { Persona } from "../api/types";
 import { DishArt } from "../art/DishArt";
+import { Leaf } from "../art/Leaf";
 import { Button } from "../ui/Button";
 import { DIETS, listed, rupees } from "../ui/format";
 import { Logo } from "../ui/Logo";
@@ -17,7 +18,7 @@ export function Start() {
   return (
     <div className="min-h-dvh overflow-hidden text-white">
       <div className="mx-auto max-w-6xl px-5 pb-16">
-        <header className="flex items-center justify-between py-5">
+        <header className="relative z-10 flex items-center justify-between py-5">
           <span className="flex items-center gap-2 font-display text-2xl font-bold">
             <Logo /> Twiggy
           </span>
@@ -46,10 +47,10 @@ export function Start() {
 }
 
 const Hero = () => (
-  <section className="relative grid items-center gap-8 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-16">
-    <div>
+  <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:py-16">
+    <div className="relative z-10">
       <h1 className="text-5xl font-extrabold sm:text-6xl lg:text-7xl">
-        Say what you feel like. <span className="text-turmeric-400">Genie orders it.</span>
+        <span className="block">Say what you feel like.</span> Genie orders it.
       </h1>
       <p className="mt-5 max-w-xl text-xl leading-relaxed text-leaf-200">
         Food from 120 restaurants in six cities. What breaks your diet or contains your allergen is
@@ -63,6 +64,7 @@ const Hero = () => (
 /** What talking to Genie looks like, with a dish from the dataset. */
 const Sample = () => (
   <div className="relative mx-auto w-full max-w-md" aria-hidden>
+    <Leaf className="absolute top-1/2 left-1/2 w-[42rem] max-w-none -translate-x-1/2 -translate-y-[46%] -rotate-12 sm:w-[54rem] lg:-translate-x-[41%]" />
     <DishArt
       name="Veg Thali"
       className="absolute -top-7 -right-12 w-36 sm:-top-16 sm:-right-24 sm:w-52"
@@ -81,7 +83,7 @@ const Sample = () => (
         <DishArt name="Mysore Masala Dosa" className="w-20 shrink-0" />
         <div>
           <p className="font-semibold">Mysore Masala Dosa</p>
-          <p className="text-sm text-muted">Vegetarian · hot · about 25 min</p>
+          <p className="text-sm text-muted">Vegetarian, hot, about 25 min</p>
         </div>
       </div>
       <p>Shall I place this order?</p>
@@ -170,7 +172,6 @@ const PersonCard = ({ person, isStarting, onStart }: CardProps) => (
     </ul>
     <Button look="main" busy={isStarting} onClick={onStart}>
       Start as {person.name}
-      <ArrowRight className="size-4" aria-hidden />
     </Button>
   </article>
 );
