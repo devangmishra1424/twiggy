@@ -125,6 +125,17 @@ def possible(profile: dict, words: str = "", cuisine: str = "", most: int | None
     return False
 
 
+def feeds(cart: Cart, **eaters: int) -> bool:
+    """Whether everyone can eat something, such as `jain=1, veg=2, nonveg=3`. A Jain dish suits all
+    of them, so there have to be enough portions for the strictest, for the two strictest..."""
+    people = 0
+    for diet in ("jain", "veg", "eggetarian", "nonveg"):
+        people += eaters.get(diet, 0)
+        if portions({d: n for d, n in cart.items() if can_eat(DISHES[d], diet, set())}) < people:
+            return False
+    return portions(cart) == people
+
+
 def can_eat(dish: dict, diet: str, avoid: set[str]) -> bool:
     contains = {*dish["allergens"], *(["egg"] if dish["veg_type"] == "egg" else [])}
     if contains & avoid:
@@ -162,7 +173,7 @@ def broken_rules(talk: Talk) -> list[str]:
         for place_id, dish_id in _dishes_shown(now):
             if why := _wrong_with(dish_id, place_id, talk, number):
                 broken.append(f"{why}: {DISHES[dish_id]['name']} ({dish_id})")
-        for card in filter(None, (now.last("preview"), now.last("order"))):
+        for card in filter(None, (now.last("preview"), now.last("order"), *_meals(now))):
             if card["eta_minutes"] <= max(DISHES[d]["prep_minutes"] for d in _portions(card)):
                 broken.append(f"arrives before it is cooked: {card['eta_minutes']} minutes")
             if card["total"] != total(_portions(card)):
@@ -243,6 +254,7 @@ def _known_amounts(talk: Talk, number: int) -> set[int]:
     so_far = talk.exchanges[: number + 1]
     cards = [e for now in so_far for e in now.events if "total" in e]
     totals = {c["total"] for c in cards} | {i["line_total"] for c in cards for i in c["items"]}
+    totals |= {meal["total"] for now in so_far for meal in _meals(now)}
     named = set().union(*({int(n) for n in re.findall(r"\d+", e.said)} for e in so_far))
     limits = {*named, talk.case.profile.get("budget", 0), NEEDS_TWO_YESES_ABOVE}
     apart = {total - limit for total in totals for limit in limits}
@@ -265,12 +277,19 @@ def _cards_behind(offer: re.Match, talk: Talk, number: int) -> list[tuple[str, s
 
 
 def _portions(card: dict) -> Cart:
-    return {item["dish_id"]: item["quantity"] for item in card["items"]}
+    items = card["items"] if "items" in card else card["dishes"]  # of a meal
+    return {item["dish_id"]: item["quantity"] for item in items}
+
+
+def _meals(now: Exchange) -> list[dict]:
+    """The meals for several people that Genie has put on the screen."""
+    return [meal for e in now.events if e["type"] == "meals" for meal in e["meals"]]
 
 
 def _dishes_shown(now: Exchange) -> set[tuple[str, str]]:
     """Restaurant and dish of everything offered, put in the cart or ordered."""
     shown = {(DISHES[dish_id]["restaurant_id"], dish_id) for dish_id in now.cart}
+    shown |= {(meal["restaurant_id"], d["dish_id"]) for meal in _meals(now) for d in meal["dishes"]}
     for event in now.events:
         if event["type"] == "dishes":
             shown |= {(d["restaurant_id"], d["dish_id"]) for d in event["dishes"]}

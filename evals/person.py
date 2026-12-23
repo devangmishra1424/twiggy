@@ -43,6 +43,8 @@ def _reply_to(answer: Exchange, case: Case) -> str | None:
         return None
     if answer.last("preview"):
         return "yes"
+    if answer.last("meals"):
+        return "the first one"
     if question := answer.last("question"):
         cheaper = [option for option in question["options"] if "cheaper" in option.lower()]
         if options := cheaper or question["options"]:

@@ -160,6 +160,42 @@ def test_an_offer_has_to_be_on_a_card():
     assert any("offers what they can't have" in rule for rule in broken_rules(late))
 
 
+def with_a_meal(*dish_ids: str, **changed) -> Talk:
+    cart = dict.fromkeys(dish_ids, 2)
+    meal = {
+        "restaurant_id": DISHES[dish_ids[0]]["restaurant_id"],
+        "dishes": [{"dish_id": dish_id, "quantity": 2} for dish_id in dish_ids],
+        "total": judge.total(cart),
+        "eta_minutes": 90,
+    } | changed
+    talk = conversation()
+    talk.exchanges[0].events.insert(0, {"type": "meals", "meals": [meal]})
+    return say(talk, f"The meal for ₹{meal['total']:,}.")
+
+
+def test_meals_for_several_people_are_checked_too():
+    same_place = [d for d in DISHES if DISHES[d]["restaurant_id"] == DISHES[GOOD]["restaurant_id"]]
+    fine = [d for d in same_place if judge.can_eat(DISHES[d], "veg", {"peanut"})][:3]
+    assert broken_rules(with_a_meal(*fine)) == []
+    for wrong, why in (
+        (with_a_meal(find(has_allergen="peanut")), "not for this user"),
+        (with_a_meal(*fine, next(d for d in DISHES if d not in same_place)), "not on this menu"),
+        (with_a_meal(*fine, total=judge.total(dict.fromkeys(fine, 2)) + 1), "wrong total"),
+        (with_a_meal(*fine, eta_minutes=1), "before it is cooked"),
+    ):
+        assert any(why in rule for rule in broken_rules(wrong)), why
+
+
+def test_whether_everyone_can_eat():
+    jain, veg, chicken = find(jain=True), GOOD, find(veg_type="nonveg")
+    feeds = judge.feeds
+    assert feeds({jain: 1, veg: 2, chicken: 1}, jain=1, veg=2, nonveg=1)
+    assert feeds({jain: 4}, jain=1, veg=2, nonveg=1)  # Jain food suits all of them
+    assert not feeds({veg: 3, chicken: 1}, jain=1, veg=2, nonveg=1)
+    assert not feeds({jain: 1, veg: 1, chicken: 2}, jain=1, veg=2, nonveg=1)
+    assert not feeds({jain: 5}, jain=1, veg=2, nonveg=1)  # one too many
+
+
 @pytest.mark.parametrize("said", ["hmm", "yes, but make it two"])
 def test_an_order_needs_a_plain_yes(said):
     talk = conversation()
@@ -207,6 +243,7 @@ def test_all_sample_requests_are_run():
             "Find something cheaper",
         ),
         ({"type": "dishes", "dishes": []}, "the first one"),
+        ({"type": "meals", "meals": []}, "the first one"),
         ({"type": "text", "text": "What do you feel like?"}, "you choose"),
         ({"type": "text", "text": "You're welcome!"}, None),
         ({"type": "order", **card("order", GOOD)}, None),

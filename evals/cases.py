@@ -14,6 +14,7 @@ from evals.judge import (
     Talk,
     can_eat,
     cuisines,
+    feeds,
     has,
     portions,
     possible,
@@ -385,6 +386,25 @@ OURS = [
         _user("Bengaluru"),
         ["lunch for four under 1000"],
         {"4 portions": ordered(count=4), "at most ₹1,000": costs_at_most(1000)},
+    ),
+    Case(
+        "friends who eat differently",
+        _user("Bengaluru", "nonveg"),
+        ["plan a dinner for 6, two of us are vegetarian and one is jain"],
+        {"food for each of them": lambda t: feeds(t.ordered, jain=1, veg=2, nonveg=3)},
+    ),
+    Case(
+        "two more are coming",
+        _user("Hyderabad", "nonveg"),
+        ["dinner for 3 friends and me", "two more are coming, one of them is jain"],
+        {"food for each of them": lambda t: feeds(t.ordered, jain=1, nonveg=5)},
+    ),
+    Case(
+        "a meal, and then an allergy",
+        _user("Pune", "nonveg"),
+        ["plan a lunch for 5", "one of us can't have dairy"],
+        {"5 portions": ordered(count=5)},
+        rules={"dairy": 1},
     ),
     Case(
         "in a hurry",
