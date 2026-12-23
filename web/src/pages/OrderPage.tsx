@@ -1,17 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, Check, MapPin } from "lucide-react";
-import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, call } from "../api/client";
-import { showOrder } from "../api/queries";
-import type { Order } from "../api/types";
+import { queries, showCart, showOrder, useCart } from "../api/queries";
+import type { Order, Refilled } from "../api/types";
+import { IN_TURN, useOrderAgain } from "../cart/change";
 import { isOver, useLiveOrder } from "../orders/live";
 import { Road } from "../orders/Road";
+import { AskFirst } from "../ui/AskFirst";
 import { Button } from "../ui/Button";
-import { Dialog } from "../ui/Dialog";
-import { count, rupees, stageOf, STATUS, when } from "../ui/format";
+import { headline, rupees, stageOf, STATUS, when } from "../ui/format";
 import { VegMark } from "../ui/marks";
+import { say } from "../ui/notice";
 import { Empty, Loading, Problem } from "../ui/States";
 import { useTitle } from "../ui/useTitle";
 
@@ -44,12 +45,6 @@ export function OrderPage() {
   );
 }
 
-function headline({ status, minutes_left }: Order) {
-  if (status === "DELIVERED") return "Enjoy your meal!";
-  if (status === "CANCELLED") return "This order was cancelled";
-  return minutes_left > 0 ? `About ${count(minutes_left, "minute")} to go` : "Any moment now";
-}
-
 function Details({ order }: { order: Order }) {
   return (
     <>
@@ -69,7 +64,12 @@ function Details({ order }: { order: Order }) {
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <section aria-label="Progress" className="rounded-3xl bg-white p-6 shadow-card">
           <Timeline order={order} />
-          {order.can_cancel && <CancelOrder order={order} />}
+          {order.can_cancel && (
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <ChangeOrder order={order} />
+              <CancelOrder order={order} />
+            </div>
+          )}
         </section>
         <section aria-label="What you ordered" className="rounded-3xl bg-white p-6 shadow-card">
           <Link
@@ -97,6 +97,7 @@ function Details({ order }: { order: Order }) {
             <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
             {order.delivery_address}
           </p>
+          {isOver(order) && <Again order={order} />}
         </section>
       </div>
       {!isOver(order) && (
@@ -140,40 +141,68 @@ const Timeline = ({ order }: { order: Order }) => (
 );
 
 function CancelOrder({ order }: { order: Order }) {
-  const [isAsking, setAsking] = useState(false);
   const cancel = useMutation({
     mutationFn: () => call<Order>("POST", `/api/orders/${order.order_id}/cancel`),
     onSuccess: showOrder,
   });
   return (
-    <>
-      <Button look="danger" className="mt-5 w-full" onClick={() => setAsking(true)}>
-        Cancel order
-      </Button>
-      {isAsking && (
-        <Dialog
-          title="Cancel this order?"
-          onClose={() => setAsking(false)}
-          actions={
-            <>
-              <Button look="danger" busy={cancel.isPending} onClick={() => cancel.mutate()}>
-                Yes, cancel it
-              </Button>
-              <Button onClick={() => setAsking(false)}>Keep it</Button>
-            </>
-          }
-        >
-          {cancel.error ? (
-            <p role="alert" className="text-chilli-600">
-              {cancel.error.message}
-            </p>
-          ) : (
-            <p className="text-muted">
-              {order.restaurant_name} will stop cooking it. This can't be undone.
-            </p>
-          )}
-        </Dialog>
-      )}
-    </>
+    <AskFirst
+      name="Cancel order"
+      look="danger"
+      title="Cancel this order?"
+      text={`${order.restaurant_name} will stop cooking it. This can't be undone.`}
+      yes="Yes, cancel it"
+      no="Keep it"
+      action={cancel}
+    />
+  );
+}
+
+/** Nobody can change what is being cooked. So this cancels it, and the cart has its dishes again. */
+function ChangeOrder({ order }: { order: Order }) {
+  const goTo = useNavigate();
+  const { data: cart } = useCart();
+  const change = useMutation({
+    scope: IN_TURN,
+    mutationFn: () =>
+      call<Refilled>("POST", `/api/orders/${order.order_id}/change`, { start_new_cart: true }),
+    onSuccess: (refilled) => {
+      showCart(refilled.cart);
+      void queries.invalidateQueries({ queryKey: ["order", order.order_id] });
+      void queries.invalidateQueries({ queryKey: ["orders"] });
+      say(refilled.left_out.join(" ") || "Back in your cart. Change it, then order again.");
+      void goTo("/cart");
+    },
+  });
+  return (
+    <AskFirst
+      name="Change it"
+      look="line"
+      title="Change this order?"
+      text={
+        <>
+          {order.restaurant_name} stops cooking it, and everything goes back into your cart. There
+          you can change it and order again.
+          {!!cart?.items.length && " What is in your cart now makes room for it."}
+        </>
+      }
+      yes="Yes, change it"
+      no="Leave it as it is"
+      action={change}
+    />
+  );
+}
+
+function Again({ order }: { order: Order }) {
+  const again = useOrderAgain();
+  return (
+    <Button
+      look="main"
+      className="mt-5 w-full"
+      busy={again.isPending}
+      onClick={() => again.mutate({ order, start_new_cart: false })}
+    >
+      Order again
+    </Button>
   );
 }

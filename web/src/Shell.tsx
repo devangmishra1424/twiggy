@@ -2,8 +2,8 @@ import { Compass, MapPin, ReceiptText, ShoppingBag, Sparkles, type LucideIcon } 
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 
 import { useCart, useMe } from "./api/queries";
+import { CartDialogs } from "./cart/CartDialogs";
 import { CartPanel } from "./cart/CartPanel";
-import { SwitchRestaurant } from "./cart/SwitchRestaurant";
 import { Genie } from "./genie/Genie";
 import { Logo } from "./ui/Logo";
 import { useWide } from "./ui/useWide";
@@ -40,7 +40,7 @@ export function Shell() {
         )}
       </div>
       {!isWide && <BottomBar />}
-      <SwitchRestaurant />
+      <CartDialogs />
       <ScrollRestoration />
     </>
   );

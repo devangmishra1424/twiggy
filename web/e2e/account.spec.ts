@@ -1,6 +1,23 @@
 /** Getting in, the profile, and getting out. */
 
+import type { Catalogue, Order } from "../src/api/types";
 import { expect, test } from "./user";
+
+test("the sample people have had a few meals, all within their rules", async ({ request }) => {
+  const { people } = await (await request.get("/api/meta")).json();
+  for (const { key, budget } of people) {
+    const { token } = await (await request.post("/api/auth/guest", { data: { like: key } })).json();
+    const headers = { Authorization: `Bearer ${token}` };
+    const orders: Order[] = await (await request.get("/api/orders", { headers })).json();
+    const { dishes }: Catalogue = await (await request.get("/api/catalogue", { headers })).json();
+    expect(orders).toHaveLength(4);
+    for (const { total, items } of orders) {
+      expect(total).toBeLessThanOrEqual(budget);
+      for (const { dish_id } of items)
+        expect(dishes.find((dish) => dish.dish_id === dish_id)?.blocked).toBeFalsy();
+    }
+  }
+});
 
 test("one tap on a sample person, and everything fits them", async ({ page }) => {
   await page.goto("/orders");

@@ -1,5 +1,4 @@
 import { Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router";
 
 import { useCart } from "../api/queries";
@@ -9,8 +8,7 @@ import { count, listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Problem } from "../ui/States";
 import { AddToCart } from "./AddToCart";
-import { switching, useCartChange } from "./change";
-import { ReviewOrder } from "./ReviewOrder";
+import { reviewing, useCartChange } from "./change";
 
 interface Props {
   /** Beside another page, where it has less room and needs a heading. */
@@ -20,9 +18,7 @@ interface Props {
 /** The same cart that Genie and every MCP client work on. */
 export function CartPanel({ isAside = false }: Props) {
   const { data: cart, error, refetch } = useCart();
-  const [isReviewing, setReviewing] = useState(false);
   const change = useCartChange();
-  const isAsking = switching.use() !== null; // which of two restaurants. One question at a time.
 
   return (
     <section
@@ -77,10 +73,9 @@ export function CartPanel({ isAside = false }: Props) {
             </button>
           </header>
           <Lines cart={cart} />
-          <Total cart={cart} onReview={() => setReviewing(true)} />
+          <Total cart={cart} />
         </>
       )}
-      {isReviewing && !isAsking && <ReviewOrder onClose={() => setReviewing(false)} />}
     </section>
   );
 }
@@ -100,7 +95,7 @@ const Lines = ({ cart }: { cart: Cart }) => (
   </ul>
 );
 
-function Total({ cart, onReview }: { cart: Cart; onReview: () => void }) {
+function Total({ cart }: { cart: Cart }) {
   const portions = cart.items.reduce((sum, line) => sum + line.quantity, 0);
   return (
     <footer className="border-t border-dashed border-leaf-300 bg-leaf-50 px-5 py-3">
@@ -118,7 +113,7 @@ function Total({ cart, onReview }: { cart: Cart; onReview: () => void }) {
             {count(portions, "portion")}, about {cart.eta_minutes} min
           </p>
         </div>
-        <Button look="main" onClick={onReview}>
+        <Button look="main" onClick={() => reviewing.set({ leftOut: [] })}>
           Review order
         </Button>
       </div>

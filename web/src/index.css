@@ -118,6 +118,7 @@
 
 /* A row that scrolls sideways, without a bar under it. */
 @utility scroll-row {
+  position: relative; /* or a hidden label inside of it makes the whole page wider */
   overflow-x: auto;
   scrollbar-width: none;
 }

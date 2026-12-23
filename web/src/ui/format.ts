@@ -1,6 +1,6 @@
 /** How things are written on every screen. */
 
-import type { Diet, Order, OrderStatus } from "../api/types";
+import type { CartLine, Diet, Order, OrderStatus } from "../api/types";
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
@@ -41,8 +41,19 @@ export const STATUS: Record<OrderStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
+/** "2 x Masala Dosa, 1 x Idli Sambar" */
+export const inWords = (lines: CartLine[]) =>
+  lines.map(({ quantity, name }) => `${quantity} x ${name}`).join(", ");
+
 /** The same dish in another size: "Rasmalai (Large)" is a "Rasmalai". */
 export const kindOf = (dish: string) => dish.replace(/ \(.*\)$/, "");
+
+/** How long it still takes, for the top of a page. */
+export function headline({ status, minutes_left }: Order): string {
+  if (status === "DELIVERED") return "Enjoy your meal!";
+  if (status === "CANCELLED") return "This order was cancelled";
+  return minutes_left > 0 ? `About ${count(minutes_left, "minute")} to go` : "Any moment now";
+}
 
 export function stageOf({ status, restaurant_name: place }: Order): string {
   switch (status) {

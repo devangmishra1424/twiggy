@@ -2,11 +2,13 @@ import { MapPin, Search, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { useCatalogue, useDishSearch, useMe } from "../api/queries";
+import { useCatalogue, useDishSearch, useMe, useOrders } from "../api/queries";
 import type { Profile } from "../api/types";
 import { LoadingDishes } from "../dishes/DishCard";
 import { useAddress, withWord } from "../dishes/filters";
 import { Results } from "../dishes/Results";
+import { OrderAgain } from "../orders/Again";
+import { Underway } from "../orders/Underway";
 import { Button } from "../ui/Button";
 import { DIETS, hourNow, listed, rupees } from "../ui/format";
 import { Loading, Problem } from "../ui/States";
@@ -20,22 +22,27 @@ export function Explore() {
   useTitle(words || "Explore");
   const search = useDishSearch(words);
   const problem = error ?? search.error;
-  const isKnown = catalogue && (!words || search.data);
+  const { isPending: ordersArePending } = useOrders(); // they come first, so nothing jumps later
+  const isKnown = catalogue && !ordersArePending && (!words || search.data);
 
   return (
     <div className="mx-auto max-w-6xl">
       <Greeting me={me} />
+      <Underway />
       <SearchBox
         key={words}
         words={words}
         onSearch={(next) => changeAddress((now) => withWord(now, "q", next))}
       />
       {isKnown ? (
-        <Results
-          dishes={catalogue.dishes}
-          restaurants={catalogue.restaurants}
-          matches={words ? search.data : undefined}
-        />
+        <>
+          {!words && <OrderAgain />}
+          <Results
+            dishes={catalogue.dishes}
+            restaurants={catalogue.restaurants}
+            matches={words ? search.data : undefined}
+          />
+        </>
       ) : problem ? (
         <Problem
           error={problem}

@@ -137,6 +137,13 @@ export interface Order {
   timeline: { status: OrderStatus; at_minute: number; reached: boolean }[];
 }
 
+/** A cart that was filled from a past order. */
+export interface Refilled {
+  cart: Cart;
+  /** Which of its dishes can't be had now, and why. */
+  left_out: string[];
+}
+
 export interface PlacedOrder {
   status: "placed" | "needs_second_yes";
   order_id: string | null;

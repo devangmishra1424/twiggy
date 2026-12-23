@@ -100,7 +100,9 @@ test("a dish from another restaurant asks before it empties the cart", async ({
 test("many quick taps end at the right number", async ({ logIn, page }) => {
   const user = await logIn();
   const [dish] = await user.dishes();
+  let calls = 0;
   await page.route("/api/cart", async (route) => {
+    if (route.request().method() === "POST") calls += 1;
     await page.waitForTimeout(300);
     await route.fallback();
   });
@@ -114,6 +116,7 @@ test("many quick taps end at the right number", async ({ logIn, page }) => {
   await expect.poll(async () => (await user.cart()).items[0]?.quantity).toBe(6);
   await page.waitForTimeout(500);
   await expect(shown).toHaveText("6");
+  expect(calls).toBeLessThan(8); // a number that was already outdated is not even sent
 });
 
 test("change and empty the cart", async ({ logIn, page }) => {

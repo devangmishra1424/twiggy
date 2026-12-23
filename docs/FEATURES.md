@@ -15,7 +15,7 @@ machine, so these points rest on the search engine's summaries.
 | [Baymard's benchmark of eight food delivery sites, 2026](https://baymard.com/research-articles/food-delivery-and-takeout-ux-benchmark-2026) | No way from the home page to past orders. No support for dietary needs at any point where people decide | "Order again" on the home page. Diet and allergies at every step, from the card to the last look |
 | [Baymard's survey of 1,113 people, 2026](https://baymard.com/research-articles/food-delivery-and-takeout-quantitative-ux-insights-2026) | Unexpected fees put people off most. It recommends reordering from the home page and the cart | One price from the card to the order. "Order again" on both pages |
 | [A study of Swiggy's cart](https://medium.com/@ajaykumar.jai1111/swiggy-adding-cart-comparision-feature-60c96874c119) | People can't compare the same dish at different restaurants, and change their order several times | The same dish side by side |
-| [A review of Swiggy's design](https://uxdesign.cc/swiggy-food-order-delivery-app-a-heuristic-evaluation-case-study-435b3aa8022d) | The order of a list is not explained. The cart disappears when you leave a restaurant | Every suggestion says why it is there. The cart is always in sight |
+| [A review of the design of Zomato and Swiggy](https://uxplanet.org/zomato-delivery-and-swiggy-a-heuristic-evaluation-6242de5f0037) | The order of a list is not explained. The cart disappears when you leave a restaurant | Every suggestion says why it is there. The cart is always in sight |
 | Swiggy's [allergen filter](https://www.newsbytesapp.com/news/science/food-allergy-here-s-how-you-can-filter-food-on-swiggy/story), Zomato's [Veg Mode](https://www.newsbytesapp.com/news/science/how-to-activate-veg-only-mode-on-zomato/story) | A setting that has to be found and switched on | Part of the profile, always on, and checked on the server |
 | [Group orders at Swiggy and Zomato](https://yourstory.com/2024/08/zomato-swiggy-unveil-group-ordering-feature) | One person shares a link, everyone adds food on their own phone, and the first person pays | The same, with everyone's allergies counted |
 | [Ask DoorDash](https://techcrunch.com/2026/06/11/doordashs-new-ai-chatbot-lets-you-order-with-prompts-and-photos/) | A chat next to the search box. It fills a cart by diet, budget, group size or past orders, and listens | Genie beside every page. A meal for a group within one budget. Voice |
@@ -25,7 +25,7 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| Four people to try: "Start as Asha" | A private account with their taste, on the home page | Each click makes a new one, so nobody meets someone else's cart | done |
+| Four people to try: "Start as Asha" | A private account with their taste and a few past orders, on the home page | Each click makes a new one, so nobody meets someone else's cart | done |
 | Sign up, log in | The page they wanted to see | Wrong fields say what is wrong. One message for a wrong email or password | done |
 | A login that ended | The start page, with the reason | The address stays, so logging in leads back to it | done |
 
@@ -41,8 +41,8 @@ machine, so these points rest on the search engine's summaries.
 | Why a dish is suggested: "Ordered before", "Good for dinner" | Says it on the card | One reason, the strongest | next |
 | By restaurant | Restaurants, with how many dishes fit | Closed ones come last and can be read | done |
 | "38 dishes hidden" | What was left out, and for which reason | With a way to the profile | done |
-| Order again | Past orders on the home page. One tap opens the last look | See below | next |
-| An order on its way | A line on top of the home page that follows it | Gone once it is delivered | next |
+| Order again | Past orders on the home page and beside an empty cart. One tap opens the last look | Each meal once, the newest first, and only what this person can have now | done |
+| An order on its way | A line on top of the home page that follows it to the door | Stays until the page is left, so nothing jumps under a finger | done |
 | The weather and the hour | A greeting, and food that suits both | No weather service: only the hour counts, and nobody notices | next |
 | Plan a meal | People, budget, time, and what someone at the table can't eat. Three complete meals come back | Each from one kitchen, with variety, in the budget and in time | next |
 
@@ -60,7 +60,7 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| Fewer, more, empty | The cart, on every page | One cart for the buttons, Genie and other assistants | done |
+| Fewer, more, empty | The cart, on every page | One cart for the buttons, Genie and other assistants. After five quick taps only the newest number is sent | done |
 | "Emptied. Undo" | The cart as it was | | next |
 | A dish from another restaurant | "Start a new cart?" | An order comes from one restaurant | done |
 | The usual budget | A line that fills up, and by how much it is over | A note, never an obstacle | next |
@@ -74,6 +74,7 @@ machine, so these points rest on the search engine's summaries.
 | Review order | Everything read back: dishes, total, allergens, address, time | Made by the server at this moment | done |
 | Place order | The order, and its live page | Works once for exactly this order. Pressed twice: one order | done |
 | Above ₹2,000 | The same again, with "Are you sure?" | Two looks and two yes | done |
+| "Change", next to the address | The profile, where the address is | Afterwards it takes a new look and a new yes | done |
 | Something changed since | The order as it is now, and the question again | Price, closing time, cart, address, ten minutes | done |
 
 ## After ordering
@@ -82,8 +83,8 @@ machine, so these points rest on the search engine's summaries.
 | --- | --- | --- | --- |
 | The road from the kitchen to the door | Moves by itself | The connection breaks: it goes on by itself | done |
 | Cancel | One question, then it is cancelled | Until the food leaves the kitchen | done |
-| Change it | Cancels the order, and puts its dishes back into the cart | How to edit an order that was already sent | next |
-| Order again | The same dishes in the cart, and the last look | Today's prices. What can't be had any more is left out and named. A full cart: asks first | next |
+| Change it | One question, then the order is cancelled and its dishes are back in the cart | Both or neither. Until the food leaves the kitchen | done |
+| Order again | The same dishes in the cart, and the last look | Today's prices. What can't be had any more is left out and named. Another cart: asks first | done |
 | All orders | Each with its state | | done |
 
 ## Talk to Genie
@@ -97,6 +98,7 @@ machine, so these points rest on the search engine's summaries.
 | Quick changes under the order: "Make it two", "Less spicy", "Something cheaper" | The changed order | Only those that make sense for it | next |
 | Ideas to start with | "My usual", and what suits the hour and the budget | Different for everyone | next |
 | Voice | Speak instead of typing, in English or Hindi, and hear the answer | A button that is only there if the browser can do it | next |
+| "The same again", "reorder", "wahi dobara" | The last order in the cart, with the question | Right after an answer about an order, it means that one | done |
 | Hindi and Hinglish | Understood and answered | | done |
 
 ## Order together
@@ -120,7 +122,7 @@ machine, so these points rest on the search engine's summaries.
 
 ## Order of building
 
-1. **Come back:** order again, change an order, the order on its way.
+1. **Come back:** order again, change an order, the order on its way. Done.
 2. **Choose:** the window of a dish, the same dish elsewhere, reasons, suggestions while typing.
 3. **Cart:** budget line, "goes with it", undo.
 4. **Genie:** quick changes, personal ideas, voice.

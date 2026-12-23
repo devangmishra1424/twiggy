@@ -2,9 +2,11 @@
 
 import { Link, useRouteError } from "react-router";
 
+import { useCart } from "../api/queries";
 import { DishArt } from "../art/DishArt";
 import { CartPanel } from "../cart/CartPanel";
 import { Genie } from "../genie/Genie";
+import { OrderAgain } from "../orders/Again";
 import { Button } from "../ui/Button";
 import { Empty } from "../ui/States";
 import { useTitle } from "../ui/useTitle";
@@ -20,11 +22,23 @@ export function GeniePage() {
 }
 
 export function CartPage() {
+  const isEmpty = useCart().data?.items.length === 0;
   useTitle("Your cart");
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="mb-5 text-3xl font-bold sm:text-4xl">Your cart</h1>
       <CartPanel />
+      {isEmpty && (
+        <div className="mt-8">
+          <OrderAgain />
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center rounded-full bg-turmeric-400 px-5 font-semibold shadow-card hover:bg-turmeric-300"
+          >
+            Find food
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

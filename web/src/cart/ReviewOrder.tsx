@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Check, Clock, MapPin, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { ApiError, call } from "../api/client";
 import { queries, showOrder } from "../api/queries";
@@ -16,9 +16,15 @@ import { IN_TURN } from "./change";
 /** The same id can be sent again. */
 const canRepeat = (error: Error) => !(error instanceof ApiError) || error.isTemporary;
 
+interface Props {
+  /** What a past order had, and this one can't have. */
+  leftOut: string[];
+  onClose: () => void;
+}
+
 /** The last look before ordering. The server makes the preview, and its id works for exactly this
  * order: another cart, address or price needs a new look and a new yes. */
-export function ReviewOrder({ onClose }: { onClose: () => void }) {
+export function ReviewOrder({ leftOut, onClose }: Props) {
   const goTo = useNavigate();
   const preview = useMutation({
     scope: IN_TURN,
@@ -88,21 +94,31 @@ export function ReviewOrder({ onClose }: { onClose: () => void }) {
                 : "This is the order as it is now."}
             </p>
           )}
+          {leftOut.length > 0 && (
+            <p className="mb-4 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
+              Not like last time: {leftOut.join(" ")}
+            </p>
+          )}
           {shown.is_second_check && (
             <p className="mb-4 flex gap-3 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
               <TriangleAlert className="size-5 shrink-0" aria-hidden />
               This is a big order, so we ask twice. Nothing is ordered yet.
             </p>
           )}
-          <Receipt preview={shown} />
+          <Receipt preview={shown} onLeave={onClose} />
         </>
       )}
     </Dialog>
   );
 }
 
+interface ReceiptProps {
+  preview: Preview;
+  onLeave?: () => void;
+}
+
 /** What will be ordered. Genie shows the same. */
-export const Receipt = ({ preview }: { preview: Preview }) => (
+export const Receipt = ({ preview, onLeave }: ReceiptProps) => (
   <div>
     <p className="mb-2 font-semibold">{preview.restaurant_name}</p>
     <ul className="space-y-1.5">
@@ -123,7 +139,17 @@ export const Receipt = ({ preview }: { preview: Preview }) => (
     <div className="space-y-1 text-sm text-muted">
       <p className="flex gap-2 wrap-anywhere">
         <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {preview.delivery_address}
+        <span>
+          {preview.delivery_address}{" "}
+          <Link
+            to="/profile"
+            onClick={onLeave}
+            className="font-semibold text-leaf-700 underline underline-offset-2"
+          >
+            Change
+            <span className="sr-only"> the address</span>
+          </Link>
+        </span>
       </p>
       <p className="flex gap-2">
         <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />

@@ -1,7 +1,7 @@
 /** For everyone: with a screen reader, without a mouse, and on a small screen. */
 
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
 
 import { expect, test } from "./user";
 
@@ -40,12 +40,13 @@ for (const path of ["/", "/login", "/signup"])
     expect(await findings(page)).toEqual([]);
   });
 
+/** The server's answer to it, which draws the cart anew. */
+const cartChange = (reply: Response) =>
+  reply.request().method() === "POST" && reply.url().endsWith("/api/cart");
+
 test("ordering with the keyboard alone", async ({ logIn, page }) => {
   const user = await logIn();
-  let answers = 0;
-  page.on("response", (reply) => {
-    if (reply.request().method() === "POST" && reply.url().endsWith("/api/cart")) answers += 1;
-  });
+  const enter = () => Promise.all([page.waitForResponse(cartChange), page.keyboard.press("Enter")]);
   const [dish] = await user.dishes();
   await page.goto(`/restaurants/${dish!.restaurant_id}`);
   await expect(user.card(dish!)).toBeVisible();
@@ -53,14 +54,13 @@ test("ordering with the keyboard alone", async ({ logIn, page }) => {
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
 
   await user.card(dish!).getByRole("button").focus();
-  await page.keyboard.press("Enter");
+  await enter();
   await expect(user.card(dish!).getByRole("status")).toHaveText("1");
   await user.card(dish!).getByRole("button", { name: "Remove" }).focus();
-  await page.keyboard.press("Enter");
+  await enter();
   await expect(user.card(dish!).getByRole("button", { name: "Add" })).toBeFocused(); // not lost
-  await page.keyboard.press("Enter");
+  await enter();
   await expect(user.card(dish!).getByRole("status")).toHaveText("1");
-  await expect.poll(() => answers).toBe(3); // each of them draws the cart anew
 
   await user.open("Cart");
   const review = user.cartPanel.getByRole("button", { name: "Review order" });

@@ -17,18 +17,20 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({
   look = "line",
-  busy,
-  disabled,
+  busy = false,
   className = "",
+  onClick,
   children,
   ...rest
 }: Props) {
   return (
     <button
       type="button"
-      disabled={disabled || busy}
+      // Not "disabled", which would take the focus away from someone who uses the keyboard.
+      aria-disabled={busy}
       aria-busy={busy}
-      className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 leading-tight font-semibold transition active:scale-[0.98] disabled:opacity-60 ${LOOKS[look]} ${className}`}
+      onClick={(event) => (busy ? event.preventDefault() : onClick?.(event))}
+      className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 leading-tight font-semibold transition active:scale-[0.98] disabled:opacity-60 aria-disabled:opacity-60 ${LOOKS[look]} ${className}`}
       {...rest}
     >
       {busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}

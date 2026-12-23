@@ -77,7 +77,7 @@ interface Fixtures {
   logIn: (profile?: Profile) => Promise<User>;
   /** Errors in the browser that a test expects. All others fail it. */
   expected: RegExp[];
-  noErrors: void;
+  staysWhole: void;
 }
 
 export const test = base.extend<Fixtures>({
@@ -94,13 +94,17 @@ export const test = base.extend<Fixtures>({
 
   // oxlint-disable-next-line no-empty-pattern -- Playwright reads the pattern itself
   expected: async ({}, use) => use([]),
-  noErrors: [
+  staysWhole: [
     async ({ page, expected }, use) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
       await use();
       expect(errors.filter((error) => !expected.some((one) => one.test(error)))).toEqual([]);
+      // If anything sticks out, a phone makes the whole page wider, and its dialogs too.
+      if (page.url() === "about:blank") return;
+      const { width } = page.viewportSize()!;
+      expect(await page.evaluate(() => window.innerWidth), "width of the page").toBe(width);
     },
     { auto: true },
   ],
