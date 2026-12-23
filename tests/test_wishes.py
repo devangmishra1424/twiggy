@@ -91,6 +91,63 @@ def test_limits_and_order(text, wishes):
 
 
 @pytest.mark.parametrize(
+    ("text", "people"),
+    [
+        ("something for me and my friend", 2),
+        ("dinner for my wife and I", 2),
+        ("dinner for me and two friends", 3),
+        ("for me, my husband and 2 kids", 4),
+        ("for me, my husband, and my three children", 5),
+        ("for me my wife and 2 kids", 4),  # as a phone hears it
+        ("for me and my two best friends", 3),
+        ("lunch for three of my friends and me", 4),
+        ("dinner with my wife", 2),
+        ("something with my wife and two kids", 4),
+        ("for me and my wife with my mother in law", 3),
+        ("mere aur mere dost ke liye", 2),
+        ("main aur meri wife", 2),
+        ("mere teen dost ke liye", 3),
+        ("hum do log", 2),
+        ("dinner with friends", None),
+        ("for my mother and father", 2),
+        ("for both of us", 2),
+        ("something for the three of us", 3),
+        ("me and my wife want dinner", 2),
+        ("for me and my friends", None),  # nobody knows how many
+        ("dinner for me and my wife's parents", None),
+        ("dinner for me", None),
+        ("a dinner for my son", None),
+    ],
+)
+def test_how_many_people(text, people):
+    assert read(text) == ({"people": people} if people else {})
+
+
+def test_each_of_us_wants_something_else():
+    assert "people" not in read("a dosa for me and my wife wants a biryani")
+    assert "people" not in read("a dosa for me and a biryani for my wife")
+
+
+@pytest.mark.parametrize(
+    "company",
+    ["me and my wife", "my two kids and I", "my wife and my best friend", "both of us", "4 of us"],
+)
+def test_an_allergy_of_the_company_is_never_lost(company):
+    for text in (
+        f"{company} are allergic to eggs",
+        f"{company} can't have eggs",
+        f"no eggs for {company}",
+        f"a dosa for {company}, no egg",
+        f"dosa for {company}, we are allergic to egg",
+        f"eggs don't agree with {company}",
+        f"eggs don't sit well with {company}",
+    ):
+        wishes = read(text)
+        assert wishes.get("avoid_allergens") == ["egg"], text
+        assert not {"unknown", "sort_by", "portions"} & wishes.keys(), text
+
+
+@pytest.mark.parametrize(
     ("text", "allergens"),
     [
         ("no dairy and soy", ["dairy", "soy"]),

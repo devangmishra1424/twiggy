@@ -46,6 +46,9 @@ _CUISINE_WORDS = {
     "Healthy": "light fitness",
     "Seafood": "coastal",
 }
+# The same for single dishes, by a word of their name. Not every city has a Healthy kitchen or a
+# Street Food one, but an idli is light and a vada is a snack anywhere.
+_DISH_WORDS = {"idli": "light", "upma": "light", "vada": "snack"}
 _FILLER = set(
     """
     a an the and of to in on at for from with by near nearby me my i im ive we us our you your
@@ -65,7 +68,7 @@ _FILLER = set(
     friend family people person guest kid child wife husband mom dad friendly mother father parent
     brother sister son daughter team colleague partner
     restaurant place shop kitchen outlet joint menu open closed available address city area
-    only choose mind user customer whole level eta time meri mera
+    only choose mind user customer whole level eta time meri mera hum law
     contain contains containing include including made product products severe severely serious bad
     supposed able allowed got maybe instead else yesterday starving cold rain raining rainy day
     make add put out but two three four five six seven eight nine ten couple few dozen plate portion
@@ -108,7 +111,29 @@ _NO_COUNT_BEFORE = set(
     """.split()
 )
 _PORTION = {"plate", "portion", "piece", "serving", "pc", "x"}
-_PEOPLE = {"people", "person", "guest", "pax", "friend", "kid", "adult", "member", "log"}
+_PEOPLE = {"people", "person", "guest", "pax", "friend", "kid", "adult", "member", "log", "dost"}
+# "Me, my wife and two kids" are four people, and so is "with my wife and two kids".
+_RELATIVE = (
+    r"(?:friend|partner|wife|husband|boyfriend|girlfriend|mom|mum|mother|dad|father|brother|sister|"
+    r"son|daughter|kid|child|cousin|aunt|uncle|grandma|grandpa|grandmother|grandfather|colleague|"
+    r"roommate|flatmate|neighbou?r|guest|dost|biwi|pati|maa|papa|bhai|behen|beta|beti)"
+)
+_COUNTED = rf"\b(?:\d{{1,2}}|both|{'|'.join(NUMBERS)})\b"
+_MY = r"(?:my|our|an?|mere|meri|mera)"
+_THEM = (
+    rf"(?:{_COUNTED} of )?(?:{_MY} )?(?:{_COUNTED} )?(?:(?:best|good|little|small) )?"
+    rf"{_RELATIVE}(?:s|ren)?(?: in law)?\b"
+)
+_ONE_OF_US = rf"(?:{_THEM}|(?:me|i|myself|main|mai|mere)\b)"
+# Speech recognition leaves the commas out: "for me my wife and 2 kids".
+_AND_ALSO = rf"(?: ?, and | ?, ?| and | & | aur | with | (?={_MY} |{_COUNTED} ))"
+_COMPANY = re.compile(
+    rf"\b(?:(?:all|the) )*{_COUNTED} of us\b|"
+    # But "eggs don't agree with my son" doesn't say who eats, and "my wife wants" is a new thought.
+    rf"(?:\b(?<!agree )(?<!agrees )(?<!well )(?<!ok )(?<!okay )(?<!fine )with {_THEM}|"
+    rf"\b{_ONE_OF_US}{_AND_ALSO}{_ONE_OF_US})(?:{_AND_ALSO}{_ONE_OF_US})*"
+    r"(?! (?:wants|needs|is|has|likes|loves|hates|prefers|eats|does(?:nt)?)\b)"
+)
 _MONEY = r"(?:₹|rs\.?|inr|rupees?|rupaye?|bucks|/-)"
 _BEFORE_LIMIT = r"(?:under|below|less than|within|up ?to|max(?:imum)?|at most|budget)"
 _AFTER_LIMIT = r"(?:ke andar|se kam|ke neeche|tak|max|(?:or|and) (?:less|below|under|lower)|only)"
@@ -160,25 +185,29 @@ _ILL = (
     r"trouble|problems?|issues?|allerg\w*|aches?|pain|bloated|acidity)"
 )
 _IS = r"(?:is|are|r|was|were)"
+_US = (
+    r"(?:me|i|us|him|her|them|(?:all|some|one) of us|(?:my|our|mere|meri) \w+|mere|main|"
+    rf"{_RELATIVE}s?)"
+)
+_AND = r" ?, ?(?:and |or )?| (?:and|or|aur|ya|plus|nor|&|/) "
 _IS_BAD = (
     r"ke bina|ke bagair|nahin?(?: chalega| chahiye| khat[aie]| khana)?|mat(?: da+lna| da+lo)?|"
     r"free(?! delivery| shipping| of| from)|(?:allerg|intoleran)\w*(?! to)|"
-    rf"(?:{_IS} )?{_REALLY}(?:off limits|out of the question)|disagrees? with (?:me|us)|"
+    rf"(?:{_IS} )?{_REALLY}(?:off limits|out of the question)|disagrees? with {_US}|"
     rf"(?:{_IS} )?(?:not|no|never) {_REALLY}(?:allowed|ok(?:ay)?|fine|good|safe|an option|possible|"
-    r"(?:right |meant )?for (?:me|us|him|her|them|my \w+)|my thing)|"
-    rf"{_IS}nt {_REALLY}(?:allowed|ok(?:ay)?|fine|good|safe|an option|my thing|"
-    r"for (?:me|us|him|her|them|my \w+))|"
+    rf"(?:right |meant )?for {_US}|my thing)|"
+    rf"{_IS}nt {_REALLY}(?:allowed|ok(?:ay)?|fine|good|safe|an option|my thing|for {_US})|"
     rf"{_IS} {_REALLY}(?:out(?! of)|bad|poison\w*|deadly|dangerous|harmful|toxic|unsafe|forbidden|"
     r"banned|prohibited|off limits|an? (?:problem|issue|trigger))|"
-    r"(?:upsets?|hurts?|bothers?|irritates?) (?:me|us|my \w+)|"
-    r"do(?:es)?(?: not|nt) (?:agree|sit|go|work)(?: well)? (?:with|for) (?:me|us|my \w+)|"
-    rf"(?:gives?|makes?|causes?|triggers?) (?:\w+ ){{0,3}}?{_ILL}|kills? (?:me|him|her|us|them)"
+    rf"(?:upsets?|hurts?|bothers?|irritates?) {_US}|"
+    rf"do(?:es)?(?: not|nt) (?:agree|sit|go|work)(?: well)? (?:with|for) {_US}|"
+    rf"(?:gives?|makes?|causes?|triggers?) (?:{_US}(?:(?:{_AND}| ){_US})* )?(?:\w+ ){{0,3}}?{_ILL}|"
+    rf"kills? {_US}"
 )
 _BAD = rf"(?:(?:se|wala|wali) )?{_REALLY}(?:{_IS_BAD})\b"
 _NO_AFTER = rf"\b(\w+) {_BAD}"
 # The words at the end of "peanuts, egg and also soy make me ill" are about all three.
 _ALSO = r"(?:(?:also|even|both|all|any|the) ){0,2}"
-_AND = r" ?, ?(?:and |or )?| (?:and|or|aur|ya|plus|nor|&|/) "
 _LISTED = rf"(?:{_ALSO}\w+(?:{_AND})){{0,20}}{_ALSO}\w+"
 _LIST = rf"\b({_LISTED}) (?={_BAD})"
 # "Peanut butter" is about peanuts and "almond milk" about nuts, not about dairy.
@@ -249,8 +278,9 @@ def _singular(word: str) -> str:
 
 @lru_cache(maxsize=5000)
 def food_words(name: str, cuisine: str) -> frozenset[str]:
-    """Every word a dish answers to: its name and its cuisine."""
-    return frozenset(tokens(f"{name} {cuisine} {_CUISINE_WORDS.get(cuisine, '')}"))
+    """Every word a dish answers to: its name, its cuisine, and what people say for them."""
+    also = " ".join(_DISH_WORDS.get(word, "") for word in tokens(name))
+    return frozenset(tokens(f"{name} {cuisine} {_CUISINE_WORDS.get(cuisine, '')} {also}"))
 
 
 def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
@@ -261,6 +291,7 @@ def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
     _read_rating(reader, wishes)
     _read_price(reader, wishes)
     _read_diet(reader, wishes)
+    _read_company(reader, wishes)
     made_of = {m[1] for m in _MADE_OF.finditer(reader.rest)}
     reader.rest = _with_one_kind_of_no(reader.rest)
     _read_spice(reader, wishes)
@@ -298,6 +329,27 @@ class _Reader:
 
 def _hundreds(said: re.Match) -> str:
     return str(100 * NUMBERS.get(said[1], 1))
+
+
+def _read_company(reader: _Reader, wishes: Wishes) -> None:
+    """ "For me and my two best friends" becomes "for me and my friends", or the number would count
+    dishes. The rest stays, as "my two kids and I can't have eggs" also says something else."""
+    if company := _COMPANY.search(reader.rest):
+        wishes.people = _how_many(company[0])
+        words = re.sub(rf"(?:(?:all|the) )*{_COUNTED} (?:of )?|\bbest ", "", company[0])
+        reader.rest = reader.rest[: company.start()] + words + reader.rest[company.end() :]
+
+
+def _how_many(company: str) -> int | None:
+    with_them = company.startswith("with ") and not re.search(r"\b(?:me|i|myself)\b", company)
+    people = 1 if with_them else 0
+    for one in re.findall(rf"{_COUNTED} of us|\b{_ONE_OF_US}", company):
+        number = re.search(_COUNTED, one)
+        if number is None and re.search(r"(?:s|ren)\b", one):  # "me and my friends"
+            return None
+        said = number[0] if number else "1"
+        people += {**NUMBERS, "both": 2}.get(said) or int(said)
+    return people if people > 1 else None
 
 
 def _turn_limits_round(text: str) -> str:
@@ -490,7 +542,7 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
         if number := _count(before, word, following):
             for_all = before in ("for", "of", "are") and stands_alone
             if _singular(following) in _PEOPLE or (for_all and number <= 20):
-                wishes.people = number
+                wishes.people = wishes.people or number
             elif not for_all:  # "dosa for 80" is about money, or it isn't: too vague to use
                 if phrase and not stands_alone:  # "2 dosas 3 vadas"
                     count = _finish(phrase, wishes, count)
