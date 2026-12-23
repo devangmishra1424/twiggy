@@ -1,19 +1,15 @@
-import { SendHorizontal, SquarePen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { SquarePen, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef } from "react";
 
-import { queries, useMe } from "../api/queries";
+import { queries, useIdeas, useMe } from "../api/queries";
+import type { ChatLine } from "../api/types";
 import { DIETS, listed } from "../ui/format";
 import { Problem } from "../ui/States";
 import { ask, startNewChat, useChat } from "./chat";
 import { Lamp } from "./Lamp";
 import { Message } from "./Message";
-
-const IDEAS = [
-  "Something spicy under ₹300",
-  "A light dinner that comes fast",
-  "Dessert for four",
-  "Surprise me",
-];
+import { Say } from "./Say";
+import { aloud, canSpeak, hush, read, whileOnScreen } from "./speak";
 
 export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   const { data: chat, error, refetch } = useChat();
@@ -32,6 +28,8 @@ export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
     if (!isAnswering) void queries.invalidateQueries({ queryKey: ["cart"] });
   }, [isAnswering]);
 
+  useEffect(whileOnScreen, []);
+
   return (
     <section
       aria-label="Genie"
@@ -43,17 +41,20 @@ export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
           <Heading className="text-lg font-bold">Genie</Heading>
           <p className="truncate text-sm text-leaf-300">Orders only on your yes</p>
         </div>
-        {chat && chat.lines.length > 0 && (
-          <button
-            type="button"
-            disabled={isAnswering}
-            onClick={startNewChat}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-leaf-200 hover:bg-leaf-800 disabled:opacity-40"
-          >
-            <SquarePen className="size-4" aria-hidden />
-            New chat
-          </button>
-        )}
+        <div className="-mr-2 flex shrink-0 items-center">
+          {canSpeak && <Voice last={isAnswering ? undefined : chat?.lines.at(-1)} />}
+          {chat && chat.lines.length > 0 && (
+            <button
+              type="button"
+              disabled={isAnswering}
+              onClick={startNewChat}
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-sm text-leaf-200 hover:bg-leaf-800 disabled:opacity-40"
+            >
+              <SquarePen className="size-4" aria-hidden />
+              New chat
+            </button>
+          )}
+        </div>
       </header>
 
       <div
@@ -88,8 +89,31 @@ export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   );
 }
 
+/** Whether answers are read aloud. Switched on, it starts with the one on the screen. */
+function Voice({ last }: { last: ChatLine | undefined }) {
+  const isOn = aloud.use() === "on";
+  const Icon = isOn ? Volume2 : VolumeX;
+  return (
+    <button
+      type="button"
+      aria-label="Read answers aloud"
+      aria-pressed={isOn}
+      title={isOn ? "Answers are read aloud" : "Read answers aloud"}
+      onClick={() => {
+        aloud.set(isOn ? "off" : "on");
+        if (isOn) hush();
+        else if (last?.role === "genie") read(last);
+      }}
+      className="flex size-10 shrink-0 items-center justify-center rounded-full text-leaf-200 hover:bg-leaf-800 aria-pressed:text-turmeric-400"
+    >
+      <Icon className="size-5" aria-hidden />
+    </button>
+  );
+}
+
 function Welcome() {
   const { data: me } = useMe();
+  const { data: ideas = [] } = useIdeas();
   return (
     <div className="space-y-4 py-2">
       <p className="text-lg leading-snug">
@@ -103,53 +127,17 @@ function Welcome() {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {IDEAS.map((idea) => (
+        {ideas.map((idea) => (
           <button
             key={idea}
             type="button"
             onClick={() => ask(idea)}
-            className="min-h-10 rounded-full border border-leaf-700 px-4 py-1.5 text-left transition hover:border-turmeric-400 hover:text-turmeric-400"
+            className="min-h-10 animate-rise rounded-full border border-leaf-700 px-4 py-1.5 text-left transition hover:border-turmeric-400 hover:text-turmeric-400"
           >
             {idea}
           </button>
         ))}
       </div>
     </div>
-  );
-}
-
-function Say({ isAnswering, onSend }: { isAnswering: boolean; onSend: () => void }) {
-  const [text, setText] = useState("");
-  return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const message = text.trim();
-        if (!message || isAnswering) return;
-        onSend();
-        setText("");
-        if (!(await ask(message))) setText((typed) => typed || message);
-      }}
-      className="m-3 mt-0 flex items-center gap-2 rounded-full bg-leaf-800 p-1.5 pl-5 focus-within:ring-2 focus-within:ring-turmeric-400"
-    >
-      <input
-        aria-label="Message to Genie"
-        placeholder={isAnswering ? "Genie is answering…" : "I feel like…"}
-        enterKeyHint="send"
-        autoComplete="off"
-        maxLength={500}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-leaf-300"
-      />
-      <button
-        type="submit"
-        aria-label="Send"
-        disabled={isAnswering || !text.trim()}
-        className="flex size-10 items-center justify-center rounded-full bg-turmeric-400 text-ink transition hover:bg-turmeric-300 active:scale-95 disabled:bg-leaf-700 disabled:text-leaf-300"
-      >
-        <SendHorizontal className="size-5" aria-hidden />
-      </button>
-    </form>
   );
 }

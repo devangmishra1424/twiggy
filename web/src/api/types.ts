@@ -91,10 +91,14 @@ export interface CartLine {
   line_total: number;
 }
 
+export interface CartDish extends CartLine {
+  spice_level: number;
+}
+
 export interface Cart {
   restaurant_id: string | null;
   restaurant_name: string | null;
-  items: CartLine[];
+  items: CartDish[];
   total: number;
   contains: string[];
   eta_minutes: number | null;

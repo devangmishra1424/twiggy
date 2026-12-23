@@ -8,6 +8,7 @@ import { queries, show, showCart, showOrder } from "../api/queries";
 import { token } from "../api/session";
 import type { ChatEvent, ChatLine, Conversation } from "../api/types";
 import { sayProblem } from "../ui/notice";
+import { hush, read } from "./speak";
 
 const KEY = ["chat"];
 const LONGEST_ANSWER = 120_000;
@@ -30,6 +31,7 @@ export const useChat = () =>
 /** False if the message did not get through. Then it belongs back into the box. */
 export async function ask(message: string): Promise<boolean> {
   if (isReading() || known()?.answering) return false;
+  hush();
   const mine = token.get();
   reader = mine;
 
@@ -51,6 +53,7 @@ export async function ask(message: string): Promise<boolean> {
       if (token.get() !== mine) return true; // logged out, and maybe in again as someone else
       take(answer, event);
       draw(event.type !== "done");
+      if (event.type === "done") read(answer);
     }
   } catch (error) {
     if (!isTaken && token.get() === mine) {
@@ -88,6 +91,7 @@ function take(answer: ChatLine, event: ChatEvent) {
 }
 
 export async function startNewChat() {
+  hush();
   try {
     await call("DELETE", "/api/chat");
     show<Conversation>(KEY, { lines: [], answering: false });

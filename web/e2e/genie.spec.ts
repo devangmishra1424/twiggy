@@ -115,3 +115,97 @@ test("a new chat starts from nothing", async ({ logIn, page }) => {
   await user.answer();
   expect(await user.orders()).toEqual([]);
 });
+
+test("the ideas in an empty chat all lead to food", async ({ logIn, page }) => {
+  const user = await logIn({ diet: "veg", allergens: ["peanut"], budget: 400 });
+  await page.goto("/genie");
+  const ideas = user.chat.getByRole("button");
+  await expect(ideas.last()).toHaveText("Surprise me");
+  for (const idea of await ideas.allInnerTexts()) {
+    await ideas.getByText(idea, { exact: true }).click();
+    await user.said(idea);
+    const answer = await user.answer();
+    await expect(answer.getByRole("button").first()).toBeVisible(); // to order or to choose
+    await expect(answer).toContainText("₹");
+    await page.getByRole("button", { name: "New chat" }).click();
+    await expect(ideas.last()).toHaveText("Surprise me");
+  }
+});
+
+test("after the first order there is a usual one", async ({ logIn, page }) => {
+  const user = await logIn();
+  await page.goto("/genie");
+  await expect(user.chat.getByRole("button", { name: "Surprise me" })).toBeVisible();
+  await expect(user.chat.getByRole("button", { name: "My usual" })).toHaveCount(0);
+  await user.say("idli please");
+  await user.answer();
+  await user.say("yes");
+  await expect(await user.answer()).toContainText("is placed");
+  await page.getByRole("button", { name: "New chat" }).click();
+  await user.chat.getByRole("button", { name: "My usual" }).click();
+  await user.said("My usual");
+  await expect(await user.answer()).toContainText("Idli Sambar");
+});
+
+test("the quick changes follow the cart", async ({ logIn, page }) => {
+  const user = await logIn();
+  await page.goto("/genie");
+  const change = async (name: string) => {
+    await (await user.answer()).getByRole("button", { name, exact: true }).click();
+    await user.said(name);
+    await user.answer();
+    return (await user.cart()).items;
+  };
+  const changes = async () =>
+    (await user.answer()).getByRole("group", { name: "Change the order" }).getByRole("button");
+
+  const [chilli] = await user.dishes(
+    (dish) => dish.name.startsWith("Chilli Paneer (") && dish.spice_level === 5,
+  );
+  await user.say(`a ${chilli!.name}`);
+  await user.answer();
+  const [first] = (await user.cart()).items;
+  await expect(await changes()).toHaveText([
+    "Make it two",
+    ...(first!.spice_level > 1 ? ["Make it less spicy"] : []),
+    "Something cheaper",
+    "Something else",
+  ]);
+
+  const [two] = await change("Make it two");
+  expect(two).toMatchObject({ dish_id: first!.dish_id, quantity: 2 });
+  await expect((await changes()).filter({ hasText: "Make it two" })).toHaveCount(0);
+
+  const [milder, ...rest] = await change("Make it less spicy");
+  expect(rest).toEqual([]);
+  expect(milder!.quantity).toBe(2);
+  expect(milder!.spice_level).toBeLessThan(first!.spice_level);
+
+  await change("Something else"); // shows other dishes, and the cart waits for the choice
+  expect((await user.cart()).items).toEqual([milder]);
+  await (
+    await user.answer()
+  )
+    .getByRole("button", { name: /^Choose/ })
+    .nth(1)
+    .click();
+  await expect(await user.answer()).toContainText("Shall I place this order?");
+  const [other, ...more] = (await user.cart()).items;
+  expect(more).toEqual([]);
+  expect(other).toMatchObject({ quantity: 2 });
+  expect(other!.dish_id).not.toBe(milder!.dish_id);
+});
+
+test("the second question above ₹2,000 offers a yes and a no only", async ({ logIn, page }) => {
+  const user = await logIn({ budget: 5000 });
+  const [dish] = await user.dishes((one) => one.price >= 300);
+  await user.post("/api/cart", { dish_id: dish!.dish_id, quantity: 7 });
+  await page.goto("/genie");
+  await user.say("place the order");
+  await (await user.answer()).getByRole("button", { name: /^Yes/ }).click();
+  await user.said("Yes");
+  const second = await user.answer();
+  await expect(second.getByRole("button", { name: /^Yes/ })).toBeVisible();
+  await expect(second.getByRole("group", { name: "Change the order" })).toHaveCount(0);
+  expect(await user.orders()).toEqual([]);
+});

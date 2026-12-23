@@ -20,6 +20,7 @@ function show(notice: Notice | null) {
 
 export const say = (text: string) => show({ text, isProblem: false });
 export const sayProblem = (problem: Error) => show({ text: problem.message, isProblem: true });
+export const sayNothing = () => show(null);
 
 export function Notices() {
   const notice = shown.use();

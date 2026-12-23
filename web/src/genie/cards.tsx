@@ -3,6 +3,7 @@
 import { Clock, Plus } from "lucide-react";
 import { Link } from "react-router";
 
+import { useCart } from "../api/queries";
 import type { CardDish, Order, Preview } from "../api/types";
 import { DishArt } from "../art/DishArt";
 import { Receipt } from "../cart/ReviewOrder";
@@ -96,8 +97,40 @@ export const PreviewCard = ({ preview, canAnswer }: { preview: Preview; canAnswe
         <Button onClick={() => ask("Not now")}>Not now</Button>
       </div>
     )}
+    {canAnswer && !preview.is_second_check && <QuickChanges />}
   </div>
 );
+
+/** What people most often want to change. Each button says it for them. */
+function QuickChanges() {
+  const { data: cart } = useCart();
+  if (!cart?.items.length) return null;
+  const only = cart.items.length === 1 ? cart.items[0]! : null;
+  const changes = [
+    only?.quantity === 1 && "Make it two",
+    cart.items.some((line) => line.spice_level > 1) && "Make it less spicy",
+    (only || cart.over_budget_by > 0) && "Something cheaper",
+    only && "Something else",
+  ].filter((change) => typeof change === "string");
+  return (
+    <div
+      role="group"
+      aria-label="Change the order"
+      className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3"
+    >
+      {changes.map((change) => (
+        <button
+          key={change}
+          type="button"
+          onClick={() => ask(change)}
+          className="min-h-9 rounded-full border border-line px-3.5 text-sm font-semibold text-leaf-700 transition hover:border-leaf-500 hover:bg-leaf-50 active:scale-95"
+        >
+          {change}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export const OrderCard = ({ order }: { order: Order }) => {
   const { data: now = order } = useLiveOrder(order.order_id);

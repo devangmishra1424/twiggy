@@ -45,6 +45,10 @@ export const useDishSearch = (words: string) =>
     placeholderData: keepPreviousData,
   });
 
+/** What to say to Genie first. */
+export const useIdeas = () =>
+  useQuery({ queryKey: ["ideas"], ...get<string[]>("/api/chat/ideas"), staleTime: 5 * 60_000 });
+
 export const useCart = () => useQuery({ queryKey: ["cart"], ...get<Cart>("/api/cart") });
 
 export const useOrders = () => useQuery({ queryKey: ["orders"], ...get<Order[]>("/api/orders") });
@@ -62,8 +66,10 @@ export function showOrder(order: Order) {
   show(["order", order.order_id], order);
   void queries.invalidateQueries({ queryKey: ["orders"] });
   // What was ordered before changes what is suggested.
-  if (order.status === "PLACED" || order.status === "CANCELLED")
+  if (order.status === "PLACED" || order.status === "CANCELLED") {
     void queries.invalidateQueries({ queryKey: ["catalogue"] });
+    void queries.invalidateQueries({ queryKey: ["ideas"] });
+  }
 }
 
 /** For logging in, signing up and trying it as a guest. */
