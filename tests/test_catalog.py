@@ -78,10 +78,57 @@ async def test_a_near_miss_says_how_near(new_user, run, query, reason, first):
 
 
 async def test_food_that_is_not_sold_here_is_not_faked(new_user, run):
-    result = await run(catalog.search, await new_user(), query="chicken pizza")
-    assert result.restaurants == []
-    assert "Nothing in Bengaluru matches 'pizza'" in result.note
-    assert result.alternatives[0].name == "Chicken Dosa"
+    user = await new_user()
+    pizza = await run(catalog.search, user, query="pizza")
+    assert pizza.restaurants == []
+    assert "Nothing in Bengaluru matches 'pizza'" in pizza.note
+    # With another word to go by, that word counts and the note says what was left out.
+    chicken = await run(catalog.search, user, query="chicken pizza")
+    assert [d.name for d in chicken.restaurants[0].matching_dishes] == ["Chicken Dosa"]
+    assert "No menu mentions 'pizza'" in chicken.note
+    # A cuisine that nobody here cooks is a reason to find nothing.
+    italian = await run(catalog.search, user, query="chicken", cuisine="Italian")
+    assert italian.restaurants == [] and "'italian'" in italian.note
+
+
+async def test_two_dishes_in_one_search(new_user, run):
+    user = await new_user()
+    both = await run(catalog.search, user, query="two plain dosas and one uttapam")
+    assert ids(both) == ["R902"] and both.understood_as == "plain dosa or uttapam"
+    # Only R902 has both, so it comes before the better match for one of them.
+    either = await run(catalog.search, user, query="paneer dosa or uttapam or plain dosa")
+    assert ids(either) == ["R902", "R901"]
+
+
+async def test_veg_can_be_about_one_of_two_dishes(new_user, run):
+    order = "two chicken dosas and one veg dosa"
+    result = await run(catalog.search, await new_user(), query=order, sort_by="rating")
+    shown = {d.name: d.veg_type for d in result.restaurants[0].matching_dishes}
+    assert shown["Chicken Dosa"] == "nonveg" and "Paneer Masala Dosa" in shown
+    assert "Egg Dosa" not in shown
+    # Alone, the two contradict each other, and the careful reading wins.
+    alone = await run(catalog.search, await new_user(), query="vegetarian chicken dosa")
+    assert alone.restaurants == []
+    # A vegetarian's profile always wins.
+    vegetarian = await run(catalog.search, await new_user(diet="veg"), query=order)
+    assert all(d.veg_type == "veg" for r in vegetarian.restaurants for d in r.matching_dishes)
+
+
+async def test_my_usual(new_user, run):
+    user = await new_user()
+    nothing = await run(catalog.search, user, query="my usual")
+    assert nothing.restaurants == [] and "no usual" in nothing.note
+    await run(cart.change_cart, user, "D9002")
+    shown = await run(checkout.preview, user)
+    await run(checkout.place, user, shown.confirmation_id)
+    usual = await run(catalog.search, user, query="same as last time")
+    assert {d.name for d in usual.restaurants[0].matching_dishes} == {"Rava Upma"}
+
+
+async def test_the_menu_reports_what_it_could_not_check(new_user, run):
+    menu = await run(catalog.menu, await new_user(), "R901", query="paneer without sesame")
+    assert [d.dish_id for d in menu.dishes] == ["D9006", "D9007"]
+    assert "sesame" in menu.note
 
 
 async def test_restaurant_names_do_not_describe_the_food(new_user, run):

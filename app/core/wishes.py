@@ -4,12 +4,17 @@ This is plain pattern matching, with no AI model, so it is instant, free and pre
 places use it: the query of search_restaurants, the search box in the web app, and Genie when no
 model is available.
 
-It never guesses about safety. If someone says "no sesame" and the dataset has no sesame tag, the
-word ends up in `cannot_check`, so the caller can say so.
+It works in steps, and each step removes the words it has understood: time, rating, price, diet,
+spice, order. Then every kind of "no" becomes the same word, and what is left is food.
+
+It never guesses about safety. If someone says "no sesame" and no menu mentions sesame, the word
+ends up in `cannot_check`, so the caller can say so.
 """
 
 import re
+from collections.abc import Iterator
 from difflib import get_close_matches
+from functools import lru_cache
 from typing import Literal
 
 from pydantic import BaseModel
@@ -25,187 +30,353 @@ _SPELLINGS = {
     "shrimp": "prawn", "jhinga": "prawn", "murgh": "chicken", "murgi": "chicken",
     "chiken": "chicken", "lamb": "mutton", "goat": "mutton", "gosht": "mutton",
     "machli": "fish", "machhi": "fish", "kekda": "crab", "anda": "egg", "chawal": "rice",
-    "golgappa": "pani",
+    "golgappa": "pani", "daal": "dal", "potato": "aloo", "pyaaz": "onion", "pyaz": "onion",
+    "lahsun": "garlic", "lehsun": "garlic",
 }  # fmt: skip
 # Words that mean a cuisine even though no dish name contains them.
 _CUISINE_WORDS = {
     "South Indian": "tiffin udupi",
     "North Indian": "punjabi mughlai",
-    "Chinese": "chinese indochinese",
+    "Chinese": "indochinese",
     "Street Food": "chaat snack",
     "Desserts": "dessert sweet mithai meetha",
-    "Healthy": "healthy light diet fitness",
-    "Seafood": "seafood coastal",
-    "Biryani": "",
+    "Healthy": "light fitness",
+    "Seafood": "coastal",
 }
 _FILLER = set(
     """
-    a an the and or of to in on at for from with by near nearby me my i im we us our you your it
-    its is are am be was that this these those some something anything everything any all one
-    order get give want need like love would could should can please pls plz just really very
-    show find search have has had eat eating food dish meal item cuisine thing stuff option
+    a an the and of to in on at for from with by near nearby me my i im ive we us our you your
+    it its is are am be was been that this these those some something anything everything any
+    all one who how so too also ok okay hey hi hello yes do does did what which where when there
+    here if then than as per about around between total overall bill each above more over less
+    order get give want need like love would could should can may please pls plz just really very
+    show find search have has had having eat eating feel feeling think know tell let bring send
+    list see try food dish meal item cuisine thing stuff kind type option choice idea
     lunch dinner breakfast brunch supper today tonight tomorrow now later morning evening night
-    good nice tasty yummy delicious great amazing decent fresh hungry feel feeling craving mood
-    recommend recommended suggest suggestion whatever they arrive arrives arriving deliver
-    delivered delivery come reach within under home office house party friend family people person
-    restaurant place shop kitchen outlet menu open available there here do does what which who
-    how so too also ok okay hey hi hello yes no not without mujhe kuch koi chahiye khana khane
-    ka ki ke ko hai hain mein se wala wali bhai yaar aur dena dedo mangwa mangao karo kar do
-    make add put but two three four five six seven eight nine ten couple few problem idea thank
-    preference rush thing
+    good nice tasty yummy delicious great amazing decent fresh hungry craving mood fine sure
+    recommend recommended suggest suggestion whatever surprise they arrive arrives arriving
+    deliver delivered delivery come reach within under up maximum minimum home office house party
+    friend family people person guest kid child wife husband mom dad friendly
+    restaurant place shop kitchen outlet joint menu open closed available address city area
+    only choose mind user customer whole level eta time meri mera
+    contain contains containing include including made product products reaction severe severely
+    make add put but two three four five six seven eight nine ten couple few dozen plate portion
+    serving serve piece size thank thanks preference problem rush free rupee price cost money
+    mujhe hume kuch koi chahiye khana khane khao ka ki ke ko hai hain ho hoga mein se wala wali
+    wale bhai yaar aur dena dedo do mangwa mangao mangwana karo kar bhejo accha acha achha badhiya
+    bhook lagi lag rahi chalega milega sab
     """.split()
 )
+_JOINERS = {"and", "or", "aur", "ya", "plus", "&", "/", "+", "nor", "n"}
 
-_ALLERGEN = "(?:" + "|".join(sorted(diet.ALLERGEN_WORDS, key=len, reverse=True)) + ")s?"
-_NEGATIVE = (
-    r"(?:no|without|avoid(?:ing)?|minus|skip|bina|allergic to|allerg(?:y|ies) to|intolerant to|"
-    r"can ?not (?:have|eat)|cant (?:have|eat)|dont (?:want|eat|like|have))(?: any| the)?"
-)
 _MONEY = r"(?:₹|rs\.?|inr|rupees?|rupaye?|bucks|/-)"
-_SPICY = r"(?:spic(?:y|es?|ed)|hot|te+kh\w*|tikh\w*|chatpat\w*)"
+_BEFORE_LIMIT = r"(?:under|below|less than|within|up ?to|max(?:imum)?|not more than|at most|budget)"
+_AFTER_LIMIT = r"(?:ke andar|se kam|ke neeche|tak|max|(?:or|and) (?:less|below|under|lower)|only)"
+_SPICY = r"(?:spic(?:y|es?|ed)|hot|te+kh\w*|tikh\w*|chatpat\w*|mirchi?|masaledar)"
+_VEG = r"(?:vegetarians?|veggies?|veg|shakahari)"
+_DISLIKES = r"(?:have|eat|want|like|take|need|prefer)"
+# Every way to say no, before the word ("without egg") or after it ("egg nahi", "egg free").
+_NO_BEFORE = (
+    r"\b(?:not|non|without|avoid(?:ing)?|minus|skip|except|excluding|hates?|dislikes?|zero|never|"
+    r"bina|(?:anything|everything|all) but|other than|apart from|"
+    rf"(?:can ?not|cant|wont|dont|do not|doesnt) {_DISLIKES}|(?:allerg|intoleran)\w*(?: to)?)\b"
+)
+_NO_AFTER = (
+    r"\b(\w+) (?:(?:se|wala|wali) )?(?:ke bina|ke bagair|"
+    r"nahin?(?: chalega| chahiye| khat[aie]| khana)?|"
+    r"mat(?: da+lna| da+lo)?|free(?! delivery| shipping)|(?:allerg|intoleran)\w*(?! to))\b"
+)
+# No dish lists these, but food marked Jain never has them.
+_NOT_JAIN = {"onion", "garlic", "aloo"}
+MEAT = {"chicken", "mutton", "fish", "prawn", "crab", "egg"}
+# Sizes in dish names, such as "Masala Dosa (Large)". On their own they don't name any food.
+_SIZES = {"regular", "large", "combo", "special"}
 
 
 class Wishes(BaseModel):
     """What the words asked for. Only the parts that were said are filled in."""
 
-    words: list[str] = []  # dish, cuisine or restaurant words
+    dishes: list[str] = []  # such as ["masala dosa", "vada"]; food has to match one of them
+    unknown: list[str] = []  # words that no menu uses, such as "pizza" or "halal"
     diet: Literal["veg", "jain", "eggetarian", "nonveg"] | None = None
     avoid_allergens: list[str] = []
     avoid_words: list[str] = []
+    cannot_check: list[str] = []  # things to avoid that no menu mentions
     max_price: int | None = None
     max_eta_minutes: int | None = None
     min_rating: float | None = None
     min_spice_level: int | None = None
     max_spice_level: int | None = None
     sort_by: SortBy | None = None
+    usual: bool = False  # "my usual", "same as last time"
     corrected: dict[str, str] = {}  # spelling we changed
-    cannot_check: list[str] = []  # things to avoid that the dataset says nothing about
 
 
 def tokens(text: str) -> list[str]:
-    """Lowercase words without a plural s, so "Dosas" and "dosa" are the same word."""
-    found = re.findall(r"[a-z0-9]+", text.lower())
-    return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in found]
+    """Lowercase words in the singular, so "Dosas" and "dosa" are the same word."""
+    return [_singular(w) for w in re.findall(r"[a-z0-9]+", text.lower())]
 
 
-def cuisine_tokens(cuisine: str) -> set[str]:
-    return set(tokens(f"{cuisine} {_CUISINE_WORDS.get(cuisine, '')}"))
+def _singular(word: str) -> str:
+    if len(word) > 4 and word.endswith(("shes", "ches", "xes")):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us")):
+        return word[:-1]
+    return word
+
+
+@lru_cache(maxsize=5000)
+def food_words(name: str, cuisine: str) -> frozenset[str]:
+    """Every word a dish answers to: its name and its cuisine."""
+    return frozenset(tokens(f"{name} {cuisine} {_CUISINE_WORDS.get(cuisine, '')}"))
 
 
 def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
-    """`vocabulary` is every word a dish, cuisine or restaurant uses. It fixes spelling."""
+    """`vocabulary` is every word that a dish or cuisine answers to."""
     wishes = Wishes()
-    rest = f" {text.lower().replace('’', '').replace(chr(39), '')} "
-    rest = re.sub(r"(?<=\d),(?=\d{3})", "", rest)
-    rest = re.sub(r"\b(\d+)\s*k\b", r"\g<1>000", rest)
+    reader = _Reader(text)
+    _read_time(reader, wishes)
+    _read_rating(reader, wishes)
+    _read_price(reader, wishes)
+    _read_diet(reader, wishes)
+    reader.rest = _with_one_kind_of_no(reader.rest)
+    _read_spice(reader, wishes)
+    _read_order(reader, wishes)
+    _read_food(reader.rest, wishes, vocabulary)
+    return wishes
 
-    def take(pattern: str) -> re.Match | None:
+
+class _Reader:
+    def __init__(self, text: str):
+        rest = re.sub(r"['’]", "", text.lower())
+        rest = re.sub(r"<=?", " under ", re.sub(r">=?", " above ", rest))
+        rest = re.sub(r"[()\[\]{}\"“”:!?*]", " ", rest).replace(";", ",")
+        rest = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", rest)  # "nut-free", but not "200-400"
+        rest = re.sub(r"(?<=\d),(?=\d{3})", "", rest)  # "1,500"
+        rest = re.sub(r"\b(\d+) ?k\b", r"\g<1>000", rest)
+        self.rest = " " + " ".join(rest.split()) + " "
+
+    def take(self, pattern: str) -> re.Match | None:
         """Finds a phrase and removes it, so no word is read twice."""
-        nonlocal rest
-        found = re.search(pattern, rest)
+        found = re.search(pattern, self.rest)
         if found:
-            rest = f"{rest[: found.start()]} , {rest[found.end() :]}"
+            self.rest = f"{self.rest[: found.start()]} , {self.rest[found.end() :]}"
         return found
 
-    # Time before money, because "in 30 minutes" also looks like a price limit.
-    if take(r"\b(?:in |within |under )?(?:half an hour|half hour|aadhe? ghante?)\b"):
+
+def _read_time(reader: _Reader, wishes: Wishes) -> None:
+    before = r"(?:in |within |under |less than |max |up ?to )*"
+    after = r"(?: (?:or less|max|ke andar|mein))?"
+    if reader.take(rf"\b{before}(?:half an hour|half hour|aadhe? ghante?)\b{after}"):
         wishes.max_eta_minutes = 30
-    elif take(r"\b(?:in |within |under )?(?:an|one|1|ek) (?:hour|hr|ghante?)\b"):
+    elif reader.take(rf"\b{before}(?:an|one|1|ek) (?:hour|hr|ghante?)\b{after}"):
         wishes.max_eta_minutes = 60
-    elif m := take(r"\b(\d{1,3})\s*-?\s*(?:minutes?|mins?)\b"):
-        wishes.max_eta_minutes = int(m[1])
-
-    stars = r"(?:above |over |at least )?([1-5](?:\.\d)?)"
-    if m := take(rf"\b{stars}\s*\+?\s*stars?\b") or take(rf"\brat(?:ed|ing) {stars}\+?"):
-        wishes.min_rating = float(m[1])
-
-    take(rf"\b(?:above|over|more than|at least|minimum)\s*{_MONEY}?\s*\d{{2,5}}\s*{_MONEY}?")
-    limit = r"(?:under|below|less than|within|up ?to|max(?:imum)?|not more than|at most|budget)"
-    for pattern in (
-        rf"\b{limit}(?: is| of)?\s*{_MONEY}?\s*(\d{{2,5}})\b\s*{_MONEY}?",
-        rf"\b(\d{{2,5}})\s*{_MONEY}?\s*(?:ke andar|se kam|ke neeche|tak|max|or less)\b",
-        rf"(?:{_MONEY}\s*(\d{{2,5}}))\b",
-        rf"\b(\d{{2,5}})\s*{_MONEY}",
+    elif m := reader.take(
+        rf"\b{before}(?:\d{{1,3}} ?(?:-|to) ?)?(\d{{1,3}}) ?-?(?:minutes?|mins?)\b{after}"
+    ) or reader.take(
+        rf"\b(?:eta|delivery(?: time)?)(?: is| of)? {before}(\d{{1,3}})\b(?! ?{_MONEY})"
     ):
-        if m := take(pattern):
-            wishes.max_price = int(m[1])
-            break
+        wishes.max_eta_minutes = int(m[1])
+    # "by 8 pm" can't be honoured, as orders start at once. It must not look like food or money.
+    reader.take(r"\b(?:by |at |before |after |around )?\d{1,2}(?::\d\d)? ?(?:am|pm|baje)\b")
 
-    avoid: set[str] = set()
-    joined = rf"{_ALLERGEN}(?:(?:\s*(?:,|/|&)\s*|\s+)(?:(?:and|or|nor|no|any)\s+)*{_ALLERGEN})*"
-    phrases = (rf"\b{_NEGATIVE}\s+{joined}\b", rf"\b{joined}[ -]*(?:free|allerg\w*|intoleran\w*)\b")
-    for pattern in phrases:
-        while m := take(pattern):
-            for word in re.findall(rf"\b{_ALLERGEN}\b", m[0]):
-                avoid.update(diet.allergens_named(word))
-    if take(r"\begg ?less\b"):
-        avoid.add("egg")
 
-    if take(rf"\b(?:not|no|non|without|zero)\s+(?:(?:too|very|so|that|much)\s+)?{_SPICY}\b"):
-        wishes.max_spice_level = 1
-    elif take(rf"\b(?:less|low|lightly|kam)\s+{_SPICY}\b|\b(?:mild|bland|phee?ka)\b"):
-        wishes.max_spice_level = 2
-    elif take(rf"\bmedium(?:\s+{_SPICY})?\b"):
-        wishes.min_spice_level, wishes.max_spice_level = 2, 3
-    elif take(rf"\b(?:very|extra|super|really|bahut)\s+{_SPICY}\b|\bfiery\b"):
-        wishes.min_spice_level = 4
-    elif take(rf"\b{_SPICY}\b"):
-        wishes.min_spice_level = 3
+def _read_rating(reader: _Reader, wishes: Wishes) -> None:
+    number, more = r"([1-5](?:\.\d)?)", r"(?:(?: and| or)? (?:above|more|higher|up|plus))?"
+    before = r"(?:above |over |at least |minimum )?"
+    for pattern in (
+        rf"\b{before}{number} ?\+? ?stars?\b(?: rat(?:ed|ings?))?{more}",
+        rf"\brat(?:ed|ings?) (?:is |of )?{before}{number}\+?{more}",
+        rf"\b{before}{number} ?\+? rat(?:ed|ings?)\b{more}",
+    ):
+        if m := reader.take(pattern):
+            wishes.min_rating = float(m[1])
+            return
 
-    if take(r"\bnon[ -]*veg(?:etarian)?\b"):
+
+def _read_price(reader: _Reader, wishes: Wishes) -> None:
+    amount = rf"{_MONEY}? ?(\d{{2,5}})\b ?{_MONEY}?"
+    # "above 500" is a wish to spend more. That is not a limit.
+    reader.take(rf"\b(?:above|over|more than|at least|minimum) {amount}")
+    for pattern in (
+        rf"\bbetween {amount} (?:and|to|-) {amount}",
+        rf"{_MONEY} ?(\d{{2,5}}) ?(?:-|to) ?{amount}",
+        rf"\b(\d{{2,5}}) ?(?:-|to) ?(\d{{2,5}}) ?{_MONEY}",
+        rf"\b{_BEFORE_LIMIT}(?: is| of)? {amount}",
+        rf"(?:(?<= )|\b){amount} ?{_AFTER_LIMIT}\b",
+        rf"{_MONEY} ?(\d{{2,5}})\b",
+        rf"\b(\d{{2,5}}) ?{_MONEY}",
+        r"\b(?:around|about|approx\w*|roughly) (\d{2,5})\b",
+        r"\b(\d{3,4}) $",  # "biryani 300"
+    ):
+        if m := reader.take(pattern):
+            wishes.max_price = int(m.groups()[-1])  # for a range, the upper end
+            return
+
+
+def _read_diet(reader: _Reader, wishes: Wishes) -> None:
+    no = r"(?:no|not|without|avoid|bina|dont eat|dont want)(?: any| an?)?"
+    meat = r"(?:non ?veg\w*|meat|maans)"
+    if reader.take(rf"\b{no} {meat}\b") or reader.take(rf"\b{meat} (?:nahin?|free)\b|\bmeatless\b"):
+        wishes.diet = "eggetarian"  # eggs are not meat; "vegetarian" would say more
+    elif reader.take(r"\bnon ?veg(?:etarian)?\b"):
         wishes.diet = "nonveg"
-    if take(r"\begg[ie]tarian\b"):
+    if reader.take(r"\begg[ie]tarian\b|\beggs? (?:is |are )?(?:fine|ok(?:ay)?|allowed|chalega)\b"):
         wishes.diet = "eggetarian"
-    if take(r"\bvegan\b"):
+    reader.take(rf"\b{no} (?:pure )?(?:{_VEG}|vegan|jain)\b")  # "I'm not vegetarian" is no wish
+    if reader.take(r"\b(?:vegan|plant based)\b"):
         wishes.diet = "veg"
-        avoid.update(["dairy", "egg"])
-    if take(r"\b(?:pure[ -]*)?(?:vegetarian|veggie|shakahari|veg)s?\b"):
+        wishes.avoid_allergens += ["dairy", "egg"]
+    if reader.take(rf"\b(?:pure )?{_VEG}\b"):
         wishes.diet = "veg"
-    if take(r"\bjain\b"):
+    if reader.take(r"\bjain\b"):
         wishes.diet = "jain"
 
-    if take(r"\b(?:cheap(?:est)?|budget|affordable|inexpensive|sast[aie])\b"):
-        wishes.sort_by = "price"
-    elif take(r"\b(?:fast(?:est)?|quick(?:est|ly)?|jaldi|asap|soon(?:est)?)\b"):
-        wishes.sort_by = "eta"
-    elif take(r"\b(?:best|top|popular|famous)(?: rated)?\b"):
-        wishes.sort_by = "rating"
 
-    def known(word: str) -> str | None:
-        """The word as our catalogue spells it."""
-        word = _SPELLINGS.get(word, word)
-        if word in vocabulary:
-            return word
-        if len(word) >= 4:
-            if any(v.startswith(word) for v in vocabulary):
-                return word
-            close = get_close_matches(word, vocabulary, n=1, cutoff=0.8)
-            return close[0] if close else None
-        return None
+def _read_spice(reader: _Reader, wishes: Wishes) -> None:
+    degree = r"(?:too |very |so |that |much |extra |zyada )*"
+    most = r"(?:at most|under|below|max(?:imum)?|up ?to|no more than)"
+    if m := reader.take(
+        rf"\b(?:{most} )?spic(?:e|iness|y level)(?: level)?(?: is| of)?(?: {most}| at least)?"
+        r" ?([0-5])\b(?: ?\+)?(?: (?:or|and) (?:less|below|more|above|higher|up))?"
+    ):
+        if re.search(rf"{most}|less|below", m[0]) is None:
+            wishes.min_spice_level = int(m[1])
+        if re.search(r"\+|at least|more|above|higher| up$", m[0]) is None:
+            wishes.max_spice_level = int(m[1])
+    elif reader.take(rf"\bno {degree}{_SPICY}\b"):
+        wishes.max_spice_level = 1
+    elif reader.take(
+        rf"\b(?:less|low|lightly|kam) {_SPICY}\b|\b{_SPICY} kam\b|\bmild\w*\b|\bbland\b"
+    ):
+        wishes.max_spice_level = 2
+    elif reader.take(rf"\bmedium(?: {_SPICY})?\b"):
+        wishes.min_spice_level, wishes.max_spice_level = 2, 3
+    elif reader.take(rf"\b(?:very|extra|super|really|bahut|zyada) {_SPICY}\b|\bfiery\b"):
+        wishes.min_spice_level = 4
+    elif reader.take(rf"\b{_SPICY}\b"):
+        wishes.min_spice_level = 3
 
-    while m := take(rf"\b{_NEGATIVE}\s+(\w+)"):
-        (word,) = tokens(m[1])[:1] or [""]
-        if word and word not in _FILLER:
-            if known(word):
-                wishes.avoid_words.append(known(word))
-            else:
-                wishes.cannot_check.append(word)
 
-    for word in tokens(rest):
-        if word.isdigit() or word in _FILLER:
+def _read_order(reader: _Reader, wishes: Wishes) -> None:
+    again = r"(?:usual|re ?order|repeat|order again|same as (?:before|last time)|pichh?li baar)"
+    last = r"(?:my |the )*(?:last|previous) (?:order|time)"
+    if reader.take(rf"\b{again}\b(?: {last}\b)?|\b{last}\b"):
+        wishes.usual = True
+    for order, words in (
+        ("price", r"(?:cheap(?:est)?|budget|affordable|inexpensive|sast[aie])\b(?: eats)?"),
+        ("eta", r"(?:fast(?:est)?|quick(?:est|ly)?|jaldi|asap|soon(?:est)?)\b(?: bite)?"),
+        ("rating", r"(?:best|top|highly|highest|popular|famous)\b(?: rated| rating)?"),
+    ):
+        if reader.take(rf"\b{words}"):
+            wishes.sort_by = wishes.sort_by or order
+
+
+def _with_one_kind_of_no(text: str) -> str:
+    """ "without egg", "egg nahi", "egg-free" and "eggless" all become "no egg"."""
+    text = re.sub(r"\btree nuts?\b", "treenut", text)
+    text = re.sub(r"\bonion garlic\b", "onion and garlic", text)  # as in "no onion garlic"
+    text = re.sub(r"\begg ?less\b", " no egg , ", text)
+    # The allergies in "peanut and soy allergy" share one word at the end.
+    joined = r"\b((?:\w+(?: ?, ?| and | or ))+\w+) (?=(?:allerg|intoleran)\w*(?! to)\b|free\b)"
+    text = re.sub(joined, lambda m: _no_list(m[1]), text)
+    text = re.sub(_NO_AFTER, lambda m: m[0] if m[1] in _FILLER else f" no {m[1]} , ", text)
+    text = " ".join(re.sub(_NO_BEFORE, " no ", text).split())
+    # "indian" alone would rule out both kitchens.
+    return re.sub(r"\bno (south|north) indian\b", r"no \1 ,", text)
+
+
+def _no_list(words: str) -> str:
+    """Puts "no" in front of the allergens at the end of a list, and leaves the rest alone."""
+    parts = re.split(r"( ?, ?| and | or )", words)
+    for i in range(len(parts) - 1, -1, -2):
+        *others, last = parts[i].split()
+        if not diet.allergens_named(last) or len(parts) == 1:
+            break
+        parts[i] = " ".join([*others, "no", last])
+        if others:
+            break
+    return "".join(parts) + " "
+
+
+def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> None:
+    """What is left: food they want, and food after a "no"."""
+    phrase: list[str] = []
+    avoiding: str | None = None  # "no" right after it, "list" after "no onion and ..."
+    allergens = set(wishes.avoid_allergens)
+    for word, stands_alone in _words(text):
+        if word in ("no", ",", "but") or word in _JOINERS:
+            _finish(phrase, wishes)
+            if word == "no":
+                avoiding = "no"
+            elif word == "but":
+                avoiding = None
+            elif avoiding:
+                avoiding = "list,"[: 5 if word == "," else 4]
             continue
-        spelled = known(word) or word
-        if spelled != word and _SPELLINGS.get(word) != spelled:
-            wishes.corrected[word] = spelled
-        if spelled not in wishes.words:
-            wishes.words.append(spelled)
-    wishes.avoid_allergens = sorted(avoid)
-    return wishes
+        if _singular(word) in _FILLER or re.fullmatch(r"x?\d+x?", word):
+            continue
+        tags = diet.allergens_named(word)
+        if avoiding == "no" or (stands_alone and (avoiding == "list" or (avoiding and tags))):
+            if tags:
+                allergens.update(tags)
+            elif known := _known(word, vocabulary, wishes):
+                wishes.avoid_words.append(known)
+            else:
+                wishes.cannot_check.append(_usual_spelling(word))
+            avoiding = "done"
+            continue
+        avoiding = None
+        if known := _known(word, vocabulary, wishes):
+            phrase.append(known)
+        else:
+            wishes.unknown.append(word)
+    _finish(phrase, wishes)
+    if wishes.unknown:  # "large pizza" is not a wish for anything large
+        wishes.dishes = [d for d in wishes.dishes if not set(d.split()) <= _SIZES]
+    if not MEAT & set(" ".join(wishes.dishes).split()):
+        if _NOT_JAIN & {*wishes.cannot_check, *wishes.avoid_words}:
+            wishes.diet = "jain"
+            wishes.cannot_check = [w for w in wishes.cannot_check if w not in _NOT_JAIN]
+    if re.search(r"[^\W\d_a-z]", text) and not (wishes.dishes or wishes.unknown):
+        wishes.unknown.append(" ".join(text.split())[:60])  # another script, such as Hindi
+    wishes.avoid_allergens = sorted(allergens)
+
+
+def _words(text: str) -> Iterator[tuple[str, bool]]:
+    """Each word, and whether it stands alone, as in "soy, dairy" but not "soy chunks"."""
+    words = re.findall(r"[a-z0-9]+|[,&/+]", text) + [","]
+    for word, following in zip(words, words[1:], strict=False):
+        yield word, following in _JOINERS | _FILLER | {",", "no", "but"}
+
+
+def _finish(phrase: list[str], wishes: Wishes) -> None:
+    if phrase and " ".join(phrase) not in wishes.dishes:
+        wishes.dishes.append(" ".join(phrase))
+    phrase.clear()
+
+
+def _usual_spelling(word: str) -> str:
+    return _SPELLINGS.get(_singular(word), _singular(word))
+
+
+def _known(word: str, vocabulary: set[str], wishes: Wishes) -> str | None:
+    """The word as the menus spell it, or None if no menu has it."""
+    usual = _usual_spelling(word)
+    if usual in vocabulary or (len(usual) >= 4 and any(v.startswith(usual) for v in vocabulary)):
+        return usual
+    close = get_close_matches(usual, vocabulary, n=1, cutoff=0.83) if len(usual) >= 5 else []
+    if close:
+        wishes.corrected[word] = close[0]
+        return close[0]
+    return None
 
 
 def describe(w: Wishes) -> str | None:
     """One line that says how the words were read, so a mistake is easy to spot."""
-    parts = [" ".join(w.words)] if w.words else []
+    parts = [" or ".join(w.dishes)] if w.dishes else []
+    if w.usual:
+        parts.append("ordered before")
     if w.diet:
         parts.append(f"{w.diet} only")
     if w.min_spice_level is not None:

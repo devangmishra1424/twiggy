@@ -4,6 +4,7 @@ Every path that can put food in front of a user asks `why_blocked`: menu, search
 preview and order. There is no second copy of these rules.
 """
 
+import re
 from typing import NamedTuple, Protocol
 
 DIETS = ("veg", "jain", "eggetarian", "nonveg")
@@ -11,29 +12,17 @@ ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish")
 
 # Everyday words for each allergen, English and Hinglish. "nuts" is ambiguous, so it means both
 # kinds. Guessing one of them could hurt someone.
-ALLERGEN_WORDS = {
-    "dairy": ["dairy"],
-    "milk": ["dairy"],
-    "lactose": ["dairy"],
-    "doodh": ["dairy"],
-    "gluten": ["gluten"],
-    "wheat": ["gluten"],
-    "soy": ["soy"],
-    "soya": ["soy"],
-    "peanut": ["peanut"],
-    "groundnut": ["peanut"],
-    "moongfali": ["peanut"],
-    "tree nut": ["tree_nut"],
-    "cashew": ["tree_nut"],
-    "almond": ["tree_nut"],
-    "nut": ["peanut", "tree_nut"],
-    "egg": ["egg"],
-    "anda": ["egg"],
-    "shellfish": ["shellfish"],
-    "prawn": ["shellfish"],
-    "shrimp": ["shellfish"],
-    "crab": ["shellfish"],
+_ALLERGEN_WORDS = {
+    ("dairy",): "dairy milk lactose doodh dahi curd yogurt yoghurt cheese cream ghee",
+    ("gluten",): "gluten wheat maida atta flour",
+    ("soy",): "soy soya tofu",
+    ("peanut",): "peanut groundnut moongfali mungfali",
+    ("tree_nut",): "treenut cashew kaju almond badam pista pistachio walnut akhrot",
+    ("peanut", "tree_nut"): "nut",
+    ("egg",): "egg anda ande",
+    ("shellfish",): "shellfish prawn shrimp crab lobster jhinga kekda",
 }
+ALLERGEN_WORDS = {w: list(tags) for tags, words in _ALLERGEN_WORDS.items() for w in words.split()}
 
 # Which veg_type values each diet accepts.
 _ACCEPTS = {
@@ -65,7 +54,7 @@ class Block(NamedTuple):
 
 def allergens_named(words: str) -> list[str]:
     """The tags for one everyday word: "Tree nuts" -> tree_nut. Empty if we don't know it."""
-    key = words.strip().lower().replace("_", " ").replace("-", " ")
+    key = re.sub(r"[\s_-]+", "", words.lower())
     return ALLERGEN_WORDS.get(key) or ALLERGEN_WORDS.get(key.removesuffix("s"), [])
 
 

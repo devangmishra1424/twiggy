@@ -1,4 +1,4 @@
-"""Creates the tables and loads the dataset. Runs at startup and does nothing if up to date.
+"""Creates the tables and loads the dataset. Runs at startup and writes nothing if up to date.
 
 This is the only file that knows the dataset's field names.
 """
@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app import db
 from app.config import get_settings
+from app.core import menus
 from app.core.diet import ALLERGENS
 from app.models import Base, Dish, Restaurant, SeedInfo
 
@@ -25,6 +26,12 @@ _SEED_LOCK = 7_061_994  # any fixed number; only has to be the same in every pro
 
 
 async def prepare_database() -> None:
+    await _load_dataset()
+    async with db.transaction() as session:
+        await menus.load(session)
+
+
+async def _load_dataset() -> None:
     restaurants, dishes, checksum = read_dataset(get_settings().data_dir)
     async with db.engine().begin() as conn:
         if conn.dialect.name == "postgresql":

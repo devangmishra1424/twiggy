@@ -17,33 +17,56 @@ def why_empty(
     w: Wishes,
     city_places: list[Restaurant],
     here: list[Option],
-    about: list[Option],
+    found: list[Option],
     safe: list[Option],
 ) -> str:
-    """`here` is every dish on sale now, `about` those that match the words, `safe` those of
+    """`here` is every dish on sale now, `found` those that match the words, `safe` those of
     them that this user can have and asked for. None of `safe` is within the limits."""
-    if named.label and (note := _why_not_that_place(city, named, w, city_places, about)):
+    if named.label and (note := _why_not_that_place(city, named, w, city_places, found)):
         return note
     if safe:
         missed = " and ".join(_missed_limits(w, safe)) or "no single dish meets all the limits"
         return f"Dishes like this exist, but {missed}. The closest ones are in alternatives."
-    if about:
-        return _why_blocked(about)
-    missing = [x for x in w.words if not any(overlap(o, [x]) for o in here)]
+    if found:
+        return _why_blocked(found)
+    if w.usual and not any(o.ordered_before for o in here):
+        return "This user has not ordered anything in this city yet, so there is no usual."
+    wanted = " ".join(w.dishes).split()
+    missing = [x for x in wanted if not any(overlap(o, [x]) for o in here)] or wanted
     cuisines = sorted({r.cuisine for r in city_places})
     return (
-        f"Nothing in {city} matches {' '.join(missing or w.words)!r}. Don't present the "
+        f"Nothing in {city} matches {' '.join(missing + w.unknown)!r}. Don't present the "
         f"alternatives as if they did. Cuisines here: {', '.join(cuisines)}."
     )
 
 
-def blocked_matches(about: list[Option]) -> list[BlockedMatch]:
-    seen = {base_name(o.dish.name): o.block.reason for o in about if o.block}
+def what_was_not_checked(w: Wishes) -> list[str]:
+    """Words we could not act on. Leaving them out in silence would look like a promise."""
+    notes = []
+    if w.unknown and w.dishes:
+        notes.append(
+            f"No menu mentions {_quoted(w.unknown)}, so these results leave it out. "
+            "Tell the user if it matters."
+        )
+    if w.cannot_check:
+        notes.append(
+            f"The menus don't say which dishes contain {_quoted(w.cannot_check)}, so this "
+            "could not be checked. Tell the user."
+        )
+    return notes
+
+
+def _quoted(words: list[str]) -> str:
+    return " or ".join(f"'{w}'" for w in words)
+
+
+def blocked_matches(found: list[Option]) -> list[BlockedMatch]:
+    seen = {base_name(o.dish.name): o.block.reason for o in found if o.block}
     return [BlockedMatch(name=name, reason=reason) for name, reason in seen.items()]
 
 
 def _why_not_that_place(
-    city: str, named: Named, w: Wishes, city_places: list[Restaurant], about: list[Option]
+    city: str, named: Named, w: Wishes, city_places: list[Restaurant], found: list[Option]
 ) -> str | None:
     nearby = [r for r in named.places if r.city == city]
     if not nearby:
@@ -53,8 +76,9 @@ def _why_not_that_place(
         return f"{note} Ask the user which place they mean."
     if not any(r.is_open for r in nearby):
         return f"{nearby[0].name} is closed and can't take orders right now."
-    if w.words and not about:
-        return f"{named.label} has no {' '.join(w.words)}. get_menu shows what it does have."
+    if not found and (w.dishes or w.unknown):
+        food = " or ".join(w.dishes or w.unknown)
+        return f"{named.label} has no {food}. get_menu shows what it does have."
     return None
 
 
@@ -85,9 +109,9 @@ def _missed_limits(w: Wishes, safe: list[Option]) -> list[str]:
     return missed
 
 
-def _why_blocked(about: list[Option]) -> str:
+def _why_blocked(found: list[Option]) -> str:
     names: dict[str, list[str]] = {}
-    for match in blocked_matches(about):
+    for match in blocked_matches(found):
         names.setdefault(match.reason, []).append(match.name)
     if not names:
         return "What matches goes against something else the user asked for. See alternatives."

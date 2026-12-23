@@ -4,6 +4,8 @@ There is no map service, so no extra key or limit to run into. Choosing an area 
 real coordinates, and that is what makes delivery times differ. The points are approximate.
 """
 
+import re
+
 _OTHER_NAMES = {
     "bangalore": "bengaluru",
     "bombay": "mumbai",
@@ -72,6 +74,23 @@ AREAS: dict[str, dict[str, tuple[float, float]]] = {
         "Velachery": (12.9815, 80.2180),
     },
 }
+
+
+def take_out_places(text: str, home: str) -> tuple[str, str | None]:
+    """Removes city and area names from a search, as in "best biryani in Hyderabad".
+
+    Also returns the other city if the text names one, because only `home` can be searched.
+    """
+    elsewhere = None
+    names = {name: key.title() for name, key in _OTHER_NAMES.items()}
+    for city, areas in AREAS.items():
+        names |= {city: city} | dict.fromkeys(areas, city)
+    for name in sorted(names, key=len, reverse=True):
+        without = re.sub(rf"\b(?:in |near |at |around )?{name}\b", " ", text, flags=re.IGNORECASE)
+        if without != text and names[name] != home:
+            elsewhere = names[name]
+        text = without
+    return text, elsewhere
 
 
 def city_key(name: str) -> str:

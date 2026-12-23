@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 from app.core import diet
 from app.core.recommend import base_name
-from app.core.wishes import SortBy, Wishes, cuisine_tokens, tokens
+from app.core.wishes import MEAT, SortBy, Wishes
 from app.models import Dish, Restaurant
 
 
@@ -19,27 +19,56 @@ class Option(NamedTuple):
     block: diet.Block | None
     score: float
     why: list[str]
+    ordered_before: bool
+    words: frozenset[str]  # its name and its cuisine
 
 
-def has_words(o: Option, words: list[str]) -> bool:
+def matches(o: Option, phrase: str) -> bool:
+    words = phrase.split()
     return overlap(o, words) == len(words)
 
 
 def overlap(o: Option, words: Iterable[str]) -> int:
-    """How many of the words this dish answers to, by its name or its cuisine."""
-    known = set(tokens(o.dish.name)) | cuisine_tokens(o.restaurant.cuisine)
-    return sum(w in known or (len(w) >= 4 and any(k.startswith(w) for k in known)) for w in words)
+    """How many of the words this dish answers to."""
+    return sum(
+        w in o.words or (len(w) >= 4 and any(k.startswith(w) for k in o.words)) for w in words
+    )
+
+
+def about(options: list[Option], w: Wishes) -> list[Option]:
+    """The dishes the words point at, before any limit on price or time.
+
+    "Chicken, biryani" means one dish, "dosa and vada" means two. So we first look for a dish
+    that matches everything, and only then for dishes that match one of the parts. In "chicken
+    biryani and a veg biryani" one part contains the other, so those are two from the start.
+    """
+    if w.usual:
+        options = [o for o in options if o.ordered_before]
+    if not w.dishes:
+        return [] if w.unknown else options
+    parts = [set(dish.split()) for dish in w.dishes]
+    separate = any(a < b for a in parts for b in parts)
+    everything = " ".join(w.dishes)
+    return [o for o in options if not separate and matches(o, everything)] or [
+        o for o in options if any(matches(o, dish) for dish in w.dishes)
+    ]
 
 
 def is_wanted_food(o: Option, w: Wishes) -> bool:
     """What the person asked for now, on top of their profile."""
     if w.diet == "nonveg" and o.dish.veg_type != "nonveg":
         return False
-    if w.diet and not diet.fits_diet(w.diet, o.dish):
+    if w.diet and not diet.fits_diet(w.diet, o.dish) and not _asked_for_by_name(o, w):
         return False
     if diet.dish_allergens(o.dish) & set(w.avoid_allergens):
         return False
     return not overlap(o, w.avoid_words)
+
+
+def _asked_for_by_name(o: Option, w: Wishes) -> bool:
+    """In "two chicken biryanis and one veg biryani", the veg is only about the second dish."""
+    with_meat = [dish for dish in w.dishes if MEAT & set(dish.split())]
+    return 0 < len(with_meat) < len(w.dishes) and any(matches(o, dish) for dish in with_meat)
 
 
 def within_limits(o: Option, w: Wishes) -> bool:
@@ -50,6 +79,15 @@ def within_limits(o: Option, w: Wishes) -> bool:
         and (w.min_spice_level is None or o.dish.spice_level >= w.min_spice_level)
         and (w.max_spice_level is None or o.dish.spice_level <= w.max_spice_level)
     )
+
+
+def add_cuisine(w: Wishes, kitchen: Wishes) -> None:
+    """A dish has to match the words and the cuisine."""
+    if kitchen.dishes:
+        w.dishes = [f"{dish} {k}".strip() for dish in w.dishes or [""] for k in kitchen.dishes]
+    elif kitchen.unknown:  # "Italian": nothing here can match
+        w.dishes, w.unknown = [], kitchen.unknown
+    w.diet = w.diet or kitchen.diet
 
 
 def tighten(w: Wishes, **limits: float | None) -> None:
@@ -66,7 +104,7 @@ def tighten(w: Wishes, **limits: float | None) -> None:
 def rank(o: Option, order: SortBy, asked: set[str]) -> tuple:
     """`asked` puts Veg Dum Biryani before Paneer Biryani when someone says "veg biryani"."""
     first = {"price": o.dish.price, "eta": o.eta_minutes, "rating": -o.dish.rating}.get(order, 0)
-    return first, -len(asked & set(tokens(o.dish.name))), -o.score, o.dish.id
+    return first, -len(asked & o.words), -o.score, o.dish.id
 
 
 def missed_by(o: Option, w: Wishes) -> float:

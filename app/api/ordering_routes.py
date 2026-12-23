@@ -62,8 +62,7 @@ async def get_catalogue(user: CurrentUser) -> Catalogue:
 @router.get("/understand")
 async def understand(user: CurrentUser, q: Annotated[str, Query(max_length=300)]) -> Wishes:
     """Reads "spicy veg under 300" as filters."""
-    async with db.transaction() as session:
-        return await catalog.understand(session, q)
+    return catalog.understand(q)
 
 
 @router.get("/restaurants")
