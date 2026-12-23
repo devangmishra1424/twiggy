@@ -23,6 +23,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app import db
 from app.api.deps import Bearer, CurrentUser, RateLimit
+from app.config import get_settings
 from app.core.errors import RuleError
 from app.genie import agent, memory
 from app.genie.memory import ChatLine
@@ -30,7 +31,7 @@ from app.genie.memory import ChatLine
 router = APIRouter(prefix="/api/chat", tags=["genie"])
 logger = logging.getLogger(__name__)
 LONGEST_ANSWER_SECONDS = 90
-few_messages = RateLimit(60)
+few_messages = RateLimit(get_settings().chat_messages_per_minute)
 
 _answering: set[str] = set()  # users whose message is being answered now
 _tasks: set[asyncio.Task] = set()  # asyncio itself doesn't keep running tasks alive

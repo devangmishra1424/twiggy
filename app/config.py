@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     other_base_url: str = ""
     other_api_key: str = ""
 
+    # From one address. The evals need more.
+    chat_messages_per_minute: int = 60
+
     # Web and MCP tokens last past the 31 January review window.
     token_ttl_days: int = 60
     eval_token_ttl_days: int = 7

@@ -31,6 +31,9 @@ jobs:
       - run: pytest -q
         env:
           TEST_DATABASE_URL: ${{ matrix.url }}
+      - run: python -m evals.run plain hijacked # whole conversations, judged from the dataset
+        env:
+          DATABASE_URL: ""
 
   windows: # development happens on Windows, which has no time zone data, among other things
     runs-on: windows-latest
