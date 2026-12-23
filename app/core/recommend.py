@@ -5,8 +5,8 @@ sentence, and there is nothing to train on eight cuisines and a handful of order
 """
 
 from collections import Counter
+from datetime import timedelta, timezone
 from typing import NamedTuple
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +15,8 @@ from app.core import clock
 from app.core.views import rupees
 from app.models import Dish, Order, OrderItem, Restaurant, User
 
-INDIA = ZoneInfo("Asia/Kolkata")
+# Always the same offset, as India has no summer time. Windows has no "Asia/Kolkata" to look up.
+INDIA = timezone(timedelta(hours=5, minutes=30))
 _GOOD_FOR = {
     "breakfast": {"South Indian", "Healthy"},
     "lunch": {"Biryani", "North Indian", "Healthy"},

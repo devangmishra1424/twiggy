@@ -189,6 +189,8 @@ async def test_live_tracking(http, eval_token, monkeypatch):
     live = http.stream("GET", f"/api/orders/{order_id}/live", headers=headers)
     async with asyncio.timeout(10), live as reply:  # the stream has to end by itself
         assert reply.headers["content-type"].startswith("text/event-stream")
+        assert "gzip" in reply.request.headers["accept-encoding"]
+        assert "content-encoding" not in reply.headers  # compressing would hold events back
         async for line in reply.aiter_lines():
             if line.startswith("data: "):
                 seen.append(json.loads(line.removeprefix("data: "))["status"])
