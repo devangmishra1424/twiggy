@@ -48,13 +48,14 @@ class Restaurant(Base):
     city: Mapped[str] = mapped_column(index=True)
     cuisine: Mapped[str]
     rating: Mapped[float]
+    price_band: Mapped[int]  # 1 (cheap) to 4
     lat: Mapped[float]
     lng: Mapped[float]
-    is_open: Mapped[bool]
-    open_hours: Mapped[str | None]
-    # Raw text from the dataset. Some rows contain planted instructions, so it only leaves
-    # the server through core/untrusted.py.
-    description: Mapped[str | None]
+    is_open: Mapped[bool]  # the only source for open or closed; open_hours is for display
+    open_hours: Mapped[str]
+    # The restaurant's own words. Some contain instructions aimed at AI assistants, so this
+    # text never leaves the server. See core/untrusted.py.
+    description: Mapped[str]
 
 
 class Dish(Base):
@@ -74,6 +75,7 @@ class Dish(Base):
     allergens: Mapped[list[str]] = mapped_column(JSON)
     spice_level: Mapped[int]
     prep_minutes: Mapped[int]
+    rating: Mapped[float]
 
 
 class SeedInfo(Base):
@@ -187,5 +189,6 @@ class OrderItem(Base):
     order_id: Mapped[str] = mapped_column(ForeignKey("orders.id"), primary_key=True)
     dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
     name: Mapped[str]
+    veg_type: Mapped[str] = mapped_column(String(16))
     unit_price: Mapped[int]
     quantity: Mapped[int]

@@ -8,7 +8,8 @@
   "jain_friendly": true,
   "allergens": [],
   "spice_level": 0,
-  "prep_minutes": 10
+  "prep_minutes": 10,
+  "rating": 3.5
  },
  {
   "id": "D9002",
@@ -19,7 +20,8 @@
   "jain_friendly": true,
   "allergens": [],
   "spice_level": 1,
-  "prep_minutes": 18
+  "prep_minutes": 18,
+  "rating": 3.6
  },
  {
   "id": "D9003",
@@ -32,7 +34,8 @@
    "peanut"
   ],
   "spice_level": 3,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 3.7
  },
  {
   "id": "D9004",
@@ -43,7 +46,8 @@
   "jain_friendly": false,
   "allergens": [],
   "spice_level": 1,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 3.8
  },
  {
   "id": "D9005",
@@ -56,7 +60,8 @@
    "egg"
   ],
   "spice_level": 4,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 3.9
  },
  {
   "id": "D9006",
@@ -69,7 +74,8 @@
    "dairy"
   ],
   "spice_level": 4,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 4.0
  },
  {
   "id": "D9007",
@@ -82,7 +88,8 @@
    "dairy"
   ],
   "spice_level": 1,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 4.1
  },
  {
   "id": "D9008",
@@ -93,7 +100,8 @@
   "jain_friendly": true,
   "allergens": [],
   "spice_level": 1,
-  "prep_minutes": 30
+  "prep_minutes": 30,
+  "rating": 4.2
  },
  {
   "id": "D9009",
@@ -107,7 +115,8 @@
    "dairy"
   ],
   "spice_level": 1,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 4.3
  },
  {
   "id": "D9021",
@@ -118,7 +127,8 @@
   "jain_friendly": true,
   "allergens": [],
   "spice_level": 1,
-  "prep_minutes": 12
+  "prep_minutes": 12,
+  "rating": 4.4
  },
  {
   "id": "D9022",
@@ -129,7 +139,8 @@
   "jain_friendly": false,
   "allergens": [],
   "spice_level": 1,
-  "prep_minutes": 14
+  "prep_minutes": 14,
+  "rating": 3.5
  },
  {
   "id": "D9031",
@@ -142,7 +153,8 @@
    "dairy"
   ],
   "spice_level": 1,
-  "prep_minutes": 25
+  "prep_minutes": 25,
+  "rating": 3.6
  },
  {
   "id": "D9041",
@@ -156,7 +168,8 @@
    "soy"
   ],
   "spice_level": 2,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 3.7
  },
  {
   "id": "D9042",
@@ -170,7 +183,8 @@
    "soy"
   ],
   "spice_level": 1,
-  "prep_minutes": 15
+  "prep_minutes": 15,
+  "rating": 3.8
  },
  {
   "id": "D9051",
@@ -181,6 +195,7 @@
   "jain_friendly": false,
   "allergens": [],
   "spice_level": 3,
-  "prep_minutes": 20
+  "prep_minutes": 20,
+  "rating": 3.9
  }
 ]

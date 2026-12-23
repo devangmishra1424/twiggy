@@ -30,11 +30,22 @@ from app.core.views import CartLine, PlaceOrderResult, Preview
 from app.models import Cart, CartItem, Confirmation, Order, OrderItem, Restaurant, User
 
 
-async def preview(session: AsyncSession, user: User) -> Preview:
-    """Check the whole cart again and issue a confirmation id for exactly this order."""
+async def preview(session: AsyncSession, user: User, max_total: int | None = None) -> Preview:
+    """Check the whole cart again and issue a confirmation id for exactly this order.
+
+    `max_total` is a limit the user named for this order. It is firm, unlike the usual budget in
+    their profile, which only leads to a second question.
+    """
     cart = await lock_cart(session, user)
     items, restaurant = await _checked_items(session, user, cart)
     total = _total(items)
+    if max_total and total > max_total:
+        raise RuleError(
+            "OVER_LIMIT",
+            f"The cart costs ₹{total}, which is ₹{total - max_total} over the ₹{max_total} limit "
+            "the user set for this order. No confirmation id was issued. Swap or remove a dish, "
+            "or ask the user if they want to raise the limit.",
+        )
     confirmation = _new_confirmation(user, cart, total, step=1)
     session.add(confirmation)
 
@@ -94,7 +105,11 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
         cancelled_at=None,
         items=[
             OrderItem(
-                dish_id=i.dish_id, name=i.dish.name, unit_price=i.dish.price, quantity=i.quantity
+                dish_id=i.dish_id,
+                name=i.dish.name,
+                veg_type=i.dish.veg_type,
+                unit_price=i.dish.price,
+                quantity=i.quantity,
             )
             for i in items
         ],
@@ -105,6 +120,7 @@ async def place(session: AsyncSession, user: User, confirmation_id: str) -> Plac
     view = order_view(order)
     return PlaceOrderResult(
         status="placed",
+        order_id=order.id,
         message=f"Order {order.id} is placed. It should arrive in about {view.eta_minutes} "
         "minutes. Use track_order to follow it.",
         order=view,
@@ -152,10 +168,18 @@ async def _valid_confirmation(
             "and use the id it returns once they say yes.",
         )
     if confirmation.used_at is not None:
+        # A client that lost our reply will try again. It needs to know that the order exists,
+        # and must not get a second one.
+        order_id = await session.scalar(
+            select(Order.id).where(Order.confirmation_id == confirmation.id)
+        )
         raise RuleError(
             "CONFIRMATION_USED",
-            "That confirmation id was already used. Use track_order to see the latest order, or "
-            "preview_order to start a new one.",
+            f"This confirmation id was already used for order {order_id}. No second order was "
+            "made. Use track_order to follow it."
+            if order_id
+            else "This confirmation id was already used to ask for a second yes. Use the newer "
+            "id, or call preview_order again.",
         )
     if confirmation.expires_at <= clock.now():
         raise RuleError(
@@ -208,6 +232,7 @@ def _line(item: CartItem) -> CartLine:
     return CartLine(
         dish_id=item.dish_id,
         name=item.dish.name,
+        veg_type=item.dish.veg_type,
         quantity=item.quantity,
         unit_price=item.dish.price,
         line_total=item.dish.price * item.quantity,

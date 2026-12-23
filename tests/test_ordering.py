@@ -49,8 +49,8 @@ async def test_make_it_two_swap_and_remove(new_user, run):
 async def test_quantity_limits(new_user, run):
     user = await new_user()
     await refused("BAD_QUANTITY", run(cart.change_cart, user, "D9001", 0))
-    await refused("TOO_MANY", run(cart.change_cart, user, "D9001", 21))
-    await run(cart.change_cart, user, "D9001", 20)
+    await refused("TOO_MANY", run(cart.change_cart, user, "D9001", 51))
+    await run(cart.change_cart, user, "D9001", 50)
     await refused("TOO_MANY", run(cart.change_cart, user, "D9001", 1))
 
 

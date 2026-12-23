@@ -5,12 +5,12 @@ from typing import Literal
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import catalog, diet
+from app.core import catalog, diet, eta
 from app.core.errors import RuleError
 from app.core.views import CartLine, CartView
 from app.models import Cart, CartItem, Dish, Restaurant, User
 
-MAX_QUANTITY = 20
+MAX_QUANTITY = 50
 Mode = Literal["add", "set"]
 
 
@@ -117,6 +117,7 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
         CartLine(
             dish_id=i.dish_id,
             name=i.dish.name,
+            veg_type=i.dish.veg_type,
             quantity=i.quantity,
             unit_price=i.dish.price,
             line_total=i.dish.price * i.quantity,
@@ -126,6 +127,11 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
     total = sum(line.line_total for line in lines)
     over = over_budget_by(user, total)
     restaurant = await session.get(Restaurant, items[0].dish.restaurant_id) if items else None
+
+    minutes = None
+    if restaurant:
+        travel = eta.travel_minutes(restaurant.lat, restaurant.lng, user.lat, user.lng)
+        minutes = max(i.dish.prep_minutes for i in items) + travel
 
     note = None
     if not items:
@@ -140,6 +146,7 @@ async def cart_view(session: AsyncSession, user: User, cart: Cart | None = None)
         restaurant_name=restaurant.name if restaurant else None,
         items=lines,
         total=total,
+        eta_minutes=minutes,
         budget=user.budget,
         over_budget_by=over,
         note=note,

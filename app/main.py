@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -56,6 +57,7 @@ app = FastAPI(title="Twiggy", version="1.0.0", lifespan=lifespan)
 app.include_router(account_routes.router)
 app.include_router(ordering_routes.router)
 
+app.add_middleware(GZipMiddleware)
 app.add_middleware(ServeMcp, mcp_app=mcp_app)
 # Browser-based MCP clients call from other origins. That is safe here because we use bearer
 # tokens and no cookies, so another site can't act as a logged-in user.

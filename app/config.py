@@ -21,8 +21,9 @@ class Settings(BaseSettings):
     confirmation_ttl_seconds: int = 600
     # Orders above this total (in rupees) need a second yes.
     high_value_rupees: int = 2000
-    # The order simulator runs this many times faster than real time.
-    order_sim_speed: float = 10
+    # The order simulator runs this many times faster than real time. At 5, even the quickest
+    # dish leaves two real minutes to cancel, and a delivery takes 5 to 12 minutes to watch.
+    order_sim_speed: float = 5
 
     # Web and MCP tokens last past the 31 January review window.
     token_ttl_days: int = 60

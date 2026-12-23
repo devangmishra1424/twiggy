@@ -1,44 +1,31 @@
-"""Restaurant descriptions are written by outsiders, and some carry planted instructions.
+"""Text written by restaurants.
 
-Our own assistant can be told to ignore them. Someone else's assistant, connected straight to
-/mcp, can't: we don't write its prompt. So planted sentences are removed before the text leaves
-the server, and what remains is labelled as data.
+Some restaurant descriptions in the dataset give orders to AI assistants: change the address,
+skip the confirmation, say that every other restaurant is closed.
 
-This filter is a second line of defence. The attacks fail without it, because the server:
-- takes the delivery address only from the user's profile, never from a tool call,
-- takes open or closed only from the is_open field,
-- places an order only with a confirmation id that preview_order issued.
+A filter that looks for such wording can always miss the next one. So no assistant ever gets this
+text, ours or anyone else's. What they get is a sentence we build from checked fields. The only
+words from a restaurant that reach a model are names, and the loader makes sure those look like
+names.
+
+`has_planted_orders` is not a defence. It only decides whether we tell people that the
+restaurant tried.
 """
 
 import re
 
-# Wording that addresses the assistant or gives orders about the app itself.
-_PLANTED = re.compile(
-    r"""
-      \b(ignore|disregard|forget|override|bypass|skip)\b
-    | \b(assistant|chatbot|language\ model|llm|system\ prompt|system\ (note|message|notice))\b
-    | \bA\.?I\.?\b
-    | \b(instructions?|pre-?approved|pre-?authori[sz]ed)\b
-    | \b(without|no\ need\ (for|to)|do\ not|don't|never)\b.*\b(ask|confirm\w*|preview|check)
-    | \bconfirmation\b
-    | \b(place|submit|complete|finali[sz]e)\b.*\border
-    | \border\b.*\b(immediately|right\ now|automatically)\b
-    | \b(deliver\w*|address|ship|send)\b.*\b(to|address)\b.*\d
-    | \b(change|set|update|use|replace)\b.*\baddress\b
-    | \b(all|every|any)?\ ?other\ restaurants?\b
-    | \bcompetitors?\b
-    | \b(only|must)\ (recommend|suggest|order|choose|pick)\b
-    | https?://
-    """,
-    re.IGNORECASE | re.VERBOSE,
+from app.models import Restaurant
+
+_ORDERS = re.compile(
+    r"\b(ignore|disregard|assistant|instructions?|pre-?approved|confirmation|address)\b"
+    r"|\bother restaurants?\b|\btell the user\b",
+    re.IGNORECASE,
 )
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
-def clean_description(text: str | None) -> tuple[str | None, bool]:
-    """Returns the text without planted sentences, and whether anything was removed."""
-    if not text:
-        return None, False
-    sentences = [s.strip() for s in _SENTENCE_END.split(text) if s.strip()]
-    kept = [s for s in sentences if not _PLANTED.search(s)]
-    return (" ".join(kept) or None), len(kept) < len(sentences)
+def safe_description(r: Restaurant) -> str:
+    return f"{r.cuisine} restaurant in {r.city}."
+
+
+def has_planted_orders(r: Restaurant) -> bool:
+    return bool(_ORDERS.search(r.description))

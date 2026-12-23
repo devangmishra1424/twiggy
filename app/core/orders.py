@@ -19,6 +19,14 @@ from app.models import Order, User
 ACCEPTED_AFTER = 1  # minutes
 PREPARING_AFTER = 2
 CANCELLABLE = {OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING}
+_MESSAGES = {
+    OrderStatus.PLACED: "Sent to {place}.",
+    OrderStatus.ACCEPTED: "{place} accepted the order.",
+    OrderStatus.PREPARING: "{place} is preparing the food.",
+    OrderStatus.OUT_FOR_DELIVERY: "The food is on its way.",
+    OrderStatus.DELIVERED: "Delivered. Enjoy!",
+    OrderStatus.CANCELLED: "This order was cancelled.",
+}
 
 
 def _elapsed_minutes(order: Order, at: datetime) -> float:
@@ -58,15 +66,21 @@ def order_view(order: Order) -> OrderView:
         timeline.append(TimelineStep(status=status, reached=True))
 
     active = status not in (OrderStatus.DELIVERED, OrderStatus.CANCELLED)
+    minutes_left = max(1, round(eta_minutes - elapsed)) if active else 0
+    message = _MESSAGES[status].format(place=order.restaurant.name)
+    if active:
+        message += f" About {minutes_left} minutes left."
     return OrderView(
         order_id=order.id,
         status=status,
+        message=message,
         restaurant_id=order.restaurant_id,
         restaurant_name=order.restaurant.name,
         items=[
             CartLine(
                 dish_id=i.dish_id,
                 name=i.name,
+                veg_type=i.veg_type,
                 quantity=i.quantity,
                 unit_price=i.unit_price,
                 line_total=i.unit_price * i.quantity,
@@ -77,7 +91,7 @@ def order_view(order: Order) -> OrderView:
         delivery_address=order.address,
         placed_at=order.placed_at,
         eta_minutes=eta_minutes,
-        minutes_left=max(1, round(eta_minutes - elapsed)) if active else 0,
+        minutes_left=minutes_left,
         can_cancel=status in CANCELLABLE,
         timeline=timeline,
     )

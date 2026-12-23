@@ -10,7 +10,16 @@ from app.api.deps import CurrentUser
 from app.core import cart, catalog, checkout, orders
 from app.core.diet import ALLERGENS, DIETS
 from app.core.places import AREAS
-from app.core.views import CartView, Menu, OrderView, PlaceOrderResult, Preview, SearchResult
+from app.core.views import (
+    CartView,
+    Catalogue,
+    Menu,
+    OrderView,
+    PlaceOrderResult,
+    Preview,
+    SearchResult,
+)
+from app.core.wishes import SortBy, Wishes
 
 router = APIRouter(prefix="/api", tags=["ordering"])
 
@@ -20,6 +29,10 @@ class CartChange(BaseModel):
     quantity: int = Field(default=1, ge=0, le=cart.MAX_QUANTITY)
     mode: cart.Mode = "add"
     start_new_cart: bool = False
+
+
+class PreviewOrder(BaseModel):
+    max_total: int | None = Field(default=None, gt=0)
 
 
 class PlaceOrder(BaseModel):
@@ -39,6 +52,20 @@ async def choices() -> Meta:
     return Meta(cities=cities, diets=list(DIETS), allergens=list(ALLERGENS))
 
 
+@router.get("/catalogue")
+async def get_catalogue(user: CurrentUser) -> Catalogue:
+    """Every dish in the user's city, about 500, so filters and sliders react at once."""
+    async with db.transaction() as session:
+        return await catalog.catalogue(session, user)
+
+
+@router.get("/understand")
+async def understand(user: CurrentUser, q: Annotated[str, Query(max_length=300)]) -> Wishes:
+    """Reads "spicy veg under 300" as filters."""
+    async with db.transaction() as session:
+        return await catalog.understand(session, q)
+
+
 @router.get("/restaurants")
 async def search_restaurants(
     user: CurrentUser,
@@ -48,7 +75,9 @@ async def search_restaurants(
     max_price: Annotated[int | None, Query(gt=0)] = None,
     min_rating: Annotated[float | None, Query(ge=0, le=5)] = None,
     max_eta: Annotated[int | None, Query(gt=0)] = None,
-    sort_by: catalog.SortBy = "rating",
+    min_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
+    max_spice: Annotated[int | None, Query(ge=0, le=5)] = None,
+    sort_by: SortBy | None = None,
     limit: Annotated[int, Query(ge=1, le=20)] = 20,
 ) -> SearchResult:
     async with db.transaction() as session:
@@ -61,6 +90,8 @@ async def search_restaurants(
             max_price=max_price,
             min_rating=min_rating,
             max_eta_minutes=max_eta,
+            min_spice_level=min_spice,
+            max_spice_level=max_spice,
             sort_by=sort_by,
             limit=limit,
         )
@@ -100,9 +131,9 @@ async def change_cart(change: CartChange, user: CurrentUser) -> CartView:
 
 
 @router.post("/orders/preview")
-async def preview_order(user: CurrentUser) -> Preview:
+async def preview_order(user: CurrentUser, body: PreviewOrder | None = None) -> Preview:
     async with db.transaction() as session:
-        return await checkout.preview(session, user)
+        return await checkout.preview(session, user, body.max_total if body else None)
 
 
 @router.post("/orders")

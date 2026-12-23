@@ -135,7 +135,8 @@ async def test_eval_token_refuses_what_we_cannot_honour(http, bad):
 async def test_ordering_over_rest(http, eval_token):
     headers = bearer(await eval_token(diet="veg", allergens=["peanut"]))
 
-    found = await http.get("/api/restaurants", params={"q": "dosa", "veg": True}, headers=headers)
+    query = {"q": "dosa", "veg": True, "sort_by": "rating"}
+    found = await http.get("/api/restaurants", params=query, headers=headers)
     assert found.json()["restaurants"][0]["restaurant_id"] == "R901"
     menu = await http.get("/api/restaurants/R901/menu", params={"max_spice": 0}, headers=headers)
     assert [d["dish_id"] for d in menu.json()["dishes"]] == ["D9001"]

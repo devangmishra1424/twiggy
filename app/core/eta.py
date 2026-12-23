@@ -4,7 +4,7 @@ from math import asin, ceil, cos, radians, sin, sqrt
 
 EARTH_RADIUS_KM = 6371
 ROAD_FACTOR = 1.3  # roads are longer than a straight line
-CITY_SPEED_KMH = 20  # a scooter in city traffic
+CITY_SPEED_KMH = 25  # a scooter in city traffic
 
 
 def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:

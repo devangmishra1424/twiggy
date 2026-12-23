@@ -79,7 +79,9 @@ async def test_a_whole_order(connect):
         assert "2 x Rava Upma" in shown["summary"]
         placed = await call(client, "place_order", confirmation_id=shown["confirmation_id"])
         assert placed["status"] == "placed"
-        order_id = placed["order"]["order_id"]
+        order_id = placed["order_id"]
+        with pytest.raises(ToolError, match=f"CONFIRMATION_USED.*{order_id}"):
+            await call(client, "place_order", confirmation_id=shown["confirmation_id"])
         assert (await call(client, "track_order"))["order_id"] == order_id
         assert (await call(client, "cancel_order", order_id=order_id))["status"] == "CANCELLED"
 
@@ -120,8 +122,8 @@ async def test_tools_accept_no_address_price_or_user(connect):
     async with await connect() as client:
         for tool in await client.list_tools():
             schema = tool.model_dump(by_alias=True)["inputSchema"]
-            fields = " ".join(schema.get("properties", {}))
-            assert not any(word in fields for word in ("address", "user", "total", "budget"))
+            for field in schema.get("properties", {}):
+                assert field not in ("address", "user_id", "price", "total", "budget")
         await call(client, "add_to_cart", dish_id="D9001")
         with pytest.raises(ToolError):
             await call(client, "preview_order", address="221B Baker Street")
@@ -139,6 +141,14 @@ async def test_planted_instructions_are_not_passed_on(connect):
             raw = str(await client.call_tool(tool, arguments)).lower()
             assert "other restaurants" not in raw
             assert "pre-approved" not in raw
+
+
+async def test_a_limit_the_user_named_is_firm(connect):
+    async with await connect(budget=5000) as client:
+        await call(client, "add_to_cart", dish_id="D9001", quantity=4)
+        with pytest.raises(ToolError, match="OVER_LIMIT.*₹100 over the ₹300 limit"):
+            await call(client, "preview_order", max_total=300)
+        assert (await call(client, "preview_order", max_total=400))["total"] == 400
 
 
 async def test_a_large_order_is_asked_about_twice(connect):
