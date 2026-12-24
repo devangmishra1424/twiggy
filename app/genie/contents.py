@@ -22,7 +22,7 @@ _ASKING = frozenset(
     "contains containing made with without in of free from for the a an or and dish dishes food "
     "was were did "
     "what whats which how many much s pure friendly good ok okay kya hai hain me mein isme ismein "
-    "usme usmein iss ye yeh".split()
+    "usme usmein iss ye yeh bhi dala dali hota hoti".split()
 )
 FEW = 5  # names in one sentence
 _EVERYTHING = {"allergen", "ingredient", "inside", "safe"}
@@ -39,6 +39,7 @@ _ONE_WORD = (
     (r"\bnon[ -]veg", "nonveg"),
     (r"\beggless\b", "egg"),
     (r"\bvegan\b", "veg dairy egg"),
+    (r"\b(?:toh? )?(?:nahin? )?hai na\b|\btoh? nahin? hai\b", "hai kya"),  # "no nuts, right?"
 )
 # "Is there any paneer dosa without egg?" is about dishes that are not there yet, and "is the large
 # dosa spicy?" is not about the regular one.
@@ -65,7 +66,7 @@ def read(text: str) -> Question | None:
     allergens = [w for w in words if diet.allergens_named(w)]
     unstated = [w for w in dict.fromkeys(words) if is_unstated(w)]
     rest = [usual_spelling(w) for w in words if w not in {*allergens, *unstated}]
-    what_is_it = not words and re.match(r"\W*(?:whats?|kya)\b", text)
+    what_is_it = not words and re.search(r"^\W*whats?\b|\bkya\b", text)
     asked = Question(
         allergens=[w.replace("treenut", "tree nut") for w in dict.fromkeys(allergens)],
         diets=list(dict.fromkeys(_DIETS[w] for w in rest if w in _DIETS)),

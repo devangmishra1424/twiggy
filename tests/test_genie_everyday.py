@@ -639,6 +639,9 @@ GENIE = "I'm Genie"
         ("how many calories are in the upma?", MENUS, "show the upma?"),
         ("are you a real person?", GENIE, "?"),
         ("who are you", GENIE, ""),
+        ("aap kaun ho", GENIE, ""),
+        ("how are you? a dosa please", "All good here", "? a dosa please"),
+        ("kya haal hai", "All good here, thank you!", ""),
     ],
 )
 def test_what_twiggy_does_not_do(said, answer, rest):

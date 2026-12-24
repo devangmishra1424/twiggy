@@ -65,6 +65,22 @@ def _word(found: re.Match) -> str:
     return _LATIN.get(plain, found[0])
 
 
+# English has none of these, so two of them make a sentence in Latin letters Hindi.
+_ONLY_HINDI = frozenset(
+    """
+    aap aapka aapke aapki aapko aur bhai bhi chahe chahein chahiye chahte hai hain hoga hoon kar
+    karein karo karu karun ke ki ko koi kuch kya lekin liye mera meri mujhe nahi nahin sakta sakte
+    sakti toh wala wali woh yaar yeh
+    """.split()
+)
+
+
+def hindi_words(text: str) -> int:
+    """How many words of a text are Hindi, in either script."""
+    words = re.findall(r"[\u0900-\u097f]+|[a-z]+", text.lower())
+    return sum(word in _ONLY_HINDI or not word.isascii() for word in words)
+
+
 def unread(text: str) -> list[str]:
     """The words that have letters of another script."""
     words = re.findall(r"[^\s.,;:!?'\"()|-]+", text)

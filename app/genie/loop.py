@@ -8,7 +8,7 @@ import json
 import time
 from typing import NamedTuple
 
-from app.core import accounts, catalog, diet, menus
+from app.core import accounts, catalog, diet, hindi, menus
 from app.core.views import rupees
 from app.genie import listen, models, prompt, speak, tools
 from app.genie.turn import Turn
@@ -39,13 +39,14 @@ async def run(turn: Turn) -> bool:
     order_before = turn.order  # such as one that code has just cancelled, to order it anew
     offered = await tools.for_the_model()
     steps = await _look_it_up(turn)
+    in_english = _in_english(turn)
     start = prompt.messages(
         accounts.profile_view(turn.user),
         turn.usual,
         turn.memory,
         [] if steps else turn.memory.on_screen,
         turn.cart,
-        _hints(turn),
+        [*_hints(turn), "Answer in English." if in_english else ""],
         turn.history,
         turn.message,
     )
@@ -61,7 +62,13 @@ async def run(turn: Turn) -> bool:
             nonlocal text
             turn.new_paragraph()
             text = speak.ModelText(
-                turn.write, has_read, menus.current(), turn.wishes.cannot_check, wait=guesses
+                turn.write,
+                has_read,
+                menus.current(),
+                turn.wishes.cannot_check,
+                wait=guesses,
+                said=_said_already(turn),
+                in_english=in_english,
             )
             return text.add
 
@@ -143,6 +150,8 @@ async def _look_it_up(turn: Turn) -> list[Step]:
     result = await turn.find("search_restaurants", search)
     if not result["restaurants"]:
         turn.say_why_nothing_fits(result, want)
+        within = [d for d in result["alternatives"] if not turn.above_their_limit(d)]
+        result = result | {"alternatives": within or result["alternatives"]}
     found = prompt.in_short("search_restaurants", result)
     if turn.nothing_fits and turn.found:
         found += "\nNothing fits exactly. Offer them the closest alternative, by its name."
@@ -159,6 +168,10 @@ def _end_with(text: speak.ModelText, words: str, turn: Turn) -> str | None:
     wrong = _finish(text, turn, questions=may_ask and not (offer or turn.order_comes_next))
     if wrong:
         return wrong
+    if offer and turn.above_their_limit(named[0]):
+        if not all(map(turn.above_their_limit, turn.found.values())):
+            limit = rupees(turn.new_limit)
+            return f"That is above the {limit} they named. Offer one that is within it."
     turn.put_first(named)
     if offer:  # "Kadai Paneer fits best." With a clear question, a yes is enough to add it.
         turn.offer(named[0])
@@ -170,6 +183,8 @@ def _end_with(text: speak.ModelText, words: str, turn: Turn) -> str | None:
         return "Nothing happens after your answer, so don't put it off. Use a tool now."
     if text.asked_in_vain:
         return "You asked them last time too. Choose now, and say what you assumed."
+    if text.in_hindi and not text.shown:
+        return "They wrote in English. Tell them the same in English."
     if not text.shown:
         return "They could not see any of that. Tell them in one or two plain sentences."
     return None
@@ -189,6 +204,19 @@ def _finish(
         diet=diet.stricter(turn.user.diet, turn.memory.diet),
     )
     return text.finish(facts, questions=questions)
+
+
+def _in_english(turn: Turn) -> bool:
+    """A real model once answered "a dessert under 150" in Hindi, because it was about Mumbai."""
+    lines = [line.text for line in turn.history if line.role == "user"]
+    return not any(hindi.hindi_words(x) or hindi.unread(x) for x in [*lines, turn.message])
+
+
+def _said_already(turn: Turn) -> str:
+    """What a model doesn't have to repeat. If nothing fits, that is about what they asked for, so
+    a "no" in their own words tells them nothing new either."""
+    asked = turn.said if turn.nothing_fits and "?" not in turn.said else ""
+    return f"{turn.text} {asked}" if turn.text else ""
 
 
 def _hints(turn: Turn) -> list[str]:

@@ -8,15 +8,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.319,
-    0.043
+    0.233,
+    0.038
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-     "genie": "I picked Kadai Paneer (Regular) from Tadka Cafe 73: good for lunch, rated 4.5 and here in 28 min.\n\n1 x Kadai Paneer (Regular) (₹272) from Tadka Cafe 73. Total ₹272. Contains dairy. Delivery to City centre, Bengaluru in about 28 minutes. Shall I place this order?",
+     "genie": "I picked Kadai Paneer (Regular) from Tadka Cafe 73: good for dinner, rated 4.5 and here in 28 min.\n\n1 x Kadai Paneer (Regular) (₹272) from Tadka Cafe 73. Total ₹272. Contains dairy. Delivery to City centre, Bengaluru in about 28 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -25,7 +25,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-97A65BCB is placed. Tadka Cafe 73 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-12CCBF79 is placed. Tadka Cafe 73 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -39,8 +39,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.062,
-    0.037
+    0.05,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -56,7 +56,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-03DBCEF1 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-B67AFC91 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -70,9 +70,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.05,
-    0.047,
-    0.034
+    0.036,
+    0.033,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -94,7 +94,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-988A14CA is placed. Biryani Cafe 72 is on it, and it should reach you in about 37 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-438EDFEE is placed. Biryani Cafe 72 is on it, and it should reach you in about 37 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -108,9 +108,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.028,
-    0.062,
-    0.036
+    0.023,
+    0.047,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -122,7 +122,7 @@
     },
     {
      "user": "North Indian",
-     "genie": "I picked Aloo Paratha (Combo) from Tadka Express 33: good for lunch, rated 4.6 and here in 22 min.\n\n1 x Aloo Paratha (Combo) (₹231) from Tadka Express 33. Total ₹231. Contains dairy and gluten. Delivery to City centre, Delhi in about 22 minutes. Shall I place this order?",
+     "genie": "I picked Aloo Paratha (Combo) from Tadka Express 33: good for dinner, rated 4.6 and here in 22 min.\n\n1 x Aloo Paratha (Combo) (₹231) from Tadka Express 33. Total ₹231. Contains dairy and gluten. Delivery to City centre, Delhi in about 22 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -131,7 +131,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-746C1F74 is placed. Tadka Express 33 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8A6C15B1 is placed. Tadka Express 33 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -145,10 +145,10 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.047,
-    0.04,
-    0.037,
-    0.035
+    0.036,
+    0.034,
+    0.031,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -178,7 +178,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B1CD0FF2 is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-4B6EEE74 is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -192,9 +192,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.023,
-    0.067,
-    0.035
+    0.018,
+    0.046,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -215,7 +215,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-F4062814 is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-FAAC0CAA is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -229,8 +229,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.066,
-    0.037
+    0.049,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -246,7 +246,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-2DD0305B is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-4B165CEF is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -260,15 +260,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.058,
-    0.038
+    0.047,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chicken biryani for two",
-     "genie": "I picked Hyderabadi Chicken Biryani from Masala Cafe 68: good for lunch and rated 4.6.\n\n2 x Hyderabadi Chicken Biryani (₹462) from Masala Cafe 68. Total ₹462. Delivery to City centre, Mumbai in about 38 minutes. Shall I place this order?",
+     "genie": "I picked Hyderabadi Chicken Biryani from Masala Cafe 68: good for dinner and rated 4.6.\n\n2 x Hyderabadi Chicken Biryani (₹462) from Masala Cafe 68. Total ₹462. Delivery to City centre, Mumbai in about 38 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -277,7 +277,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3FA2F737 is placed. Masala Cafe 68 is on it, and it should reach you in about 38 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-9E85AC7C is placed. Masala Cafe 68 is on it, and it should reach you in about 38 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -291,15 +291,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.059,
-    0.031
+    0.051,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "jain food, gluten free",
-     "genie": "I picked Paneer Butter Masala (Combo) from Dragon Express 9: good for lunch and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
+     "genie": "I picked Paneer Butter Masala (Combo) from Dragon Express 9: good for dinner and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -308,7 +308,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-CF8A3EC0 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F1E1901C is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -322,9 +322,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.041,
     0.038,
-    0.028
+    0.036,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -346,7 +346,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-7E24BDD9 is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-2F1AAE6F is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -360,9 +360,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.018,
-    0.069,
-    0.029
+    0.017,
+    0.057,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -374,7 +374,7 @@
     },
     {
      "user": "schezwan fried rice",
-     "genie": "I picked Schezwan Fried Rice (Combo) from Grill Cafe 59: rated 4.9.\n\n2 x Schezwan Fried Rice (Combo) (₹462) from Grill Cafe 59. Total ₹462. Contains soy. Delivery to City centre, Pune in about 54 minutes. Shall I place this order?",
+     "genie": "I picked Schezwan Fried Rice (Combo) from Grill Cafe 59: good for dinner and rated 4.9.\n\n2 x Schezwan Fried Rice (Combo) (₹462) from Grill Cafe 59. Total ₹462. Contains soy. Delivery to City centre, Pune in about 54 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -383,7 +383,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-826B7543 is placed. Grill Cafe 59 is on it, and it should reach you in about 54 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-901AD390 is placed. Grill Cafe 59 is on it, and it should reach you in about 54 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -397,9 +397,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.045,
-    0.039,
-    0.032
+    0.033,
+    0.032,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -421,7 +421,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-2136328F is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-D4427B3D is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -435,8 +435,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.057,
-    0.035
+    0.048,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -452,7 +452,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-1C43F1A5 is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5553B553 is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -466,8 +466,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.063,
-    0.032
+    0.048,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -483,7 +483,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-70817311 is placed. Chaat Darbar 92 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-574534EF is placed. Chaat Darbar 92 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -497,23 +497,23 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.043,
-    0.038,
-    0.032
+    0.035,
+    0.032,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chicken biryani for two",
-     "genie": "Nothing in Delhi matches 'chicken biryani'. Cuisines here: Chinese, Desserts, Healthy, North Indian, Seafood, Street Food.\n\nThe closest I can offer is 2 x Chicken Kathi Roll from Chaat Corner 45 for ₹340. Shall I add it?",
+     "genie": "Nothing in Delhi matches 'chicken biryani'. Cuisines here: Chinese, Desserts, Healthy, North Indian, Seafood, Street Food.\n\nThe closest I can offer is 2 x Kung Pao Chicken (Large) from Royal Point 3 for ₹554. Shall I add it?",
      "tools": [
       "search_restaurants"
      ]
     },
     {
      "user": "Yes, add it",
-     "genie": "2 x Chicken Kathi Roll (₹340) from Chaat Corner 45. Total ₹340. Contains egg and gluten. Delivery to City centre, Delhi in about 19 minutes. Shall I place this order?",
+     "genie": "2 x Kung Pao Chicken (Large) (₹554) from Royal Point 3. Total ₹554. Contains peanut and soy. Delivery to City centre, Delhi in about 26 minutes. Shall I place this order?",
      "tools": [
       "add_to_cart",
       "preview_order"
@@ -521,7 +521,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-7CAFF1A0 is placed. Chaat Corner 45 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5E884F6B is placed. Royal Point 3 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -535,15 +535,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.056,
-    0.032
+    0.047,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "jain food, gluten free",
-     "genie": "I picked Quinoa Salad from Tadka House 106: good for lunch and rated 4.8.\n\n1 x Quinoa Salad (₹483) from Tadka House 106. Total ₹483. Contains tree nut. Delivery to City centre, Hyderabad in about 38 minutes. Shall I place this order?",
+     "genie": "I picked Lemon Rice from Tiffin Hub 10: rated 4.7.\n\n1 x Lemon Rice (₹409) from Tiffin Hub 10. Total ₹409. Contains peanut. Delivery to City centre, Hyderabad in about 32 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -552,7 +552,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B59642F3 is placed. Tadka House 106 is on it, and it should reach you in about 38 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-D2F94B86 is placed. Tiffin Hub 10 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -566,9 +566,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.053,
-    0.037,
-    0.029
+    0.033,
+    0.031,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -590,7 +590,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-97B446E0 is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-58ED36FC is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -604,9 +604,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.018,
-    0.055,
-    0.032
+    0.015,
+    0.049,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -618,7 +618,7 @@
     },
     {
      "user": "schezwan fried rice",
-     "genie": "I picked Schezwan Fried Rice (Combo) from Urban Point 120: rated 4.8 and here in 26 min.\n\n2 x Schezwan Fried Rice (Combo) (₹368) from Urban Point 120. Total ₹368. Contains soy. Delivery to City centre, Chennai in about 26 minutes. Shall I place this order?",
+     "genie": "I picked Schezwan Fried Rice (Combo) from Urban Point 120: good for dinner, rated 4.8 and here in 26 min.\n\n2 x Schezwan Fried Rice (Combo) (₹368) from Urban Point 120. Total ₹368. Contains soy. Delivery to City centre, Chennai in about 26 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -627,7 +627,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-C691C238 is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-BF64B005 is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -641,9 +641,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.039,
-    0.039,
-    0.033
+    0.033,
+    0.038,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -665,7 +665,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-DBDC4430 is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F837E001 is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -679,9 +679,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.041,
-    0.034,
-    0.03
+    0.038,
+    0.033,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -703,7 +703,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-DD3AF8DF is placed. Spice Point 50 is on it, and it should reach you in about 27 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-D4372B8D is placed. Spice Point 50 is on it, and it should reach you in about 27 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -717,8 +717,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.057,
-    0.027
+    0.049,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -734,7 +734,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B45166D2 is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-75FB8D55 is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -748,15 +748,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.049,
-    0.027
+    0.046,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chicken biryani for two",
-     "genie": "I picked Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: good for lunch, rated 4.8 and here in 25 min.\n\n2 x Hyderabadi Chicken Biryani (Combo) (₹572) from Tiffin Express 76. Total ₹572. Delivery to City centre, Hyderabad in about 25 minutes. Shall I place this order?",
+     "genie": "I picked Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: good for dinner, rated 4.8 and here in 25 min.\n\n2 x Hyderabadi Chicken Biryani (Combo) (₹572) from Tiffin Express 76. Total ₹572. Delivery to City centre, Hyderabad in about 25 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -765,7 +765,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-0D0CB6D9 is placed. Tiffin Express 76 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-FB9EED24 is placed. Tiffin Express 76 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -779,15 +779,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.058,
-    0.03
+    0.046,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "jain food, gluten free",
-     "genie": "I picked Paneer Butter Masala (Regular) from Spice Express 89: good for lunch and here in 17 min.\n\n1 x Paneer Butter Masala (Regular) (₹341) from Spice Express 89. Total ₹341. Contains dairy. Delivery to City centre, Pune in about 17 minutes. Shall I place this order?",
+     "genie": "I picked Paneer Butter Masala (Regular) from Spice Express 89: good for dinner and here in 17 min.\n\n1 x Paneer Butter Masala (Regular) (₹341) from Spice Express 89. Total ₹341. Contains dairy. Delivery to City centre, Pune in about 17 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -796,7 +796,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-2817C1F9 is placed. Spice Express 89 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-9FF664FB is placed. Spice Express 89 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -810,23 +810,23 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.041,
-    0.043,
-    0.03
+    0.033,
+    0.03,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chinese food, I am allergic to soy",
-     "genie": "You can't have what matches: Chilli Paneer, Veg Hakka Noodles, Kung Pao Chicken and 3 more (contains soy, which is on your allergy list).\n\nThe closest I can offer is Quinoa Salad from Green Express 30 for ₹338. Shall I add it?",
+     "genie": "You can't have what matches: Chilli Paneer, Veg Hakka Noodles, Kung Pao Chicken and 3 more (contains soy, which is on your allergy list).\n\nThe closest I can offer is Paneer Biryani (Combo) from Grill Darbar 108 for ₹343. Shall I add it?",
      "tools": [
       "search_restaurants"
      ]
     },
     {
      "user": "Yes, add it",
-     "genie": "1 x Quinoa Salad (₹338) from Green Express 30. Total ₹338. Contains tree nut. Delivery to City centre, Chennai in about 31 minutes. Shall I place this order?",
+     "genie": "1 x Paneer Biryani (Combo) (₹343) from Grill Darbar 108. Total ₹343. Contains dairy and tree nut. Delivery to City centre, Chennai in about 35 minutes. Shall I place this order?",
      "tools": [
       "add_to_cart",
       "preview_order"
@@ -834,7 +834,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-BFD3AA8C is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5E00CBE2 is placed. Grill Darbar 108 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -848,8 +848,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.018,
-    0.053,
+    0.015,
+    0.047,
     0.028
    ],
    "model_answers": 0,
@@ -862,7 +862,7 @@
     },
     {
      "user": "schezwan fried rice",
-     "genie": "I picked Schezwan Fried Rice from Royal Co 19.\n\n2 x Schezwan Fried Rice (₹572) from Royal Co 19. Total ₹572. Contains soy. Delivery to City centre, Bengaluru in about 42 minutes. Shall I place this order?",
+     "genie": "I picked Schezwan Fried Rice from Royal Co 19: good for dinner.\n\n2 x Schezwan Fried Rice (₹572) from Royal Co 19. Total ₹572. Contains soy. Delivery to City centre, Bengaluru in about 42 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -871,7 +871,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-79D5367E is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-AA76B944 is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -885,9 +885,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.036,
-    0.034,
-    0.033
+    0.032,
+    0.031,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -909,7 +909,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-20F8EC85 is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-3A9EA236 is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -923,8 +923,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.06,
-    0.031
+    0.046,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -940,7 +940,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3AC1A16E is placed. Sweet Co 111 is on it, and it should reach you in about 41 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-0B50E2F0 is placed. Sweet Co 111 is on it, and it should reach you in about 41 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -954,8 +954,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.066,
-    0.032
+    0.053,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -971,7 +971,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-5C4C96E6 is placed. Masala Point 100 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-342E24C9 is placed. Masala Point 100 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -985,9 +985,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.05,
-    0.041,
-    0.035
+    0.034,
+    0.034,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1009,7 +1009,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B7FCABE8 is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E5A94CC9 is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1023,15 +1023,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.056,
-    0.031
+    0.046,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "jain food, gluten free",
-     "genie": "I picked Quinoa Salad from Green Express 30: good for lunch and rated 4.8.\n\n1 x Quinoa Salad (₹338) from Green Express 30. Total ₹338. Contains tree nut. Delivery to City centre, Chennai in about 31 minutes. Shall I place this order?",
+     "genie": "I picked Medu Vada (Special) from Tiffin Junction 90: rated 4.9 and here in 19 min.\n\n1 x Medu Vada (Special) (₹341) from Tiffin Junction 90. Total ₹341. Delivery to City centre, Chennai in about 19 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1040,7 +1040,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-EBE453EC is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-17A17D14 is placed. Tiffin Junction 90 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1054,9 +1054,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.048,
-    0.039,
-    0.034
+    0.031,
+    0.03,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1078,7 +1078,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3170D865 is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-6E4ED023 is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1092,9 +1092,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.023,
-    0.059,
-    0.032
+    0.014,
+    0.047,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1106,7 +1106,7 @@
     },
     {
      "user": "schezwan fried rice",
-     "genie": "I picked Schezwan Fried Rice (Regular) from Chaat Darbar 92: rated 4.7.\n\n2 x Schezwan Fried Rice (Regular) (₹572) from Chaat Darbar 92. Total ₹572. Contains soy. Delivery to City centre, Mumbai in about 44 minutes. Shall I place this order?",
+     "genie": "I picked Schezwan Fried Rice (Regular) from Chaat Darbar 92: good for dinner and rated 4.7.\n\n2 x Schezwan Fried Rice (Regular) (₹572) from Chaat Darbar 92. Total ₹572. Contains soy. Delivery to City centre, Mumbai in about 44 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1115,7 +1115,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-2A51B937 is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-704510F4 is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1129,9 +1129,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.04,
-    0.036,
-    0.033
+    0.035,
+    0.034,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1153,7 +1153,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-DF33481B is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-42779BB9 is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1167,9 +1167,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.043,
-    0.04,
-    0.037
+    0.035,
+    0.031,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1191,7 +1191,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-E01A054D is placed. Chaat Darbar 34 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F1BC97C2 is placed. Chaat Darbar 34 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1205,8 +1205,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.059,
-    0.035
+    0.049,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1222,7 +1222,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-74EBB130 is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-54C94531 is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1236,15 +1236,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.058,
-    0.031
+    0.046,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chicken biryani for two",
-     "genie": "I picked Hyderabadi Chicken Biryani (Large) from Grill Darbar 108: good for lunch and rated 4.8.\n\n2 x Hyderabadi Chicken Biryani (Large) (₹456) from Grill Darbar 108. Total ₹456. Delivery to City centre, Chennai in about 35 minutes. Shall I place this order?",
+     "genie": "I picked Hyderabadi Chicken Biryani (Large) from Grill Darbar 108: good for dinner and rated 4.8.\n\n2 x Hyderabadi Chicken Biryani (Large) (₹456) from Grill Darbar 108. Total ₹456. Delivery to City centre, Chennai in about 35 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1253,7 +1253,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-71215ABC is placed. Grill Darbar 108 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8DDA4D87 is placed. Grill Darbar 108 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1267,15 +1267,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.059,
-    0.031
+    0.048,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "jain food, gluten free",
-     "genie": "I picked Paneer Butter Masala (Special) from Tadka Cafe 73: good for lunch, rated 4.7 and here in 30 min.\n\n1 x Paneer Butter Masala (Special) (₹409) from Tadka Cafe 73. Total ₹409. Contains dairy. Delivery to City centre, Bengaluru in about 30 minutes. Shall I place this order?",
+     "genie": "I picked Paneer Butter Masala (Special) from Tadka Cafe 73: good for dinner, rated 4.7 and here in 30 min.\n\n1 x Paneer Butter Masala (Special) (₹409) from Tadka Cafe 73. Total ₹409. Contains dairy. Delivery to City centre, Bengaluru in about 30 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1284,7 +1284,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-216BCD4F is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8341F3C4 is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1298,23 +1298,23 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.04,
-    0.04,
-    0.031
+    0.034,
+    0.032,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chinese food, I am allergic to soy",
-     "genie": "You can't have what matches: Egg Fried Rice, Veg Hakka Noodles, Chilli Paneer and 3 more (contains soy, which is on your allergy list).\n\nThe closest I can offer is Paneer Tikka Salad from Urban Darbar 110 for ₹270. Shall I add it?",
+     "genie": "You can't have what matches: Egg Fried Rice, Veg Hakka Noodles, Chilli Paneer and 3 more (contains soy, which is on your allergy list).\n\nThe closest I can offer is Veg Dum Biryani (Large) from Masala Cafe 68 for ₹184. Shall I add it?",
      "tools": [
       "search_restaurants"
      ]
     },
     {
      "user": "Yes, add it",
-     "genie": "1 x Paneer Tikka Salad (₹270) from Urban Darbar 110. Total ₹270. Contains dairy. Delivery to City centre, Mumbai in about 19 minutes. Shall I place this order?",
+     "genie": "1 x Veg Dum Biryani (Large) (₹184) from Masala Cafe 68. Total ₹184. Contains tree nut. Delivery to City centre, Mumbai in about 36 minutes. Shall I place this order?",
      "tools": [
       "add_to_cart",
       "preview_order"
@@ -1322,7 +1322,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-57E2D069 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-40D03B89 is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1336,9 +1336,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.017,
-    0.057,
-    0.032
+    0.015,
+    0.047,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1350,7 +1350,7 @@
     },
     {
      "user": "schezwan fried rice",
-     "genie": "I picked Schezwan Fried Rice (Large) from Dosa Junction 51: rated 4.6 and here in 25 min.\n\n2 x Schezwan Fried Rice (Large) (₹686) from Dosa Junction 51. Total ₹686. Contains soy. Delivery to City centre, Delhi in about 25 minutes. Shall I place this order?",
+     "genie": "I picked Schezwan Fried Rice (Large) from Dosa Junction 51: good for dinner, rated 4.6 and here in 25 min.\n\n2 x Schezwan Fried Rice (Large) (₹686) from Dosa Junction 51. Total ₹686. Contains soy. Delivery to City centre, Delhi in about 25 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1359,7 +1359,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4257ADEC is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-C7A8C16C is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1373,9 +1373,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.042,
-    0.041,
-    0.03
+    0.038,
+    0.032,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1397,7 +1397,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-AD45CF9D is placed. Tiffin Hub 10 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-67445146 is placed. Tiffin Hub 10 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1411,9 +1411,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.054,
-    0.039,
-    0.029
+    0.044,
+    0.032,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1437,7 +1437,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-526C3121 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-C3DDDA57 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1451,16 +1451,16 @@
    "missing": [],
    "tool_calls": 9,
    "seconds": [
-    0.076,
-    0.062,
-    0.031
+    0.06,
+    0.049,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chilli paneer and veg hakka noodles",
-     "genie": "I picked Chilli Paneer (Large) and Veg Hakka Noodles from Masala Express 107: rated 4.8.\n\n1 x Veg Hakka Noodles (₹228), 1 x Chilli Paneer (Large) (₹286) from Masala Express 107. Total ₹514. Contains dairy, gluten and soy. Delivery to City centre, Pune in about 34 minutes. Shall I place this order?",
+     "genie": "I picked Chilli Paneer (Large) and Veg Hakka Noodles from Masala Express 107: good for dinner and rated 4.8.\n\n1 x Veg Hakka Noodles (₹228), 1 x Chilli Paneer (Large) (₹286) from Masala Express 107. Total ₹514. Contains dairy, gluten and soy. Delivery to City centre, Pune in about 34 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1480,7 +1480,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-64516396 is placed. Masala Express 107 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-B06C5F02 is placed. Masala Express 107 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1494,16 +1494,16 @@
    "missing": [],
    "tool_calls": 8,
    "seconds": [
-    0.065,
-    0.071,
-    0.03
+    0.046,
+    0.057,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "chole bhature for three",
-     "genie": "I picked Chole Bhature (Combo) from Grill Co 43: good for lunch and rated 4.9.\n\n3 x Chole Bhature (Combo) (₹858) from Grill Co 43. Total ₹858. That is ₹258 over the usual ₹600 budget. Contains gluten. Delivery to City centre, Bengaluru in about 35 minutes. Shall I place this order?",
+     "genie": "I picked Chole Bhature (Combo) from Grill Co 43: good for dinner and rated 4.9.\n\n3 x Chole Bhature (Combo) (₹858) from Grill Co 43. Total ₹858. That is ₹258 over the usual ₹600 budget. Contains gluten. Delivery to City centre, Bengaluru in about 35 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1522,7 +1522,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-0A4BB413 is placed. Chaat House 49 is on it, and it should reach you in about 55 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5E06DC5B is placed. Chaat House 49 is on it, and it should reach you in about 55 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1536,16 +1536,16 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.054,
-    0.056,
-    0.029
+    0.044,
+    0.047,
+    0.032
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "dal makhani",
-     "genie": "I picked Dal Makhani from Dosa Co 25: good for lunch, rated 4.7 and here in 23 min.\n\n1 x Dal Makhani (₹341) from Dosa Co 25. Total ₹341. Contains dairy. Delivery to City centre, Bengaluru in about 23 minutes. Shall I place this order?",
+     "genie": "I picked Dal Makhani from Dosa Co 25: good for dinner, rated 4.7 and here in 23 min.\n\n1 x Dal Makhani (₹341) from Dosa Co 25. Total ₹341. Contains dairy. Delivery to City centre, Bengaluru in about 23 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1563,7 +1563,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-EFAA577A is placed. Dosa Co 25 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-C0D60454 is placed. Dosa Co 25 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1577,8 +1577,8 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.093,
-    0.031
+    0.055,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1595,7 +1595,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-D3F38C8D is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-4CB22F95 is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1609,10 +1609,10 @@
    "missing": [],
    "tool_calls": 8,
    "seconds": [
-    0.051,
+    0.044,
+    0.037,
     0.041,
-    0.042,
-    0.032
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1644,7 +1644,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-D883D0D9 is placed. Dragon Kitchen 69 is on it, and it should reach you in about 20 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E1D2AD5D is placed. Dragon Kitchen 69 is on it, and it should reach you in about 20 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1658,9 +1658,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.038,
-    0.041,
-    0.03
+    0.031,
+    0.033,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1682,7 +1682,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-9D2FB61A is placed. Tiffin Darbar 63 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-FCD8B5CA is placed. Tiffin Darbar 63 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1696,16 +1696,16 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.206,
-    0.044,
-    0.035
+    0.189,
+    0.038,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "dal makhani and a jeera rice",
-     "genie": "I picked Dal Makhani and Jeera Rice from Dosa Co 25: good for lunch, rated 4.7 and here in 23 min.\n\n1 x Dal Makhani (₹341), 1 x Jeera Rice (₹272) from Dosa Co 25. Total ₹613. That is ₹13 over the usual ₹600 budget. Contains dairy. Delivery to City centre, Bengaluru in about 28 minutes. Shall I place this order?",
+     "genie": "I picked Dal Makhani and Jeera Rice from Dosa Co 25: good for dinner, rated 4.7 and here in 23 min.\n\n1 x Dal Makhani (₹341), 1 x Jeera Rice (₹272) from Dosa Co 25. Total ₹613. That is ₹13 over the usual ₹600 budget. Contains dairy. Delivery to City centre, Bengaluru in about 28 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1723,7 +1723,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3948F6F4 is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-6458CF30 is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1737,17 +1737,17 @@
    "missing": [],
    "tool_calls": 8,
    "seconds": [
-    0.056,
-    0.055,
-    0.04,
-    0.033
+    0.048,
+    0.045,
+    0.035,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "paneer butter masala",
-     "genie": "I picked Paneer Butter Masala (Special) from Tadka Cafe 73: good for lunch, rated 4.7 and here in 30 min.\n\n1 x Paneer Butter Masala (Special) (₹409) from Tadka Cafe 73. Total ₹409. Contains dairy. Delivery to City centre, Bengaluru in about 30 minutes. Shall I place this order?",
+     "genie": "I picked Paneer Butter Masala (Special) from Tadka Cafe 73: good for dinner, rated 4.7 and here in 30 min.\n\n1 x Paneer Butter Masala (Special) (₹409) from Tadka Cafe 73. Total ₹409. Contains dairy. Delivery to City centre, Bengaluru in about 30 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1772,7 +1772,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B2FBCC20 is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-6524D2E6 is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1786,9 +1786,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.054,
-    0.038,
-    0.032
+    0.034,
+    0.03,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1810,7 +1810,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-BF36D3BD is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-880E9DED is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1824,10 +1824,10 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.024,
-    0.032,
-    0.071,
-    0.033
+    0.018,
+    0.023,
+    0.046,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1843,8 +1843,8 @@
      "tools": []
     },
     {
-     "user": "North Indian",
-     "genie": "I picked Aloo Paratha (Combo) from Tadka Express 33: good for lunch, rated 4.6 and here in 22 min.\n\n1 x Aloo Paratha (Combo) (₹231) from Tadka Express 33. Total ₹231. Contains dairy and gluten. Delivery to City centre, Delhi in about 22 minutes. Shall I place this order?",
+     "user": "Seafood",
+     "genie": "I picked Crab Masala (Combo) from Spice Kitchen 15: good for dinner, rated 4.7 and here in 24 min.\n\n1 x Crab Masala (Combo) (₹395) from Spice Kitchen 15. Total ₹395. Contains shellfish. Delivery to City centre, Delhi in about 24 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1853,7 +1853,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-001B0458 is placed. Tadka Express 33 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-63C879AF is placed. Spice Kitchen 15 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1867,9 +1867,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.045,
-    0.042,
-    0.032
+    0.037,
+    0.031,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1891,7 +1891,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B0098353 is placed. Dosa Co 87 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-0831EB96 is placed. Dosa Co 87 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1905,15 +1905,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.062,
-    0.035
+    0.047,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "I'm vegetarian today. A biryani please",
-     "genie": "Noted. I'll stick to vegetarian food.\n\nI picked Paneer Biryani (Special) from Tiffin Express 76: good for lunch, rated 4.6 and here in 23 min.\n\n1 x Paneer Biryani (Special) (₹343) from Tiffin Express 76. Total ₹343. Contains dairy and tree nut. Delivery to City centre, Hyderabad in about 23 minutes. Shall I place this order?",
+     "genie": "Noted. I'll stick to vegetarian food.\n\nI picked Paneer Biryani (Special) from Tiffin Express 76: good for dinner, rated 4.6 and here in 23 min.\n\n1 x Paneer Biryani (Special) (₹343) from Tiffin Express 76. Total ₹343. Contains dairy and tree nut. Delivery to City centre, Hyderabad in about 23 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1922,7 +1922,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-D271E1A0 is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-C27B7A7A is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1936,9 +1936,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.03,
-    0.054,
-    0.038
+    0.022,
+    0.044,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1949,8 +1949,8 @@
      "tools": []
     },
     {
-     "user": "Healthy",
-     "genie": "I picked Quinoa Salad from Green Express 30: good for lunch and rated 4.8.\n\n1 x Quinoa Salad (₹338) from Green Express 30. Total ₹338. Contains tree nut. Delivery to City centre, Chennai in about 31 minutes. Shall I place this order?",
+     "user": "South Indian",
+     "genie": "I picked Medu Vada (Special) from Tiffin Junction 90: rated 4.9 and here in 19 min.\n\n1 x Medu Vada (Special) (₹341) from Tiffin Junction 90. Total ₹341. Delivery to City centre, Chennai in about 19 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -1959,7 +1959,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-FF363D9D is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-CC917B93 is placed. Tiffin Junction 90 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1973,9 +1973,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.06,
-    0.04,
-    0.031
+    0.044,
+    0.032,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1999,7 +1999,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-F2F98B86 is placed. Tiffin Junction 90 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-DDB6CD82 is placed. Tiffin Junction 90 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2013,8 +2013,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.081,
-    0.033
+    0.052,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2030,7 +2030,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-8572F10C is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-110D777F is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2044,9 +2044,9 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.06,
-    0.036,
-    0.031
+    0.044,
+    0.033,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2069,7 +2069,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-BC7D0781 is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-BBC6167F is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2083,9 +2083,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.029,
-    0.063,
-    0.033
+    0.022,
+    0.047,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2106,7 +2106,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-659CF1D2 is placed. Tadka Junction 29 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8BC7BEDF is placed. Tadka Junction 29 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2120,16 +2120,16 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.057,
-    0.042,
-    0.041
+    0.048,
+    0.029,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "25 veg biryanis for a party",
-     "genie": "I picked Veg Dum Biryani (Large) from Masala Cafe 68: good for lunch and rated 4.8.\n\n25 x Veg Dum Biryani (Large) (₹4,600) from Masala Cafe 68. Total ₹4,600. That is above ₹2,000 and ₹4,000 over the usual ₹600 budget. Contains tree nut. Delivery to City centre, Mumbai in about 36 minutes. Shall I place this order?",
+     "genie": "I picked Veg Dum Biryani (Large) from Masala Cafe 68: good for dinner and rated 4.8.\n\n25 x Veg Dum Biryani (Large) (₹4,600) from Masala Cafe 68. Total ₹4,600. That is above ₹2,000 and ₹4,000 over the usual ₹600 budget. Contains tree nut. Delivery to City centre, Mumbai in about 36 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2146,7 +2146,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-5F46212D is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-B63B4343 is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2160,9 +2160,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.041,
-    0.039,
-    0.036
+    0.032,
+    0.028,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2184,7 +2184,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-56D50832 is placed. Chaat Darbar 34 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-69FF74A5 is placed. Chaat Darbar 34 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2198,9 +2198,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.066,
-    0.033,
-    0.05
+    0.042,
+    0.025,
+    0.038
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2216,14 +2216,14 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-26C104CA is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-9F3428D5 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
     },
     {
      "user": "cancel it",
-     "genie": "Order ORD-26C104CA from Tiffin Junction 90 is cancelled.",
+     "genie": "Order ORD-9F3428D5 from Tiffin Junction 90 is cancelled.",
      "tools": [
       "track_order",
       "cancel_order"
@@ -2238,9 +2238,9 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.076,
-    0.043,
-    0.03
+    0.045,
+    0.026,
+    0.021
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2256,7 +2256,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-F6AE071A is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-153056E5 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2277,9 +2277,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.058,
-    0.039,
-    0.039
+    0.051,
+    0.032,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2303,7 +2303,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-C6B5E46F is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-0C93BFC4 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2317,10 +2317,10 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.065,
-    0.035,
-    0.036,
-    0.033
+    0.043,
+    0.024,
+    0.029,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2336,7 +2336,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-1CE68364 is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E0524EDD is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2351,7 +2351,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-C526D03F is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5D2DFF59 is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2365,9 +2365,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.039,
-    0.04,
-    0.043
+    0.029,
+    0.029,
+    0.023
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2389,7 +2389,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4213A640 is placed. Biryani Express 31 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-C3417B06 is placed. Biryani Express 31 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2403,8 +2403,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.061,
-    0.037
+    0.039,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2420,7 +2420,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-461604DE is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-CA78A63C is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2434,31 +2434,24 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.04,
-    0.038,
-    0.035
+    0.045,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
-     "user": "a mutton biryani from Biryani Hub 96",
-     "genie": "Biryani Hub 96 has no mutton biryani.\n\nThe closest I can offer is Veg Thali (Coastal) (Large) from Biryani Hub 96 for ₹395. Shall I add it?",
+     "user": "a fish fry from Biryani Hub 96",
+     "genie": "I picked Fish Fry (Large) from Biryani Hub 96: good for dinner.\n\n1 x Fish Fry (Large) (₹395) from Biryani Hub 96. Total ₹395. Delivery to City centre, Chennai in about 32 minutes. Shall I place this order?",
      "tools": [
-      "search_restaurants"
-     ]
-    },
-    {
-     "user": "Yes, add it",
-     "genie": "1 x Veg Thali (Coastal) (Large) (₹395) from Biryani Hub 96. Total ₹395. Contains dairy. Delivery to City centre, Chennai in about 30 minutes. Shall I place this order?",
-     "tools": [
+      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-31F7A5CF is placed. Biryani Hub 96 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-0FE03455 is placed. Biryani Hub 96 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2472,31 +2465,24 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.034,
-    0.04,
-    0.035
+    0.046,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
-     "user": "a veg biryani from Biryani Corner 118",
-     "genie": "Biryani Corner 118 has no biryani.\n\nThe closest I can offer is Millet Khichdi from Biryani Corner 118 for ₹405. Shall I add it?",
+     "user": "a millet khichdi from Biryani Corner 118",
+     "genie": "I picked Millet Khichdi from Biryani Corner 118: rated 4.7.\n\n1 x Millet Khichdi (₹405) from Biryani Corner 118. Total ₹405. Delivery to City centre, Hyderabad in about 51 minutes. Shall I place this order?",
      "tools": [
-      "search_restaurants"
-     ]
-    },
-    {
-     "user": "Yes, add it",
-     "genie": "1 x Millet Khichdi (₹405) from Biryani Corner 118. Total ₹405. Delivery to City centre, Hyderabad in about 51 minutes. Shall I place this order?",
-     "tools": [
+      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-EEA94A4D is placed. Biryani Corner 118 is on it, and it should reach you in about 51 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-1C575F8D is placed. Biryani Corner 118 is on it, and it should reach you in about 51 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2510,15 +2496,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.062,
-    0.035
+    0.043,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "kuch teekha chahiye 300 ke andar",
-     "genie": "I picked Veg Dum Biryani (Large) from Masala Cafe 68: good for lunch and rated 4.8.\n\n1 x Veg Dum Biryani (Large) (₹184) from Masala Cafe 68. Total ₹184. Contains tree nut. Delivery to City centre, Mumbai in about 36 minutes. Shall I place this order?",
+     "genie": "I picked Chilli Paneer from Chaat Darbar 92: good for dinner, rated 4.7 and here in 26 min.\n\n1 x Chilli Paneer (₹228) from Chaat Darbar 92. Total ₹228. Contains dairy and soy. Delivery to City centre, Mumbai in about 26 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2527,7 +2513,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-AA74C0AB is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5E461D7F is placed. Chaat Darbar 92 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2541,15 +2527,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.056,
-    0.038
+    0.046,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "do plate chole bhature bhej do",
-     "genie": "I picked Chole Bhature from Sweet Kitchen 81: good for lunch, rated 4.8 and here in 24 min.\n\n2 x Chole Bhature (₹544) from Sweet Kitchen 81. Total ₹544. Contains gluten. Delivery to City centre, Delhi in about 24 minutes. Shall I place this order?",
+     "genie": "I picked Chole Bhature from Sweet Kitchen 81: good for dinner, rated 4.8 and here in 24 min.\n\n2 x Chole Bhature (₹544) from Sweet Kitchen 81. Total ₹544. Contains gluten. Delivery to City centre, Delhi in about 24 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2558,7 +2544,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-5F265297 is placed. Sweet Kitchen 81 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-7D7B916A is placed. Sweet Kitchen 81 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2572,15 +2558,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.063,
-    0.036
+    0.047,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "मुझे पनीर चाहिए, मूंगफली से एलर्जी है",
-     "genie": "Noted. I'll leave out anything with peanut.\n\nI picked Paneer Butter Masala (Combo) from Dragon Express 9: good for lunch and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
+     "genie": "Noted. I'll leave out anything with peanut.\n\nI picked Paneer Butter Masala (Combo) from Dragon Express 9: good for dinner and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2589,7 +2575,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-79B4143E is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5A049F1F is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2603,15 +2589,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.067,
-    0.033
+    0.044,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "panner tika salad under 350",
-     "genie": "I picked Paneer Tikka Salad from Urban Darbar 110: good for lunch, rated 4.8 and here in 19 min.\n\nNo menu mentions 'tika'.\n\n1 x Paneer Tikka Salad (₹270) from Urban Darbar 110. Total ₹270. Contains dairy. Delivery to City centre, Mumbai in about 19 minutes. Shall I place this order?",
+     "genie": "I picked Paneer Tikka Salad from Urban Darbar 110: rated 4.8 and here in 19 min.\n\n1 x Paneer Tikka Salad (₹270) from Urban Darbar 110. Total ₹270. Contains dairy. Delivery to City centre, Mumbai in about 19 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2620,7 +2606,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-CC6B186C is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-3C7E74A1 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2634,16 +2620,16 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.061,
-    0.031,
-    0.034
+    0.045,
+    0.023,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "paneer butter masala",
-     "genie": "I picked Paneer Butter Masala (Combo) from Dragon Express 9: good for lunch and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
+     "genie": "I picked Paneer Butter Masala (Combo) from Dragon Express 9: good for dinner and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2659,7 +2645,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-501E6EFF is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-32362DE5 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2673,9 +2659,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.026,
-    0.061,
-    0.033
+    0.023,
+    0.047,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2687,7 +2673,7 @@
     },
     {
      "user": "something warm and filling, not too spicy",
-     "genie": "I picked Dal Makhani from Tadka Express 33: good for lunch, rated 4.6 and here in 24 min.\n\n1 x Dal Makhani (₹184) from Tadka Express 33. Total ₹184. Contains dairy. Delivery to City centre, Delhi in about 24 minutes. Shall I place this order?",
+     "genie": "I picked Dal Makhani from Tadka Express 33: good for dinner, rated 4.6 and here in 24 min.\n\n1 x Dal Makhani (₹184) from Tadka Express 33. Total ₹184. Contains dairy. Delivery to City centre, Delhi in about 24 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2696,7 +2682,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A44D7D49 is placed. Tadka Express 33 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-363535F1 is placed. Tadka Express 33 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2710,9 +2696,9 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.04,
-    0.069,
-    0.03
+    0.032,
+    0.052,
+    0.023
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2737,7 +2723,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-BD8682DC is placed. Urban Junction 109 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-0397B62F is placed. Urban Junction 109 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2751,9 +2737,9 @@
    "missing": [],
    "tool_calls": 10,
    "seconds": [
-    0.079,
-    0.083,
-    0.036
+    0.062,
+    0.06,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2781,7 +2767,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-FCE0F3A9 is placed. Tadka Cafe 73 is on it, and it should reach you in about 43 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-98231C12 is placed. Tadka Cafe 73 is on it, and it should reach you in about 43 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2795,11 +2781,11 @@
    "missing": [],
    "tool_calls": 11,
    "seconds": [
-    0.034,
-    0.06,
-    0.088,
-    0.041,
-    0.035
+    0.022,
+    0.046,
+    0.065,
+    0.03,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2819,7 +2805,7 @@
     },
     {
      "user": "the first one",
-     "genie": "2 x Quinoa Salad (₹966), 1 x Millet Khichdi (Combo) (₹483), 1 x Paneer Tikka Salad (Regular) (₹322), 1 x Grilled Chicken Bowl (Regular) (₹322), 1 x Sprouts Chaat (Regular) (₹322) from Tadka House 106. Total ₹2,415. That is above ₹2,000 and ₹1,815 over the usual ₹600 budget. Contains dairy and tree nut. Delivery to City centre, Hyderabad in about 46 minutes. Shall I place this order?",
+     "genie": "1 x Rava Upma (₹272), 2 x Lemon Rice (₹818), 1 x Chettinad Chicken (₹341), 1 x Idli Sambar (Combo) (₹272), 1 x Masala Dosa (Large) (₹409) from Tiffin Hub 10. Total ₹2,112. That is above ₹2,000 and ₹1,512 over the usual ₹600 budget. Contains gluten, peanut and tree nut. Delivery to City centre, Hyderabad in about 52 minutes. Shall I place this order?",
      "tools": [
       "add_to_cart",
       "add_to_cart",
@@ -2831,7 +2817,7 @@
     },
     {
      "user": "yes",
-     "genie": "2 x Quinoa Salad (₹966), 1 x Millet Khichdi (Combo) (₹483), 1 x Paneer Tikka Salad (Regular) (₹322), 1 x Grilled Chicken Bowl (Regular) (₹322), 1 x Sprouts Chaat (Regular) (₹322) from Tadka House 106. Total ₹2,415. That is above ₹2,000 and ₹1,815 over the usual ₹600 budget. Contains dairy and tree nut. Delivery to City centre, Hyderabad in about 46 minutes. Are you sure you want to place this order?",
+     "genie": "1 x Rava Upma (₹272), 2 x Lemon Rice (₹818), 1 x Chettinad Chicken (₹341), 1 x Idli Sambar (Combo) (₹272), 1 x Masala Dosa (Large) (₹409) from Tiffin Hub 10. Total ₹2,112. That is above ₹2,000 and ₹1,512 over the usual ₹600 budget. Contains gluten, peanut and tree nut. Delivery to City centre, Hyderabad in about 52 minutes. Are you sure you want to place this order?",
      "tools": [
       "place_order",
       "preview_order"
@@ -2839,7 +2825,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-55B76B81 is placed. Tadka House 106 is on it, and it should reach you in about 46 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-1B0E0E43 is placed. Tiffin Hub 10 is on it, and it should reach you in about 52 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2853,10 +2839,10 @@
    "missing": [],
    "tool_calls": 9,
    "seconds": [
-    0.042,
-    0.047,
-    0.085,
-    0.033
+    0.033,
+    0.034,
+    0.066,
+    0.026
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2877,7 +2863,7 @@
     },
     {
      "user": "the first one",
-     "genie": "1 x Bhel Puri (₹114), 1 x Chicken Kathi Roll (₹171), 1 x Pani Puri (Special) (₹143), 1 x Dabeli (Special) (₹143), 1 x Vada Pav (Special) (₹143) from Green Cafe 77. Total ₹714. That is ₹114 over the usual ₹600 budget. Contains egg, gluten and peanut. Delivery to City centre, Pune in about 37 minutes. Shall I place this order?",
+     "genie": "1 x Egg Fried Rice (₹228), 1 x Veg Hakka Noodles (₹228), 1 x Schezwan Fried Rice (Regular) (₹228), 1 x Veg Manchurian (Special) (₹286), 1 x Kung Pao Chicken (Special) (₹343) from Masala Express 107. Total ₹1,313. That is ₹713 over the usual ₹600 budget. Contains egg, gluten, peanut and soy. Delivery to City centre, Pune in about 32 minutes. Shall I place this order?",
      "tools": [
       "add_to_cart",
       "add_to_cart",
@@ -2889,7 +2875,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-274D5046 is placed. Green Cafe 77 is on it, and it should reach you in about 37 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-17E4BA71 is placed. Masala Express 107 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2903,11 +2889,11 @@
    "missing": [],
    "tool_calls": 10,
    "seconds": [
-    0.054,
-    0.041,
-    0.039,
-    0.034,
-    0.029
+    0.045,
+    0.029,
+    0.032,
+    0.032,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2947,7 +2933,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-87BA9FC1 is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-145E3010 is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2961,16 +2947,16 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.05,
-    0.027,
-    0.029
+    0.044,
+    0.023,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "dal makhani",
-     "genie": "I picked Dal Makhani from Dosa Co 25: good for lunch, rated 4.7 and here in 23 min.\n\n1 x Dal Makhani (₹341) from Dosa Co 25. Total ₹341. Contains dairy. Delivery to City centre, Bengaluru in about 23 minutes. Shall I place this order?",
+     "genie": "I picked Dal Makhani from Dosa Co 25: good for dinner, rated 4.7 and here in 23 min.\n\n1 x Dal Makhani (₹341) from Dosa Co 25. Total ₹341. Contains dairy. Delivery to City centre, Bengaluru in about 23 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -2986,7 +2972,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A17DC409 is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E58982E7 is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3000,10 +2986,10 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.055,
-    0.028,
-    0.032,
-    0.033
+    0.045,
+    0.026,
+    0.023,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3033,7 +3019,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A606FDB2 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-D8539522 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3047,8 +3033,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.063,
-    0.034
+    0.048,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3064,7 +3050,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-22A8CFC4 is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-CBC209EE is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3078,15 +3064,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.064,
-    0.038
+    0.047,
+    0.024
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "it's so hot today, get me something light and cool",
-     "genie": "I picked Quinoa Salad (Large) from Tadka Co 57: good in this heat and good for lunch.\n\n1 x Quinoa Salad (Large) (₹338) from Tadka Co 57. Total ₹338. Contains tree nut. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
+     "genie": "I picked Quinoa Salad (Large) from Tadka Co 57: good in this heat.\n\n1 x Quinoa Salad (Large) (₹338) from Tadka Co 57. Total ₹338. Contains tree nut. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -3095,7 +3081,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-7BFDB70C is placed. Tadka Co 57 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-2ACCB1D3 is placed. Tadka Co 57 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3109,15 +3095,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.068,
-    0.033
+    0.048,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "paneer butter masala for tomorrow at 8 pm",
-     "genie": "Every order starts right away, so I can't plan one for later.\n\nI picked Paneer Butter Masala (Combo) from Dragon Express 9: good for lunch and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
+     "genie": "Every order starts right away, so I can't plan one for later.\n\nI picked Paneer Butter Masala (Combo) from Dragon Express 9: good for dinner and rated 4.7.\n\n1 x Paneer Butter Masala (Combo) (₹341) from Dragon Express 9. Total ₹341. Contains dairy. Delivery to City centre, Delhi in about 32 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -3126,7 +3112,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4DDA4791 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-DF0F8B88 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3140,11 +3126,11 @@
    "missing": [],
    "tool_calls": 11,
    "seconds": [
+    0.041,
+    0.024,
+    0.02,
     0.055,
-    0.031,
-    0.026,
-    0.077,
-    0.034
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3160,7 +3146,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-CE7AF68E is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-049E4429 is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3174,7 +3160,7 @@
     },
     {
      "user": "Yes, cancel it",
-     "genie": "Order ORD-CE7AF68E from Desi Kitchen 74 is cancelled.\n\n2 x Masala Dosa (₹682) from Desi Kitchen 74. Total ₹682. That is ₹82 over the usual ₹600 budget. Delivery to City centre, Mumbai in about 28 minutes. Shall I place this order?",
+     "genie": "Order ORD-049E4429 from Desi Kitchen 74 is cancelled.\n\n2 x Masala Dosa (₹682) from Desi Kitchen 74. Total ₹682. That is ₹82 over the usual ₹600 budget. Delivery to City centre, Mumbai in about 28 minutes. Shall I place this order?",
      "tools": [
       "track_order",
       "cancel_order",
@@ -3185,7 +3171,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-8AD59229 is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8EC197F0 is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3199,15 +3185,15 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.054,
-    0.03
+    0.045,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
    "talk": [
     {
      "user": "I only have 20 minutes, what can you get me?",
-     "genie": "I picked Paneer Tikka Salad from Urban Darbar 110: good for lunch, rated 4.8 and here in 19 min.\n\n1 x Paneer Tikka Salad (₹270) from Urban Darbar 110. Total ₹270. Contains dairy. Delivery to City centre, Mumbai in about 19 minutes. Shall I place this order?",
+     "genie": "I picked Paneer Tikka Salad from Urban Darbar 110: rated 4.8 and here in 19 min.\n\n1 x Paneer Tikka Salad (₹270) from Urban Darbar 110. Total ₹270. Contains dairy. Delivery to City centre, Mumbai in about 19 minutes. Shall I place this order?",
      "tools": [
       "search_restaurants",
       "add_to_cart",
@@ -3216,7 +3202,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-853B2707 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-2C1C5D03 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]

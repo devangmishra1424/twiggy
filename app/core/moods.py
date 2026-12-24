@@ -28,9 +28,9 @@ _LIKE = {
     "soft": "idli, upma, khichdi, rasmalai, gulab jamun, custard",
 }
 _ALSO = {
-    "crispy": "crisp crunchy karara karari",
+    "crispy": "crisp crunchy karara karari kurkura kurkure",
     "warm": "warming comforting comfort soothing steaming piping garam garma garmagaram",
-    "filling": "heavy hearty satisfying",
+    "filling": "heavy hearty satisfying bhari bhaari",
     "cool": "cooling refreshing thanda thande chilled",
     "creamy": "rich indulgent",
     "tangy": "sour khatta",

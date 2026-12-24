@@ -96,6 +96,50 @@ def test_sentences_without_a_space_are_still_checked_one_by_one():
     assert "".join(said) == "It is mild. It costs ₹100."
 
 
+@pytest.mark.parametrize(
+    ("sentence", "is_told"),
+    [
+        ("Unfortunately, the Rava Upma contains dairy, so it is not for you.", True),
+        ("Sorry, but Rava Upma contains dairy, which is on your allergy list.", True),
+        ("I can’t get you that one.", False),  # it doesn't say of what
+        ("Veg Biryani contains dairy too.", False),  # another dish
+        ("Rava Upma contains dairy and egg.", False),  # more than was said
+        ("Rava Upma costs ₹100.", False),  # no refusal
+        ("Shall I look for one without dairy?", False),
+    ],
+)
+def test_a_refusal_that_code_has_told_them(sentence, is_told):
+    already = (
+        "You can't have what matches: Rava Upma (contains dairy, which is on your allergy list)."
+    )
+    for said, left_out in ((already, is_told), ("", False)):
+        shown = []
+        text = ModelText(shown.append, has_read=f"{already} Veg Biryani ₹100", said=said)
+        text.add(sentence)
+        text.finish(Facts(), questions=True)
+        assert ("".join(shown).strip() == "") is left_out, (sentence, said)
+        assert text.shown
+
+
+@pytest.mark.parametrize(
+    ("sentence", "left"),
+    [
+        ("We have no Rava Upma here, but Veg Biryani is great.", "Veg Biryani is great."),
+        ("Rava Upma isn't here, but would you like Veg Biryani?", "Would you like Veg Biryani?"),
+        ("Rava Upma is mild, but Veg Biryani is great.", None),  # that is no refusal
+        ("We have no Kadai Paneer, but Veg Biryani is great.", None),  # they didn't know that
+        ("Veg Biryani costs ₹100, but we have no Rava Upma.", None),
+    ],
+)
+def test_half_a_sentence_that_they_know(sentence, left):
+    shown = []
+    said = "Nothing in Pune matches 'rava upma'."
+    text = ModelText(shown.append, has_read=f"{said} Veg Biryani ₹100", said=said)
+    text.add(f"Hello. {sentence}")
+    text.finish(Facts(), questions=True)
+    assert "".join(shown) == f"Hello. {left or sentence}"
+
+
 def test_marks_for_bold_text_do_not_hide_a_question():
     said = []
     text = ModelText(said.append, has_read="")

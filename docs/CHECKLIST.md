@@ -17,7 +17,7 @@ CI runs all of them on every push.
 | --- | --- |
 | Live site that works in a private window until 31 January | Online with a lasting database, both keys and an uptime monitor. At the end it has to follow `main` |
 | Ideas by weather on the live site | They go by the hour there, because Open-Meteo refuses Render's shared address |
-| Evals with the real models | One run with Gemini and one with Groq. The table in the README then gets their rows, with their cost |
+| Evals with Groq | Gemini's run is done: 40 of 40 sample requests, and no rule broken. The same for the two models on Groq, whose host the build machine can't reach |
 | Claude Desktop, Cursor or Antigravity | The brief asks for one real client, and MCP Inspector did a whole order on the live address. An assistant with its own model should do one too |
 | Voice, sharing and Safari on real phones | Tested in Chromium only, with a stand-in for the microphone |
 | Public repo, and the three-line summary: what it does, how it is built, what comes next | Both on the day we submit |

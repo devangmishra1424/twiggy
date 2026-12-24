@@ -340,6 +340,70 @@ async def test_why_nothing_fits_is_said_once(chat, model):
     assert "The closest I can offer is Veg Hakka Noodles from Wok Express 4" in answer.text
 
 
+async def test_a_limit_they_name_holds_for_an_offer_too(chat, model):
+    """A real model answered "10 chicken biryanis under 2000" with an offer for ₹2,280, although
+    others were within the limit."""
+    me = await chat()
+    model.will("Chicken Dosa is just above that.", "Plain Dosa is the best one within it.")
+    answer = await me.say("3 chicken dosas under 500")
+    shown = json.dumps(model.requests[0]["messages"], ensure_ascii=False)
+    assert "Plain Dosa ₹80" in shown and "Chicken Dosa ₹200" not in shown
+    assert "That is above the ₹500 they named. Offer one that is within it." in model.saw()
+    assert answer.text.endswith("Shall I add 3 x Plain Dosa from Dosa Junction 2 for ₹240?")
+
+    me = await chat()
+    model.will("Chicken Dosa is the best one.")  # without a limit
+    assert "Shall I add 3 x Chicken Dosa from" in (await me.say("3 dosas")).text
+
+    # Nothing at all is within this one. Then the closest is all that there is.
+    me = await chat()
+    model.will("Chicken Dosa is the closest one.")
+    answer = await me.say("a chicken dosa under 50")
+    assert answer.text.endswith("Shall I add Chicken Dosa from Masala Street 1 for ₹200?")
+
+
+async def test_a_no_is_not_said_twice(chat, model):
+    """Code has said it already, and a real model likes to say it once more."""
+    me = await chat(allergens=["shellfish"])
+    model.will(
+        "I'm sorry, but the Prawn Fried Rice contains shellfish, which is on your allergy list. "
+        "Veg Hakka Noodles is close."
+    )
+    answer = await me.say("prawn fried rice")
+    assert answer.text == (
+        "You can't have what matches: Prawn Fried Rice (contains shellfish, which is on your "
+        "allergy list).\n\nVeg Hakka Noodles is close.\n\n"
+        "Shall I add Veg Hakka Noodles from Wok Express 4 for ₹170?"
+    )
+    # If the model says nothing else, that is fine too. It doesn't have to try again.
+    me = await chat(allergens=["shellfish"])
+    asked = len(model.requests)
+    model.will("Sorry, Prawn Fried Rice contains shellfish.")
+    answer = await me.say("prawn fried rice")
+    assert answer.text.count("Prawn Fried Rice") == 1 and len(model.requests) == asked + 1
+
+
+async def test_an_english_message_gets_an_english_answer(chat, model):
+    """A real model answered "a dessert under 150" in Hindi, because it was about Mumbai."""
+    me = await chat(allergens=["shellfish"])
+    model.will(
+        "Yahan prawn nahi milta, lekin aap noodles try kar sakte hain.",
+        "How about Veg Hakka Noodles?",
+    )
+    answer = await me.say("prawn fried rice")
+    assert "Answer in English." in json.dumps(model.requests[0]["messages"])
+    assert "They wrote in English. Tell them the same in English." in model.saw()
+    assert "nahi" not in answer.text
+    assert answer.text.endswith("Shall I add Veg Hakka Noodles from Wok Express 4 for ₹170?")
+
+    # Someone who writes Hindi, or did so a moment ago, can get it in Hindi.
+    me = await chat()
+    for said in ("kuch halka dikhao bhai", "and something with egg?"):
+        model.will("Yeh aap ke liye accha hai.")
+        assert "Yeh aap ke liye accha hai." in (await me.say(said)).text, said
+        assert "Answer in English." not in model.saw()
+
+
 async def test_what_counts_as_a_new_wish(chat, model):
     """Then code searches first, and a model that has looked nothing up is not believed."""
     me = await chat()

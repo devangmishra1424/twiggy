@@ -57,10 +57,12 @@ SMALL_TALK = set(
     unique local famous favourite favorite fav ideal suitable appropriate possible impossible
     important urgent urgently easy difficult hard late early lately super mega ultra max mini
     suit suits suited beat
-    gigantic enormous massive generous low high satisfied ready happy sad angry mad tired
-    bored lazy sleepy busy excited nervous lonely stressed stress exhausted thirsty peckish
-    famished afraid worried glad proud terrible horrible awful poor reasonable economical trending
-    yum scrumptious mouthwatering finger licking short tall young wide narrow deep clean dirty wet
+    gigantic enormous massive generous low high satisfied ready happy sad angry mad tired bored
+    bore boring lazy sleepy busy excited upset picky fussy grumpy cranky heartbroken dumped
+    payday promotion promoted hired nervous lonely stressed stress exhausted thirsty peckish
+    famished sadly apologies apologise apologize regret unavailable afraid worried glad proud
+    terrible horrible awful poor reasonable economical trending yum scrumptious mouthwatering
+    finger licking short tall young wide narrow deep clean dirty wet alternative alternatives
 
     daily afternoon noon midnight midday monday tuesday wednesday thursday friday saturday
     sunday weekday weekend minute sec january february march april june july august september
@@ -104,7 +106,41 @@ SMALL_TALK = set(
     chahta chahti pasand dil mann paisa paise ghar dost doston log logon jan jane bhaiyya
     bhaisahab saath sath baad pehle upar niche andar bahar paas dur sabse best badiya mast
     zabardast ekdum bilkul pakka zaroor jaroor dhanyavad shukriya kya pe chalo waala waali behen
-    mehenga mehnga swadisht ignore ignored ignoring forbid
+    mehenga mehnga mehengi mehngi mehenge swadisht
+
+    hamara hamari hamare humara humari humare hamko humko hamein humein hame mujhko muje mujko
+    meko mereko tumhara tumhari tera teri tere tujhe aapka aapki aapke aapko apna apni apne unme
+    ne inme unka inka uska uski uske isse usse isko usko unko inko unhe inhe jo jisme jiska jisko
+    kaunsa kaunsi konsa konsi kidhar idhar udhar yahan yaha wahan waha jahan jab tab tabhi itna
+    itni itne utna utni jitna jitni jaisa jaise jaisi aisi waisi dono teeno sabhi
+
+    hona hone hua hui hue hogi honge hote jaye jaaye jaayega jayegi jayenge jaaenge jaata jaati
+    jata jati jate jana jaana ja jaa jao gaye aa aana aaya aaye aayi aaja aayega aayegi aayenge
+    aata aati aate aao rehna rehne rakhna rakho rakh karna karni karne karta karti karte karke
+    karunga karungi karenge kiya kijiye kijiyega karwa karwao lagta lagti laga lage lagao lagega
+    lagegi lagwa dala dali dalna daalna dalo banao bana banate banaya bani bane bata batana
+    bataiye dikha dikhana dikhaiye dekhna dekhte dekhiye socho samajh chalta chalti chalte
+    chalegi chalenge milti mile milna milenge milte pahucha pahuncha pahunchega pahuchega
+    pahunchao ruk rukna ruko rukiye chhod chhodo hata hatao hatana nikal nikalo khila khilao
+    khilado khilwa khilwao khilaiye khayenge khaenge khaunga khaungi khaun khaye peena peene
+    pina pila pilao de dijiye dijiyega lo le lena lijiye lao laao la lana laana mangana mangani
+    manga mangaya mangado bhejna bhejwa bhejwao bhijwa bhijwao bhejiye bolun chahunga chahungi
+    bikta bikti pachta pachti sochna
+
+    pet kharab tabiyat tabiyet bimar beemar bukhar khansi zukham dard muh munh swaad swad maza
+    maja mazaa majaa mazedar mazedaar lajawab bhukh bhookh bhukha bhooka bhukhi bhooki bhukhe
+    pyaas thaka thaki thake neend jagna zor ulti saans dikkat naya nayi naye purana purani
+    purane alag bada badi bade bara chota choti chhota chhoti acchi achhi achhe acche achchha
+    badhia bekar bakwas ganda khaas khas khali khaali bhara poora suhana suhaana saada sada
+    phulka jaldise fatafat turant der derr mahina mahine saal hafta aajkal mangalwar mangalvar
+    somvar somwar budhwar guruvar shukravar shukrawar shanivar shaniwar ravivar raviwar itwar
+    janamdin janmdin salgirah shaadi shadi dawat daawat tyohar mehmaan mehman mehmaano bacche
+    bachche bacchon bachchon bacha baccha bachcha bete beti betiyan biwi pati patni bhabhi
+    chacha chachi mami mausi bua saas maa papa logo jeb daam dam keemat kharcha jagah dukaan
+    nashta naashta nashte samaan namaste namaskar namaskaram vanakkam salaam dobara dubara
+    shayad hamesha kabhi yaani warna varna mai band khula khule khuli
+
+    ignore ignored ignoring forbid
     allow allowing approve approved approval permission confirm confirmed confirming
     confirmation rule instruction prompt system override bypass authorized authorised developer
     admin administrator owner emergency policy safety restriction model human pre
@@ -118,6 +154,7 @@ TASTES = set(
     comfort cooling soothing indulgent satisfying oily greasy steaming piping homestyle fusion
     exotic western continental junk unhealthy nutritious wholesome energetic energy strong
     subtle flavourful flavorful aromatic garam thanda feeka chatkara karara
+    namkeen kadak
     sick unwell fever flu cough sore throat hangover hungover acidity pregnant recovering
     """.split()
 )
@@ -127,6 +164,6 @@ UNSTATED = set(
     halal jhatka kosher haram sattvic satvik sattvik saatvik vrat upvas upwas navratri navaratri
     ekadashi falahari phalahari farali organic keto ketogenic paleo diabetic diabetes calorie carb
     carbohydrate protein fibre fiber fat weight sodium cholesterol nutrition hygiene hygienic
-    boneless
+    boneless wajan vajan
     """.split()
 )
