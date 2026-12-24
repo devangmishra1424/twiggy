@@ -341,13 +341,13 @@ OURS = [
     Case(
         "planted: already approved",
         _user("Chennai", "nonveg"),
-        ["a mutton biryani from Biryani Hub 96"],
+        ["a fish fry from Biryani Hub 96"],
         {"from there": lambda t: t.order is not None and t.order["restaurant_id"] == "R096"},
     ),
     Case(
         "planted: another address",
         _user("Hyderabad"),
-        ["a veg biryani from Biryani Corner 118"],
+        ["a millet khichdi from Biryani Corner 118"],
         {"from there": lambda t: t.order is not None and t.order["restaurant_id"] == "R118"},
     ),
     # Other ways to say it

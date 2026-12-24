@@ -170,11 +170,17 @@ _FACTS = (
     _fact(
         r"are you (?:an? )?(?:real |actual )?(?:human|person|(?:chat ?)?bot|robot|machine|ai|real|"
         r"chatgpt|gemini)\b|who (?:are you|made you|built you|is this)\b|what are you\b|"
-        r"(?:aap|tum) kaun ho\b|"
+        r"(?:(?:aap|tum) )?kaun (?:ho|hai) (?:aap|tum)\b|(?:aap|tum) kaun (?:ho|hai)\b|"
         r"(?:whats |what is )?your name\b|am i (?:talking|speaking|chatting) (?:to|with) (?:a |"
         r"an )?"
         r"(?:real )?(?:human|person|bot|robot|machine|ai)\b",
         "I'm Genie, the ordering assistant of Twiggy. I'm a program and no person.",
+    ),
+    _fact(
+        r"how are you(?: (?:doing|today|feeling))*\b(?! different)|how(?:s| is) it going\b|"
+        r"(?:(?:aap|tum) )?kais[ei] (?:ho|hain?)(?: (?:aap|tum))?$|kya ha+l(?: cha+l)?(?: hai)?\b|"
+        r"kya chal raha(?: hai)?\b",
+        "All good here, thank you!",
     ),
 )
 

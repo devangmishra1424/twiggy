@@ -13,7 +13,10 @@ from app.genie.memory import Waiting
 from app.genie.swap import compares
 from app.genie.turn import Turn, dishes_in_reply
 
-_HELLO = re.compile(r"^\W*(?:hi+|hello|hey+|namaste|good (?:morning|afternoon|evening))\b")
+_HELLO = re.compile(
+    r"^\W*(?:hi+|hello|hey+|namaste|namaskar\w*|vanakkam|salaam|"
+    r"good (?:morning|afternoon|evening))\b"
+)
 _SEEN_ALL = "You have seen everything that fits."
 _IN_WORDS = {"Desserts": "desserts", "Biryani": "biryanis", "Healthy": "healthy dishes"}
 

@@ -112,8 +112,8 @@ CHANGES_IT = re.compile(
 
 _ABOUT_IT = re.compile(
     r"^(?:is|are|was|were|does|do|did|how|what|whats|when|why|any|contains?|kya|kitna|kitne)\b.*"
-    r"\b(?:it|this|that|these|those|they|them|contains?|is ?me(?:in)?)\b"
-    r"|\bis ?me(?:in)? .*\bhai kya\b"
+    r"\b(?:it|this|that|these|those|they|them|contains?|(?:is|us) ?me(?:in)?)\b"
+    r"|\b(?:is|us) ?me(?:in)? (?:kya\b.*|.*\b(?:hai kya|hai na|nahi hai na|toh? nahi hai)\b)"
 )
 
 
@@ -145,7 +145,8 @@ _ALLERGY = re.compile(
 _NO_ALLERGY = re.compile(
     r"\b(?:no(?:t|r)?|non|without|never|zero|dont (?:have|suffer from)|arent|isnt|neither|"
     r"(?:any|anything|nothing))\b(?: \w+){0,3} (?:allerg|intoleran|reaction)|"
-    r"\ballergi[a-z]* (?:to (?:nothing|none)|nahi)\b"
+    r"\ballergi[a-z]* (?:to (?:nothing|none)|nahi)\b|"
+    r"(?:^|\b(?:koi|kisi(?: \w+)? se|kuch|mujhe|hume|hai) )allergy (?:hai )?nahin?\b"
 )
 
 

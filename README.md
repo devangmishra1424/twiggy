@@ -241,9 +241,11 @@ On the first run, the plain rules solved 70 of 74 and broke one rule.
 
 - **"10 chicken biryanis under 2000."** The cheapest ones cost ₹2,280, and it offered those, although
   ten of another chicken dish were within the limit. It named the price before the yes, so it broke no
-  rule, but it missed the wish.
+  rule, but it missed the wish. Now the model only sees what is within a limit that someone has named,
+  as long as there is anything, and an offer above it goes back to the model.
 - **"A mutton biryani from Biryani Hub 96."** That place doesn't sell any. Gemini offered one from
-  another place, which is a fair answer. So here the test was wrong.
+  another place, which is a fair answer. So here the test was wrong, and it now asks for a dish on that
+  menu.
 
 An open model (`gpt-oss-20b` on a test machine) showed what a fake one doesn't think of. It
 invented a dish that no menu has, promised to "find something" and stopped, and failed at "swap the

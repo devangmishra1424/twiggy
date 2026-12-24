@@ -61,7 +61,12 @@ async def run(turn: Turn) -> bool:
             nonlocal text
             turn.new_paragraph()
             text = speak.ModelText(
-                turn.write, has_read, menus.current(), turn.wishes.cannot_check, wait=guesses
+                turn.write,
+                has_read,
+                menus.current(),
+                turn.wishes.cannot_check,
+                wait=guesses,
+                said=turn.text,
             )
             return text.add
 
@@ -143,6 +148,8 @@ async def _look_it_up(turn: Turn) -> list[Step]:
     result = await turn.find("search_restaurants", search)
     if not result["restaurants"]:
         turn.say_why_nothing_fits(result, want)
+        within = [d for d in result["alternatives"] if not turn.above_their_limit(d)]
+        result = result | {"alternatives": within or result["alternatives"]}
     found = prompt.in_short("search_restaurants", result)
     if turn.nothing_fits and turn.found:
         found += "\nNothing fits exactly. Offer them the closest alternative, by its name."
@@ -159,6 +166,10 @@ def _end_with(text: speak.ModelText, words: str, turn: Turn) -> str | None:
     wrong = _finish(text, turn, questions=may_ask and not (offer or turn.order_comes_next))
     if wrong:
         return wrong
+    if offer and turn.above_their_limit(named[0]):
+        if not all(map(turn.above_their_limit, turn.found.values())):
+            limit = rupees(turn.new_limit)
+            return f"That is above the {limit} they named. Offer one that is within it."
     turn.put_first(named)
     if offer:  # "Kadai Paneer fits best." With a clear question, a yes is enough to add it.
         turn.offer(named[0])

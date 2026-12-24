@@ -75,3 +75,9 @@ Every commit made with Claude names it as author or co-author.
 - Right after "I'm allergic to seafood", Genie offered a button "Seafood".
 - The evals would have given a real model 40 of 40 even with a wrong key, because the plain rules do the
   work when no model answers. Writing down the steps for the first real run showed it.
+- The first run with the real Gemini broke no rule, but reading its conversations helped more than its
+  numbers. It offered a dish above a limit that the person had named, and it repeated refusals that the
+  app had just given. Going through everyday Hinglish then showed that 24 of 91 lines about an allergy or
+  a diet were not read as meant, such as "doodh se pet kharab ho jata hai". Each kind is a test now.
+- One of those tests found a hole in the same change: "is it ok? isme nuts nahi" was only answered, and
+  the nuts were not noted.

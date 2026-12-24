@@ -17,6 +17,9 @@ from tests.test_genie_chat import ASKS
         ("is this dairy-free", Question(allergens=["dairy"])),
         ("do these have tree nuts?", Question(allergens=["tree nuts"])),
         ("isme moongfali hai kya", Question(allergens=["moongfali"])),
+        ("isme moongfali to nahi hai na?", Question(allergens=["moongfali"])),
+        ("kya usme anda hai", Question(allergens=["anda"])),
+        ("isme kya kya hai", Question(everything=True)),
         ("is it Jain?", Question(diets=["jain"])),
         ("is this pure veg", Question(diets=["veg"])),
         ("is it non-veg?", Question(diets=["veg"])),
@@ -53,6 +56,7 @@ RULES = (
     "I'm allergic to {}|i am allergic|as i can't have {}|because i cant eat {}|no {} please|"
     "{} makes me ill|I avoid {}|my son is allergic|I have a {} allergy|without {} for my kid|"
     "main {} nahi khata|mujhe {} se allergy hai|{} mat dalna|I don't want {}|not for me then|"
+    "isme {} nahi honi chahiye|isme {} nahi|isme {} na ho|usme {} mat dalna|jisme {} nahi ho|"
     "we never eat {}|{} is bad for me|cannot tolerate {}|my doctor said no {}|{} intolerance"
 ).split("|")
 

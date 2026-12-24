@@ -252,6 +252,12 @@ class Turn:
         right_dish = (any if one_of_them else all)(_is_a(line["dish_id"], d) for d in dishes)
         return right_dish and line["quantity"] == want.portions_of(line["name"])
 
+    def above_their_limit(self, dish: dict) -> bool:
+        """What they have just named is firm, for all portions together."""
+        if self.new_limit is None:
+            return False
+        return dish["price"] * self.wanted().portions_of(dish["name"]) > self.new_limit
+
     # --- Talking ---
 
     def say(self, sentence: str) -> None:

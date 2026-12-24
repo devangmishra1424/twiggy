@@ -169,8 +169,7 @@ def _offer_the_closest(turn: Turn, result: dict, want: Wanted) -> None:
     turn.say_why_nothing_fits(result, want)
     in_cart = {line["dish_id"] for line in turn.cart["items"]}
     offers = [d for d in result["alternatives"] if d["dish_id"] not in in_cart]
-    if turn.new_limit:  # a limit they named is firm, so what is within it comes first
-        offers.sort(key=lambda d: d["price"] * want.portions_of(d["name"]) > turn.new_limit)
+    offers.sort(key=turn.above_their_limit)
     if offers:
         here = [d for d in offers if d["restaurant_id"] == turn.cart["restaurant_id"]]
         best = (here or offers)[0]
