@@ -209,6 +209,8 @@ class SharedCart(Base):
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
     open_until: Mapped[datetime]
     order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"), index=True)
+    # Goes up with every change to the link or to who has joined. The cart has a number of its own.
+    version: Mapped[int] = mapped_column(default=0)
     friends: Mapped[list["Friend"]] = relationship(
         lazy="selectin", order_by="Friend.id", cascade="all, delete-orphan"
     )

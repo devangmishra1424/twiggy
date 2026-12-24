@@ -13,7 +13,7 @@ from app import db
 from app.api import streams
 from app.api.account_routes import Token
 from app.api.deps import Bearer, CurrentUser, RateLimit
-from app.core import cart, together
+from app.core import cart, together, wording
 from app.core.errors import RuleError
 from app.core.together import (
     FriendMenu,
@@ -27,7 +27,7 @@ from app.core.together import (
 from app.core.views import CartView, Id
 
 router = APIRouter(prefix="/api", tags=["together"])
-few_joins = RateLimit(30)
+few_joins = RateLimit(60)
 
 
 class ShareCart(BaseModel):
@@ -74,6 +74,7 @@ async def follow_cart(user: CurrentUser) -> StreamingResponse:
     async def look() -> CartNow:
         async with db.reading() as session:
             now = await cart.cart_view(session, user)
+            now.note = wording.note_for_person(now.note)
             return CartNow(cart=now, together=await together.of_cart(session, user))
 
     def until_the_link_closes(now: CartNow) -> float:

@@ -227,6 +227,60 @@ async def test_what_the_owner_took_out_does_not_grab_what_others_add(table, frie
     }
 
 
+@pytest.mark.parametrize(
+    ("tapped", "left", "hers"),
+    [
+        ({"quantity": 0, "seen": 1}, 2, 0),  # takes out her own one
+        ({"quantity": 3, "seen": 1}, 5, 3),
+        ({"quantity": 1, "seen": 3}, 1, 0),  # had seen all of them, so one is Priya's
+        ({"quantity": 0, "seen": 3}, 0, 0),
+        ({"quantity": 1}, 1, 0),  # an exact number, as an MCP client says it
+    ],
+)
+async def test_a_tap_that_crosses_with_that_of_a_friend(table, tapped, left, hers):
+    """Asha's screen still says 1 when Priya's two arrive. Neither loses what the other did."""
+    asha, priya, _ = await table()
+    await priya.take("D9001", 2)
+    now = await asha("POST", "/cart", {"dish_id": "D9001", "mode": "set", **tapped})
+    assert portions(now) == ({"D9001": left} if left else {})
+    assert (await asha.people())["Asha"] == ({"D9001": hers} if hers else {})
+
+
+async def test_a_tap_never_goes_beyond_the_most(table):
+    asha, priya, _ = await table()
+    await priya.take("D9001", 49)
+    more = {"dish_id": "D9001", "mode": "set", "quantity": 2, "seen": 1}
+    await asha("POST", "/cart", more, fails="TOO_MANY")
+    assert await asha.cart() == {"D9001": 50}
+
+
+async def test_of_two_replies_the_newer_one_has_the_higher_number(table, friend, move_clock):
+    asha, priya, code = await table()
+    seen = [(await priya("GET", "/friend"))["version"]]
+
+    async def is_newer(reply=None):
+        now = await priya("GET", "/friend")
+        assert now["version"] > seen[-1]
+        assert reply is None or reply["version"] == now["version"]
+        seen.append(now["version"])
+
+    await is_newer(await priya.take("D9002"))
+    await is_newer(await priya("PATCH", "/friend", {"is_done": True}))
+    await is_newer(await priya("PATCH", "/friend", {"name": "Priya R", "allergens": ["soy"]}))
+    rohan = await friend(code, "Rohan")
+    await is_newer()
+    await asha.add("D9008")
+    await is_newer()
+    await is_newer(await asha("DELETE", "/together"))
+    await is_newer(await asha("POST", "/together", {}))
+    await is_newer(await asha("DELETE", "/together/friends/Rohan"))
+    order = (await asha.order())["order"]["order_id"]
+    await is_newer()
+    await asha("POST", f"/orders/{order}/change", {})
+    await is_newer()
+    await rohan("GET", "/friend", fails="NOT_JOINED")
+
+
 async def test_friends_only_ever_change_their_own_part(table):
     asha, priya, _ = await table()
     await priya.take("D9001", 0)  # it is Asha's

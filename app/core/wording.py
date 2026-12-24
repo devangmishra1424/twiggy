@@ -36,6 +36,11 @@ def for_person(text: str) -> str:
     return " ".join(kept)
 
 
+def note_for_person(note: str | None) -> str | None:
+    """The web app shows notes and reasons as they are, or nothing."""
+    return for_person(note or "") or None
+
+
 def without_ids(text: str) -> str:
     text = re.sub(rf"\({ID}, ", "(", text)
     return re.sub(rf" ?\({ID}\)|\b{ID}:? (?=[A-Z])", "", text)

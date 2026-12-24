@@ -276,6 +276,9 @@ async def test_notes_and_reasons_are_worded_for_people(http, eval_token):
     over = "This is ₹50 over your ₹150 budget."
     assert (await http.post("/api/cart", json=order, headers=headers)).json()["note"] == over
     assert (await http.get("/api/cart", headers=headers)).json()["note"] == over
+    async with http.stream("GET", "/api/cart/live", headers=headers) as live:
+        first = await anext(live.aiter_lines())
+    assert json.loads(first.removeprefix("data: "))["cart"]["note"] == over
 
 
 async def test_refusals_are_worded_for_people(http, eval_token):

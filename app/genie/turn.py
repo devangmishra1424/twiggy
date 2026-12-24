@@ -467,7 +467,7 @@ class Turn:
             self.say(f"I took {old} out, because an order comes from one restaurant.")
         self.cart = cart
         self._shown |= {line["dish_id"] for line in cart["items"]}
-        self._emit("cart", cart)
+        self._emit("cart", cart | {"note": wording.note_for_person(cart["note"])})
 
     async def add_all(
         self, dishes: dict[str, int], mode: str = "add", new_cart: bool = False

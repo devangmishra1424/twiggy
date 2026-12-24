@@ -68,12 +68,21 @@ async def change_cart(
     quantity: int = 1,
     mode: Mode = "add",
     start_new_cart: bool = False,
+    seen: int | None = None,
 ) -> CartView:
-    """Add portions, or set the exact number of portions. Setting 0 removes the dish."""
+    """Add portions, or set the exact number of portions. Setting 0 removes the dish.
+
+    Whoever sets a number may have `seen` another one than there is by now, because a friend was
+    quicker. Then the same step is taken from the new one.
+    """
     cart = await lock_cart(session, user)
     dish = await catalog.get_dish(session, dish_id)
     item = await session.get(CartItem, (user.id, dish.id))
-    wanted = quantity if mode == "set" else quantity + (item.quantity if item else 0)
+    there = item.quantity if item else 0
+    if mode == "add":
+        wanted = there + quantity
+    else:
+        wanted = quantity if seen is None else there + quantity - seen
 
     if wanted <= 0:
         if mode == "add":

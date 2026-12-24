@@ -40,6 +40,13 @@ class CartChange(BaseModel):
     quantity: int = Field(default=1, ge=0, le=cart.MAX_QUANTITY)
     mode: cart.Mode = "add"
     start_new_cart: bool = False
+    seen: int | None = Field(
+        default=None,
+        ge=0,
+        le=cart.MAX_QUANTITY,
+        description="With `set`: how many were on the screen. What a friend has added or taken "
+        "out in the meantime stays that way.",
+    )
 
 
 class WholeCart(BaseModel):
@@ -68,11 +75,6 @@ class Meta(BaseModel):
     people: list[guests.Persona]
 
 
-def _for_person(text: str | None) -> str | None:
-    """The web app shows these texts as they are, and app/core writes them for assistants."""
-    return wording.for_person(text or "") or None
-
-
 @router.get("/meta")
 async def choices() -> Meta:
     """The choices for the start page and the sign-up form. Needs no login."""
@@ -97,7 +99,7 @@ async def get_catalogue(user: CurrentUser) -> Catalogue:
     async with db.reading() as session:
         everything = await catalog.catalogue(session, user)
     for dish in everything.dishes:
-        dish.blocked = _for_person(dish.blocked)
+        dish.blocked = wording.note_for_person(dish.blocked)
     return everything
 
 
@@ -108,7 +110,7 @@ async def search_dishes(user: CurrentUser, q: Words) -> DishMatches:
         found = await catalog.matching_dishes(session, user, q)
     for match in found.blocked_matches:
         match.reason = wording.for_person(match.reason)
-    found.note = _for_person(found.note)
+    found.note = wording.note_for_person(found.note)
     return found
 
 
@@ -210,7 +212,7 @@ async def get_menu(
 async def view_cart(user: CurrentUser) -> CartView:
     async with db.reading() as session:
         now = await cart.cart_view(session, user)
-    now.note = _for_person(now.note)
+    now.note = wording.note_for_person(now.note)
     return now
 
 
@@ -218,7 +220,7 @@ async def view_cart(user: CurrentUser) -> CartView:
 async def change_cart(change: CartChange, user: CurrentUser) -> CartView:
     async with db.transaction() as session:
         now = await cart.change_cart(session, user, **change.model_dump())
-    now.note = _for_person(now.note)
+    now.note = wording.note_for_person(now.note)
     return now
 
 
@@ -227,7 +229,7 @@ async def fill_cart(whole: WholeCart, user: CurrentUser) -> CartView:
     """A planned meal becomes the cart. Every dish is checked as if it was added by hand."""
     async with db.transaction() as session:
         now = await cart.fill_cart(session, user, whole.dishes, whole.start_new_cart)
-    now.note = _for_person(now.note)
+    now.note = wording.note_for_person(now.note)
     return now
 
 
@@ -293,6 +295,6 @@ async def change_order(order_id: Id, body: OrderAgain, user: CurrentUser) -> Ref
 
 
 def _refilled_for_person(filled: Refilled) -> Refilled:
-    filled.cart.note = _for_person(filled.cart.note)
+    filled.cart.note = wording.note_for_person(filled.cart.note)
     filled.left_out = [wording.for_person(reason) for reason in filled.left_out]
     return filled

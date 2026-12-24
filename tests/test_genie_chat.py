@@ -1064,6 +1064,13 @@ async def test_one_message_at_a_time(chat, http, monkeypatch):
     assert (await me.say("yes")).tools == ["place_order"]
 
 
+async def test_the_cart_panel_reads_notes_for_people(chat):
+    """The web app shows this note as it is, and the tool wrote it for an assistant."""
+    me = await chat(budget=150)
+    answer = await me.say("two plates of rava upma")
+    assert answer.last("cart")["note"] == "This is ₹50 over your ₹150 budget."
+
+
 async def test_a_lost_connection_loses_nothing(chat, http):
     me = await chat()
     body = {"message": "upma"}

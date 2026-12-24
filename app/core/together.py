@@ -93,9 +93,13 @@ class Person(BaseModel):
     total: int
 
 
+_VERSION = Field(description="Of two replies, the one with the higher number is newer")
+
+
 class Together(BaseModel):
     """What the owner of a shared cart sees."""
 
+    version: int = _VERSION
     code: str = Field(description="The end of the link")
     is_open: bool
     open_until: datetime
@@ -115,6 +119,7 @@ class Invitation(BaseModel):
 class FriendView(BaseModel):
     """What a friend sees."""
 
+    version: int = _VERSION
     state: State
     host: str
     open_until: datetime
@@ -157,9 +162,14 @@ class _Table:
 
     shared: SharedCart
     host: User
-    lines: list[CartLine]  # of the cart, or of the order once there is one
+    cart: Cart
+    lines: list[CartLine]  # in the cart, or in the order once there is one
     order: OrderView | None = None
     place: Restaurant | None = None
+
+    @property
+    def version(self) -> int:
+        return self.shared.version + self.cart.version  # each of them only ever goes up
 
     @property
     def state(self) -> State:
@@ -227,13 +237,21 @@ async def _current(session: AsyncSession, user: User) -> SharedCart | None:
     )
 
 
+def _changed(session: AsyncSession, shared: SharedCart) -> None:
+    shared.version += 1
+    live.changed(session, shared.user_id)
+
+
 async def _lay(session: AsyncSession, shared: SharedCart, host: User) -> _Table:
+    # The numbers of both come before their contents. A change in between can make a number too old,
+    # but never what it stands for.
+    cart = await session.get_one(Cart, host.id)
     if shared.order_id:
         order = order_view(await session.get_one(Order, shared.order_id))
-        table, place_id = _Table(shared, host, order.items, order), order.restaurant_id
+        table, place_id = _Table(shared, host, cart, order.items, order), order.restaurant_id
     else:
-        cart = await session.get_one(Cart, host.id)
-        table = _Table(shared, host, [cart_line(i) for i in await load_items(session, host)])
+        lines = [cart_line(item) for item in await load_items(session, host)]
+        table = _Table(shared, host, cart, lines)
         place_id = cart.restaurant_id if table.is_shared else None
     table.place = await get_restaurant(session, place_id or shared.restaurant_id)
     return table
@@ -259,12 +277,13 @@ async def share(session: AsyncSession, user: User, restaurant_id: str | None = N
         check_place(user, place)
         cart.restaurant_id = place.id
     if shared is None:
-        shared = SharedCart(code=secrets.token_urlsafe(16), user_id=user.id, friends=[])
+        code = secrets.token_urlsafe(16)
+        shared = SharedCart(code=code, user_id=user.id, version=0, friends=[])
         session.add(shared)
     shared.restaurant_id = cart.restaurant_id
     shared.open_until = clock.now() + OPEN_FOR
+    _changed(session, shared)
     await session.flush()
-    live.changed(session, user.id)
     return _for_owner(await _lay(session, shared, user))
 
 
@@ -274,7 +293,7 @@ async def stop_sharing(session: AsyncSession, user: User) -> Together | None:
     shared = await _current(session, user)
     if shared:
         shared.open_until = min(shared.open_until, clock.now())
-        live.changed(session, user.id)
+        _changed(session, shared)
     return await of_cart(session, user)
 
 
@@ -297,6 +316,7 @@ async def of_cart(session: AsyncSession, user: User) -> Together | None:
 
 def _for_owner(table: _Table) -> Together:
     return Together(
+        version=table.version,
         code=table.shared.code,
         is_open=table.state == "open",
         open_until=table.shared.open_until,
@@ -309,7 +329,8 @@ async def is_ordered(session: AsyncSession, user: User, order: Order) -> None:
     shared = await _current(session, user)
     if shared is None:
         return
-    if _Table(shared, user, order_view(order).items).is_shared:
+    cart = await session.get_one(Cart, user.id)
+    if _Table(shared, user, cart, order_view(order).items).is_shared:
         shared.order_id = order.id
     else:
         shared.open_until = clock.now() - NAMES_STAY  # nobody opens this one again
@@ -399,7 +420,7 @@ async def join(session: AsyncSession, code: str, form: Joining) -> str:
     table.shared.friends.append(
         Friend(token_hash=accounts.token_hash(token), **form.model_dump(), wishes=[])
     )
-    live.changed(session, table.host.id)
+    _changed(session, table.shared)
     return token
 
 
@@ -424,6 +445,7 @@ def _for_friend(table: _Table, friend: Friend, taken_out: Iterable[str] = ()) ->
     order = table.order
     is_mine_too = table.is_shared
     return FriendView(
+        version=table.version,
         state=table.state,
         host=_first_name(table.host),
         open_until=table.shared.open_until,
@@ -497,7 +519,7 @@ async def choose(session: AsyncSession, token: str, dish_id: str, quantity: int)
         _check_for_both(table, friend, dish)
     await _set(session, table, friend, dish.id, quantity)
     friend.is_done = False
-    live.changed(session, table.host.id)
+    _changed(session, table.shared)
     return _for_friend(table, friend)
 
 
@@ -554,7 +576,7 @@ async def change_friend(session: AsyncSession, token: str, form: FriendUpdate) -
     unsafe = [d for d in table.who[friend.id] if diet.why_blocked(friend, menu[d])]
     for dish_id in unsafe:
         await _set(session, table, friend, dish_id, 0)
-    live.changed(session, table.host.id)
+    _changed(session, table.shared)
     return _for_friend(table, friend, (menu[dish_id].name for dish_id in unsafe))
 
 
@@ -567,5 +589,5 @@ async def _remove(session: AsyncSession, table: _Table, friend: Friend) -> None:
     for dish_id in table.who[friend.id]:
         await _set(session, table, friend, dish_id, 0)
     table.shared.friends.remove(friend)
+    _changed(session, table.shared)
     await session.flush()
-    live.changed(session, table.host.id)
