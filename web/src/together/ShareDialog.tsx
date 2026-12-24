@@ -1,15 +1,15 @@
-import { Copy, Share2, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { X } from "lucide-react";
+import { useState } from "react";
 
 import type { Person, Together } from "../api/types";
 import { reviewing } from "../cart/change";
 import { Button } from "../ui/Button";
-import { copy, COPY_BY_HAND } from "../ui/copy";
 import { Dialog } from "../ui/Dialog";
 import { count, rupees, timeOf } from "../ui/format";
 import { say } from "../ui/notice";
 import { Places } from "./Places";
 import { QrCode } from "./QrCode";
+import { SendLink } from "./SendLink";
 import { linkOf, sharing, useShare, useStopSharing, useTakeOff } from "./share";
 
 const close = () => sharing.set(false);
@@ -146,48 +146,13 @@ function Table({ people, isOpen }: { people: Person[]; isOpen: boolean }) {
   );
 }
 
-function Invite({ together, place }: { together: Together; place: string }) {
-  const link = linkOf(together);
-  const text = useRef<HTMLParagraphElement>(null);
-  const [note, setNote] = useState("");
-
-  async function take() {
-    setNote((await copy(link, text.current!)) ? "Copied. Send it to your friends." : COPY_BY_HAND);
-  }
-  async function share() {
-    try {
-      await navigator.share({
-        title: "Order together",
-        text: `I'm ordering from ${place}. Choose what you want:`,
-        url: link,
-      });
-    } catch (error) {
-      if ((error as Error).name !== "AbortError") await take(); // it was closed without sending
-    }
-  }
-
-  const canShare = "share" in navigator;
-  return (
-    <div className="mt-4 flex flex-col-reverse items-center gap-x-5 gap-y-4 sm:flex-row">
-      <QrCode text={link} className="size-40 shrink-0 rounded-2xl border border-line" />
-      <div className="w-full min-w-0 flex-1">
-        <p ref={text} className="rounded-xl bg-leaf-50 px-3 py-2 text-sm wrap-anywhere select-all">
-          {link}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {canShare && (
-            <Button look="main" onClick={share}>
-              <Share2 className="size-4" aria-hidden /> Send the link
-            </Button>
-          )}
-          <Button look={canShare ? "line" : "main"} onClick={take}>
-            <Copy className="size-4" aria-hidden /> Copy the link
-          </Button>
-        </div>
-        <p role="status" className="mt-2 text-sm text-muted">
-          {note || `Or let them scan the code. It works until ${timeOf(together.open_until)}.`}
-        </p>
-      </div>
-    </div>
-  );
-}
+const Invite = ({ together, place }: { together: Together; place: string }) => (
+  <div className="mt-4 flex flex-col-reverse items-center gap-x-5 gap-y-4 sm:flex-row">
+    <QrCode text={linkOf(together)} className="size-40 shrink-0 rounded-2xl border border-line" />
+    <SendLink
+      together={together}
+      place={place}
+      hint={`Or let them scan the code. It works until ${timeOf(together.open_until)}.`}
+    />
+  </div>
+);

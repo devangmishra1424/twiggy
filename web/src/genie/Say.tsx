@@ -26,6 +26,7 @@ export function Say({ isAnswering }: { isAnswering: boolean }) {
 
   return (
     <form
+      data-say
       onSubmit={(event) => {
         event.preventDefault();
         if (isListening) finishListening();

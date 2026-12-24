@@ -32,12 +32,13 @@ export function Notices() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-36 z-50 flex justify-center px-4 lg:bottom-8 [body:has([data-bar])_&]:bottom-24"
+      // Above what stands at the bottom of a page, and beside the column with the cart.
+      className="pointer-events-none fixed inset-x-0 bottom-36 z-50 flex justify-center px-4 lg:bottom-8 [body:has(aside)_&]:right-100 [body:has([data-bar])_&]:bottom-24 lg:[body:has(main_[data-say])_&]:bottom-32"
     >
       {notice && (
         <div
           key={notice.text}
-          className="pointer-events-auto flex max-w-lg animate-rise items-center gap-3 rounded-2xl bg-ink py-3 pr-2 pl-4 text-white shadow-lift"
+          className="pointer-events-auto flex max-w-lg animate-rise items-center gap-3 rounded-2xl bg-ink py-3 pr-2 pl-4 text-white shadow-lift ring-1 ring-white/15"
         >
           {notice.isProblem ? (
             <CircleAlert className="size-5 shrink-0 text-turmeric-400" aria-hidden />

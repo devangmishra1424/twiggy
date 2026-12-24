@@ -4,7 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { ApiError, call, readEvents, send } from "../api/client";
-import { queries, show, showCart, showOrder } from "../api/queries";
+import { queries, show, showCart, showOrder, showTogether } from "../api/queries";
 import { token } from "../api/session";
 import type { ChatEvent, ChatLine, Conversation } from "../api/types";
 import { sayProblem } from "../ui/notice";
@@ -86,6 +86,9 @@ function take(answer: ChatLine, event: ChatEvent) {
       break;
     case "order":
       showOrder(event);
+      break;
+    case "together":
+      showTogether(event);
       break;
   }
   answer.events = [...answer.events, event];

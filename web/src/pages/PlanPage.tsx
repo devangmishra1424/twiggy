@@ -39,7 +39,8 @@ export function PlanPage() {
       </Link>
       <h1 className="text-3xl font-bold sm:text-4xl">Plan a meal</h1>
       <p className="mt-1 mb-5 text-muted">
-        Different dishes from one kitchen, with something for everyone at the table.
+        Different dishes from one kitchen, with something for everyone at the table. If your friends
+        would rather choose for themselves, open a restaurant and tap Order together.
       </p>
       {me ? <Planner me={me} /> : <div className="loading h-96" />}
     </div>

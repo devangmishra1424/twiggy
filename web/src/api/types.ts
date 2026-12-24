@@ -289,6 +289,7 @@ export type ChatEvent =
   | ({ type: "cart" } & Cart)
   | ({ type: "preview" } & Preview)
   | ({ type: "order" } & Order)
+  | ({ type: "together" } & Together)
   | { type: "question"; question: string; options: string[] }
   | { type: "noted"; diet: Diet; allergens: string[]; dislikes: string[] }
   | { type: "done"; ms: number; models: { name: string; tokens_in: number; tokens_out: number }[] };

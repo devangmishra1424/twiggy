@@ -27,7 +27,7 @@ export function Counter({ dish, quantity, onChange, size = "normal" }: Props) {
   return (
     <div
       role="group"
-      aria-label={`${dish} in your cart`}
+      aria-label={`Portions of ${dish}`}
       className={`inline-flex items-center rounded-full font-semibold transition ${quantity ? "bg-leaf-600 text-white" : ""}`}
     >
       {quantity > 0 && (

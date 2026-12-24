@@ -360,3 +360,31 @@ test("everyone can use what friends see, and what the owner sees of them", async
   await expect(page.getByRole("heading", { name: "Who gets what" })).toBeVisible();
   expect(await findings(page)).toEqual([]);
 });
+
+test("Genie makes the link, and knows who wants what", async ({ logIn, page, friend }) => {
+  const user = await logIn();
+  const [dish, ...more] = await user.dishes();
+  const other = more.find(
+    (one) => one.restaurant_id === dish!.restaurant_id && one.name !== dish!.name,
+  )!;
+  await user.post("/api/cart", { dish_id: dish!.dish_id });
+  await page.goto("/genie");
+  await user.say("share my cart with my friends");
+  const link = await user.chat.getByText(/\/together\//).innerText();
+  await expect(user.chat).toContainText("Nobody has joined yet");
+  expect(await findings(page)).toEqual([]);
+
+  await join(friend, link, "Priya");
+  await expect(user.chat).toContainText("Priya is choosing"); // on the card that is there already
+  await add(friend, other);
+  await expect(user.chat.getByRole("list", { name: "Who takes what" })).toContainText(
+    `Priya 1 x ${other.name}`,
+  );
+  await bar(friend).getByRole("button", { name: "I'm done" }).click();
+  await user.say("is everyone done?");
+  await expect(user.chat).toContainText("Your friend is done.");
+  await expect(user.chat).toContainText(`1 x ${other.name}For Priya`);
+  await expect(user.chat.getByText(/\/together\//)).toHaveCount(0); // that card has done its work
+  await user.chat.getByRole("button", { name: /^Yes, order for/ }).click();
+  await expect(friend.getByText("Eval has ordered from")).toBeVisible();
+});

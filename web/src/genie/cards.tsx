@@ -1,10 +1,10 @@
 /** What Genie shows with its words. It all comes straight from the tools, never from a model. */
 
-import { Clock, Plus } from "lucide-react";
+import { Clock, Plus, QrCode } from "lucide-react";
 import { Link } from "react-router";
 
 import { useCart, useTogether } from "../api/queries";
-import type { CardDish, Order, PlanChoice, PlannedDish, Preview } from "../api/types";
+import type { CardDish, Order, Person, PlanChoice, PlannedDish, Preview } from "../api/types";
 import { DishArt } from "../art/DishArt";
 import { Leaf } from "../art/Leaf";
 import { Receipt } from "../cart/ReviewOrder";
@@ -12,6 +12,9 @@ import { isWarning } from "../dishes/DishFrame";
 import { DishLink } from "../dishes/DishLink";
 import { isOver, useLiveOrder } from "../orders/live";
 import { Road } from "../orders/Road";
+import { SendLink } from "../together/SendLink";
+import { sharing } from "../together/share";
+import { Strip } from "../together/Strip";
 import { Button } from "../ui/Button";
 import { count, DIETS, rupees, stageOf } from "../ui/format";
 import { Spice, VegMark } from "../ui/marks";
@@ -235,3 +238,38 @@ export const OrderCard = ({ order }: { order: Order }) => {
     </Link>
   );
 };
+
+/** The link to the cart, and what everyone takes, as it is now and not as it was then. */
+export function FriendsCard() {
+  const together = useTogether();
+  const { data: cart } = useCart();
+  if (!together) return null;
+  const { people, is_open } = together;
+  return (
+    <div className="flex animate-rise flex-col rounded-2xl bg-white pt-1 pb-3 text-ink">
+      <Strip together={together} />
+      {people.length > 1 && (
+        <ul aria-label="Who takes what" className="space-y-1 px-5 pt-3 text-sm leading-snug">
+          {people.map((person) => (
+            <li key={person.name} className="wrap-anywhere">
+              <strong>{person.is_you ? "You" : person.name}</strong>{" "}
+              <span className="text-muted">{whatTheyTake(person)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {is_open && (
+        <div className="px-3 pt-3">
+          <SendLink together={together} place={cart?.restaurant_name ?? "Twiggy"}>
+            <Button onClick={() => sharing.set(true)}>
+              <QrCode className="size-4" aria-hidden /> Show the code
+            </Button>
+          </SendLink>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const whatTheyTake = ({ dishes }: Person) =>
+  dishes.map((dish) => `${dish.quantity} x ${dish.name}`).join(", ") || "Nothing yet";
