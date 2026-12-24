@@ -29,11 +29,10 @@ async def answer(turn: Turn) -> None:
         return
     # "Order a dosa, I don't want onion in it" is not about an order they have.
     asks_for_food = wishes.dishes or wishes.avoid_allergens or wishes.cannot_check
-    if listen.MAY_CANCEL.search(said) and (
-        "cancel" in said or ("order" in said and not asks_for_food)
-    ):
+    of_an_order = "order" in said or turn.waits_for("cancel")
+    if listen.MAY_CANCEL.search(said) and ("cancel" in said or (of_an_order and not asks_for_food)):
         if turn.waits_for("order"):
-            commands.no(turn, Waiting(kind="order"))
+            await commands.not_this_one(turn)
         else:
             await placed.ask_to_cancel(turn)
         return

@@ -6,6 +6,7 @@ from app.core.hindi import in_latin
 from app.genie.listen import (
     asks_about_it,
     diet_of_speaker,
+    is_about_an_order,
     only_looks,
     says_no,
     says_yes,
@@ -221,7 +222,10 @@ def test_who_they_are_is_not_what_they_order(text, diet):
         ("add", "Yes, switch | yes, empty it", "No, keep my cart"),
         ("take_out", "Yes, take it out | remove them", "No, keep it"),
         ("cancel", "Yes, cancel it | cancel | cancel my order", "No, keep it | keep my order"),
+        ("card", "", "nothing | I don't want to order | we don't want any of these"),
         ("over_limit", "Yes, that's fine | show me the order anyway", "no"),
+        ("order", "", "cancel my order | don't order it | stop the order"),
+        ("add", "I'll have it", "don't order it | cancel it | cancel"),
     ],
 )
 def test_answers_that_depend_on_the_question(kind, yes, no):
@@ -230,6 +234,27 @@ def test_answers_that_depend_on_the_question(kind, yes, no):
         assert not says_yes(text) or text == "Yes, that's fine"  # no yes to an order
     for text in phrases(no):
         assert says_no(text, kind) and not says_yes(text, kind), text
+
+
+def test_cancelling_an_order_is_no_answer_to_another_question():
+    for text in phrases("cancel my order | stop my order | order cancel | no, cancel the order"):
+        for kind in ("add", "card", "take_out", "over_limit", "share"):
+            assert not says_no(text, kind), text
+
+
+def test_not_wanting_anything_does_not_keep_an_order():
+    for text in phrases("I don't want to order | I don't want anything"):
+        assert says_no(text) and says_no(text, "add"), text
+        assert not says_no(text, "cancel") and not says_yes(text, "cancel"), text
+
+
+def test_whether_they_mean_an_order_that_is_there():
+    for text in phrases("""cancel my order | I want to cancel my order | order cancel karo
+                        I don't want that order | please don't send the order | stop my order"""):
+        assert is_about_an_order(text), text
+    for text in phrases("""cancel | don't order it | I don't want to order | no need to order it
+                        cancel, don't order | stop, I do not want to order this | I want it"""):
+        assert not is_about_an_order(text), text
 
 
 FINE_AGAIN = """

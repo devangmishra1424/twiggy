@@ -66,7 +66,7 @@ def no(turn: Turn, waiting: Waiting) -> None:
     turn.finished = True
     match waiting.kind:
         case "order":
-            turn.say("Okay, nothing is ordered. Your cart stays as it is. What should I change?")
+            turn.say("Okay, I won't place it. Your cart stays as it is. What should I change?")
         case "take_out":
             turn.say(
                 "Okay, it stays in your cart, but I can't order it like this. If you can have it "
@@ -87,6 +87,12 @@ def no(turn: Turn, waiting: Waiting) -> None:
             turn.memory.last_request = ""
             left = "I left your cart as it is" if turn.cart["items"] else "I didn't add it"
             turn.say(f"Okay, {left}. What would you like instead?")
+
+
+async def not_this_one(turn: Turn) -> None:
+    """A no to a preview. "Cancel my order" can also mean an earlier one that is on its way."""
+    if not (listen.is_about_an_order(turn.said) and await placed.ask_about_an_earlier_one(turn)):
+        no(turn, Waiting(kind="order"))
 
 
 def find(turn: Turn) -> Command | None:
@@ -224,10 +230,12 @@ async def run(turn: Turn, command: Command) -> bool:
         case "again" if turn.last_order or turn.usual:
             await placed.again(turn)
         case "cancel" | "may_cancel" if turn.waits_for("order"):
-            no(turn, Waiting(kind="order"))
+            await not_this_one(turn)
         case "cancel":
             await placed.cancel(turn, command.words)
-        case "may_cancel" if waiting and not (turn.waits_for("cancel") or turn.just_ordered):
+        case "may_cancel" if waiting and not (
+            turn.waits_for("cancel") or turn.just_ordered or listen.is_about_an_order(turn.said)
+        ):
             no(turn, waiting)
         case "may_cancel":
             await placed.ask_to_cancel(turn)

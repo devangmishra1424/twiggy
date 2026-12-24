@@ -115,7 +115,7 @@ async def test_a_yes_to_nothing(chat):
 async def test_no_means_no(chat):
     me = await chat()
     await me.say("upma")
-    assert "nothing is ordered" in (await me.say("no")).text
+    assert (await me.say("no")).text.startswith("Okay, I won't place it. Your cart stays")
     again = await me.say("yes")  # to what? So the order is shown again, and not placed
     assert again.tools == ["preview_order"] and again.text.endswith(ASKS)
 
@@ -449,7 +449,7 @@ async def test_cancelling_in_other_words(chat, other_words):
     me = await chat()
     await me.say("upma")
     refused = await me.say(other_words)  # not placed yet, so this is a no
-    assert refused.tools == [] and refused.text.startswith("Okay, nothing is ordered.")
+    assert refused.tools == [] and refused.text.startswith("Okay, I won't place it.")
     await me.say("yes")
     await me.say("yes")
     asked = await me.say(other_words)
@@ -472,17 +472,52 @@ async def test_cancelling_never_hits_another_order(chat):
     await me.say("upma")
     first = (await me.say("yes")).last("order")["order_id"]
     await me.say("egg dosa")
-    # They mean the one on the screen, which is not placed yet.
-    assert "nothing is ordered" in (await me.say("cancel that order")).text
+    # They may mean the one on the screen, which is not placed yet, or the first one.
+    asked = (await me.say("cancel that order")).text
+    assert asked.startswith("Okay, I won't place this one.") and "an order on its way" in asked
+    assert asked.endswith(f"Shall I cancel order {first} from Masala Street 1?")
+    await me.say("no, keep it")
+    assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
+    await me.say("show my order")
+    assert (await me.say("cancel it")).text.startswith("Okay, I won't place it.")
     assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
 
-    await me.say("yes")  # the order is shown again
+    await me.say("show my order")
     second = (await me.say("yes")).last("order")["order_id"]
     asked = await me.say("cancel my order")
     assert asked.text.endswith("Which one?") and len(asked.last("question")["options"]) == 2
     assert {o["status"] for o in await me.get("/api/orders")} == {"PLACED"}
     assert (await me.say(f"cancel {second}")).last("order")["status"] == "CANCELLED"
     assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
+
+
+@pytest.mark.parametrize("shown", ["show me some dosas", "do you have chutney with dosa"])
+@pytest.mark.parametrize(
+    ("said", "asks_first"),
+    [("cancel my order", False), ("order cancel karo", False), ("I don't want my order", True)],
+)
+async def test_cancelling_while_something_else_is_on_the_screen(chat, shown, said, asks_first):
+    """ "Which one shall I add?" "Cancel my order" is no answer to that."""
+    me = await chat()
+    await me.say("upma")
+    order = (await me.say("yes")).last("order")["order_id"]
+    await me.say(shown)
+    answer = await me.say(said)
+    if asks_first:
+        assert answer.text == f"Shall I cancel order {order} from Masala Street 1?"
+        answer = await me.say("yes, cancel it")
+    assert answer.last("order")["status"] == "CANCELLED"
+
+
+async def test_no_clear_answer_to_whether_to_cancel(chat):
+    me = await chat()
+    await me.say("upma")
+    order = (await me.say("yes")).last("order")["order_id"]
+    question = f"Shall I cancel order {order} from Masala Street 1?"
+    for said in ("I don't want to order", "I don't want anything", "I don't want it"):
+        assert (await me.say(said)).text == question, said
+    assert "stays as it is" in (await me.say("no")).text
+    assert (await me.get(f"/api/orders/{order}"))["status"] == "PLACED"
 
 
 async def test_two_dishes_that_no_place_has_both_of(chat):

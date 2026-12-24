@@ -142,6 +142,18 @@ async def ask_to_cancel(turn: Turn) -> None:
     )
 
 
+async def ask_about_an_earlier_one(turn: Turn) -> bool:
+    """ "Cancel my order", said to a preview. False if no other order can be meant."""
+    active = await _can_be_cancelled(turn)
+    if not active:
+        return False
+    turn.say("Okay, I won't place this one.")
+    if len(active) == 1:
+        turn.say("But there is an order on its way.")
+    await ask_to_cancel(turn)
+    return True
+
+
 async def _can_be_cancelled(turn: Turn) -> list[OrderView]:
     return [order for order in await _latest(turn) if order.can_cancel]
 

@@ -100,6 +100,9 @@ async def _answer(turn: Turn) -> None:
         if portions or listen.says_yes(turn.said, waiting.kind):
             if await commands.yes(turn, waiting):
                 return
+        elif waiting.kind == "order" and listen.says_no(turn.said):
+            await commands.not_this_one(turn)
+            return
         elif portions == 0 or listen.says_no(turn.said, waiting.kind):
             commands.no(turn, waiting)
             return

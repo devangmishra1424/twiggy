@@ -29,8 +29,12 @@ _NO = r"n|no+|none|no+pe|na+h*|nahi+n?|nai|cancel|stop|wait|dont|never|later|ski
 _NO_PHRASES = (
     r"not (?:now|yet|today)|no thank(?:s| you)|never ?mind|leave it|forget it|hold on|"
     r"do not(?: (?:place|order|do))?|dont (?:place|order|do)|(?:abhi )?nahi(?: karo| chahiye)?|"
-    r"(?:(?:i|we) )?(?:dont|do not) want any(?:thing| of (?:them|these|those))?|"
     r"mat karo|rehne do"
+)
+# "Shall I cancel it?" "I don't want anything." That is no no.
+_WANTS_NOTHING = (
+    r"(?:(?:i|we) )?(?:dont|do not) want (?:to order|"
+    r"(?:to order )?any(?:thing| of (?:them|these|those))?)"
 )
 # What else means yes or no to one kind of question. "Add it" is no yes to an order.
 _THAT = r"(?:that one|this one|it|that|this|them|those)"
@@ -63,8 +67,22 @@ def says_yes(text: str, to: str = "order") -> bool:
 
 
 def says_no(text: str, to: str = "order") -> bool:
-    phrases = f"{_NO_TO[to]}|{_NO_PHRASES}" if to in _NO_TO else _NO_PHRASES
-    return "?" not in text and _only(clean(text), _NO, phrases)
+    if to not in ("order", "cancel") and is_about_an_order(text):
+        return False
+    phrases = [_NO_TO.get(to), _NO_PHRASES, _WANTS_NOTHING if to != "cancel" else None]
+    return "?" not in text and _only(clean(text), _NO, "|".join(filter(None, phrases)))
+
+
+_AN_ORDER = re.compile(
+    r"\b(?:cancel|stop|want|need|send)\b(?:(?! (?:to|dont|not) order\b).)* order\b"
+    r"|\border cancel\b"
+)
+
+
+def is_about_an_order(text: str) -> bool:
+    """ "Cancel my order" is more than a no to "Which one shall I add?", and "I don't want to order
+    it" is just that."""
+    return _AN_ORDER.search(clean(text)) is not None
 
 
 STARTS_WITH_NO = re.compile(rf"\W*(?:{_NO})\b", re.IGNORECASE)
