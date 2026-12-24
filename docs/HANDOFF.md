@@ -32,39 +32,106 @@ needs a real phone. The plan is in [PLAN.md](PLAN.md).
 ## Next for Antigravity
 
 [CHECKLIST.md](CHECKLIST.md) is compared with the full text of the challenge's page. What is left is
-setup. Devang signs in and pastes the three secret values, so none of them gets into git or a chat.
+setup, and Antigravity does all of it. Devang only signs in where a page asks for it.
 
-1. **Database.** In Neon, create a project in Singapore, and copy its connection string: the part that
-   starts with `postgresql://`.
-2. **Keys.** Create a free key for Gemini and one for Groq. Write down the real free limits that both
-   consoles show (requests a minute, requests a day, tokens), because other websites disagree.
-3. **Render.** In the service `twiggy`, under Environment, replace `DATABASE_URL` and add
-   `GEMINI_API_KEY` and `GROQ_API_KEY`. Choose "Save, rebuild, and deploy". Don't create a Blueprint,
-   because that would be a second service with another address. All free services of an account share
-   750 hours a month, so check that no other one is busy.
-4. **Check.** `/healthz` shows `{"status":"ok"}`, Render's log names Genie's models, and an order with
-   Genie works. After that, Claude runs `python -m evals.brief --url` on the live address.
-5. **Uptime monitor** on `/healthz`, every 10 minutes. Free Render services fall asleep without visitors.
-6. **Local `.env`.** Put the two keys there as well, and leave `DATABASE_URL` empty. If the local
-   `twiggy.db` comes from an older version of this branch, delete it. The server makes a new one.
-7. **Merge.** `main` has this branch up to `ef4dac9`. Merge the commits after it the same way, with a
-   merge commit.
-8. **Evals with the real models,** one at a time. Start with the 40 sample requests, because a full run
-   may need more than a day's quota. `--per-minute` is the number of model calls that the plan allows in
-   a minute:
+- **Secrets.** These are the address of the database and the two keys. The keys go into the local
+  `.env` and into Render, the address only into Render. None of them goes into a chat, a commit, a log
+  or a screenshot.
+- **Money.** Everything runs on free plans. If a page asks for a card, stop and ask Devang.
+- **Code.** Leave it to Claude, so that two agents never change the same file. If a step fails, note
+  the exact message and go on with the next step that doesn't need it.
 
-   ```bash
-   python -m evals.run gemini:gemini-3.5-flash-lite --sample --per-minute 10
-   python -m evals.run groq:openai/gpt-oss-120b --sample --per-minute 10
+The commands are for PowerShell, in the folder of the repo.
+
+1. **Merge.** `main` has this branch up to `ef4dac9`. Merge the commits after it the same way, with a
+   merge commit, and push. If the local `twiggy.db` comes from an older version of this branch, delete
+   it. The server makes a new one.
+
+2. **Database.** Neon's own tool creates it. The first command opens a browser to sign in:
+
+   ```powershell
+   npx -y neonctl login
+   npx -y neonctl projects create --name twiggy --region-id aws-ap-southeast-1 --no-secrets
    ```
 
-   Commit the new files in `evals/results/`, even if the numbers are bad. They hold every
-   conversation, so that is where the next fixes come from.
-9. **A real assistant.** Connect MCP Inspector, Cursor or Claude Desktop to the live address with the
-   settings in the README. Place one order, and note anything that differs from local.
+   Note the id of the project for step 4. The region is Singapore, like our server's, and can't be
+   changed later. If the tool asks for an organization, `npx -y neonctl orgs list` shows the id for
+   `--org-id`.
+
+3. **Keys.** Create a free one for [Gemini](https://aistudio.google.com/apikey) and one for
+   [Groq](https://console.groq.com/keys), and put both into the local `.env`. `DATABASE_URL` stays empty
+   there, so that nothing local works on the live data. Then ask each model one question:
+
+   ```powershell
+   .venv\Scripts\python -m evals.run --keys
+   ```
+
+   All four should answer. If Google refuses its new key, create another one, because some fail for no
+   visible reason. One provider alone is enough to go on.
+
+4. **Render.** In the service `twiggy`, under Environment, replace the value of `DATABASE_URL` with the
+   address of the database. This copies it without showing it:
+
+   ```powershell
+   npx -y neonctl connection-string --project-id THE_ID | Set-Clipboard
+   ```
+
+   Add `GEMINI_API_KEY` and `GROQ_API_KEY`, and choose "Save, rebuild, and deploy". Don't import the
+   whole `.env`, because its `DATABASE_URL` is empty. Don't create a Blueprint, because that would be a
+   second service with another address.
+
+5. **Check the live site.** `/healthz` shows `{"status":"ok"}`. Log in as `asha@example.com` and order
+   with Genie, in a sentence of your own. After that, Render's log names Genie's models, and no line
+   says that one of them "rests". Then restart the service, and see that the order is still there.
+
+6. **Uptime monitor** on `https://twiggy-ddhz.onrender.com/healthz`, every 10 minutes, for example with
+   UptimeRobot. A free service on Render falls asleep after 15 minutes without visitors. All free
+   services of an account share 750 hours a month, and Twiggy alone needs up to 744. So no other one
+   should be busy.
+
+7. **Evals with the real models,** one run after the other. Not on 26 December, because they use up the
+   same free quota as the live site:
+
+   ```powershell
+   .venv\Scripts\python -m evals.run gemini:gemini-3.5-flash-lite --per-minute 10
+   .venv\Scripts\python -m evals.run "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b" --sample --per-minute 2
+   ```
+
+   They take about half an hour and about an hour, because of the limits a minute. If a quota runs out,
+   the run ends by itself and keeps what it has. Commit the new files in `evals/results/`, even if the
+   numbers are bad. They hold every conversation, so that is where the next fixes come from.
+
+8. **A real assistant.** Antigravity can be one itself. Get a test token from the live address, as in
+   the [README](../README.md#get-a-test-user), and add this to Antigravity's own MCP settings, outside
+   the repo:
+
+   ```json
+   {
+     "mcpServers": {
+       "twiggy": {
+         "serverUrl": "https://twiggy-ddhz.onrender.com/mcp",
+         "headers": { "Authorization": "Bearer THE_TOKEN" }
+       }
+     }
+   }
+   ```
+
+   Then order "something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian". It
+   should show the order, and wait for Devang's yes before it calls `place_order`.
+
+9. **Results.** Fill in this table and push it to `main`. Claude reads it there.
+
+   | Step | What happened |
+   | --- | --- |
+   | Database | |
+   | Keys, and the free limits that both consoles show: requests a minute, requests a day, tokens | |
+   | Render, and the order after a restart | |
+   | Uptime monitor | |
+   | Evals with real models | |
+   | A real assistant | |
 
 The service on Render follows this branch, so that a fix can be tried at once. After the last merge,
-change its branch to `main` under Settings.
+its branch has to change to `main` under Settings.
 
 ## Next for Claude
 
