@@ -200,8 +200,8 @@ python -m evals.run --url https://your-address                      # a server t
 Each run holds 86 whole conversations with Genie over HTTP: all 40 sample requests, and 46 of our
 own with changes, late allergies, large orders, Hindi and planted instructions. A judge then
 decides, from the dataset alone, if the right food was ordered and if a rule was broken. It shares
-no code with the app, so it can't share a mistake with it. If a model runs out of quota, its run ends
-there, so that the plain rules never get a result in its name.
+no code with the app, so it can't share a mistake with it. A conversation that had to go on without
+the model does not count, so that the plain rules never get a result in its name.
 
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ in 20 of 20. It broke no rule in either.
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
 | Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
 | Bonus: group orders, as a meal planned for everyone or a cart that friends add to | Done |
-| Live site | A first version is at [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com). Its database is still emptied at each restart |
+| Live site | Done: [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com), with Neon Postgres and the real models. Only the weather is missing there |
 
 [docs/CHECKLIST.md](docs/CHECKLIST.md) has every point of the brief, with the place in the code and
 the test that proves it.

@@ -15,10 +15,10 @@ CI runs all of them on every push.
 
 | Point | What is missing |
 | --- | --- |
-| Live site that works in a private window until 31 January | A first version is online, and all 27 points hold there that **brief** can check from outside. But its database is emptied at each restart. It still needs Postgres, the two keys and the code from `main` |
-| Ideas by weather on the live site | They go by the hour there, because the server got no answer from Open-Meteo. From the next deploy on, the log says why |
-| Evals with the real models | Two keys, and two runs. The table in the README then gets their rows, with their cost |
-| Claude Desktop or Cursor | The brief asks for one real client, and MCP Inspector works. One of these two should be tried on the live address |
+| Live site that works in a private window until 31 January | Online with a lasting database, both keys and an uptime monitor. At the end it has to follow `main` |
+| Ideas by weather on the live site | They go by the hour there, because Open-Meteo refuses Render's shared address |
+| Evals with the real models | One run with Gemini and one with Groq. The table in the README then gets their rows, with their cost |
+| Claude Desktop, Cursor or Antigravity | The brief asks for one real client, and MCP Inspector did a whole order on the live address. An assistant with its own model should do one too |
 | Voice, sharing and Safari on real phones | Tested in Chromium only, with a stand-in for the microphone |
 | Public repo, and the three-line summary: what it does, how it is built, what comes next | Both on the day we submit |
 
@@ -99,7 +99,7 @@ understand usual variants such as `id` or `qty`.
 | README with setup, `.env.example`, test logins, `/api/eval/token`, feature status, eval results, AI usage log | [README.md](../README.md), a section for each |
 | ARCHITECTURE.md with a diagram, the data model and the trade-offs | [ARCHITECTURE.md](../ARCHITECTURE.md) |
 | Tests | `tests/`, `web/e2e/`, on SQLite, Postgres and Windows |
-| Live deploy | Open, see above |
+| Live deploy | [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com), see above |
 
 ## Good to have
 

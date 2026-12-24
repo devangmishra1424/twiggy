@@ -28,11 +28,12 @@ class Settings(BaseSettings):
     # dish leaves two real minutes to cancel, and a delivery takes 5 to 12 minutes to watch.
     order_sim_speed: float = 5
 
-    # Genie's models, tried from left to right. One without a key is skipped, and with no keys at
-    # all Genie works with plain rules only.
+    # Genie's models, tried from left to right: the quick one with 500 free calls a day, two quick
+    # ones with 100 each, and a slower one with 500. One without a key is skipped, and with no keys
+    # at all Genie works with plain rules only.
     genie_models: str = (
-        "gemini:gemini-3.5-flash-lite,gemini:gemini-3.1-flash-lite,"
-        "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b"
+        "gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,"
+        "gemini:gemini-3.1-flash-lite"
     )
     gemini_api_key: str = ""
     groq_api_key: str = ""
