@@ -39,7 +39,7 @@ live site, and everything that needs a real phone. The plan is in [PLAN.md](PLAN
 | Uptime monitor | UptimeRobot looks at `/healthz` every 10 minutes |
 | Evals with Gemini | Running on the build machine |
 | Evals with Groq | `groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b` (`--sample --per-minute 2`): 40 of 40 sample requests, 0 rules broken, 4.0 tools/task, 1.1 model calls/task, 0.06s median / 1.08s slowest 5%, ₹0.07/task ([results](../evals/results/groq-openai-gpt-oss-120b-groq-openai-gpt-oss-20b.json)) |
-| A real assistant | Connected `https://twiggy-ddhz.onrender.com/mcp` (8 tools verified); previewed `1 x Mysore Masala Dosa (Regular)` (₹272, Sweet Corner 85, 19 min ETA), waiting for Devang's yes before `place_order` |
+| A real assistant | Connected `https://twiggy-ddhz.onrender.com/mcp` via Antigravity MCP settings (8 tools verified); previewed and placed `ORD-9EEC532C` (`1 x Mysore Masala Dosa (Regular)`, ₹272, Sweet Corner 85, 19 min ETA) after Devang's yes, and verified with `track_order` (`PLACED`) |
 
 One call of Genie takes about 3,000 tokens, so a Groq model can answer two a minute and about 65 a day.
 
