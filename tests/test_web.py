@@ -46,6 +46,20 @@ async def test_nothing_else_is_served(http, built):
         assert reply.status_code == 404 and reply.json()["error"]["code"] == "NOT_FOUND"
 
 
+async def test_programs_get_no_page(http, built):
+    """An MCP client that finds a web page where it looks for a log-in can't make sense of it."""
+    for path in (
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/mcp",
+        "/.well-known/oauth-authorization-server",
+        "/mcp/nothing",
+        "/robots.txt",
+        "/favicon.ico",
+    ):
+        reply = await http.get(path)
+        assert reply.status_code == 404 and reply.json()["error"]["code"] == "NOT_FOUND", path
+
+
 async def test_without_a_build(http, tmp_path, monkeypatch):
     monkeypatch.setattr(web, "BUILT", tmp_path)
     reply = await http.get("/")

@@ -1,7 +1,7 @@
 """Serves the web app, which `npm run build` puts into web/dist.
 
-Its pages, such as /orders, exist only in the browser. So every address that is no file gets the
-same page, and that shows the right thing.
+Its pages, such as /orders, exist only in the browser. So every address that could be one of them
+gets the same file, and that shows the right thing.
 """
 
 from fastapi import FastAPI, HTTPException, Request
@@ -45,9 +45,13 @@ async def _nothing(path: str) -> None:
 async def _file(request: Request, path: str) -> FileResponse:
     file = (BUILT / path).resolve()
     is_file = file.is_relative_to(BUILT) and file.is_file()
-    if not is_file and path.startswith("assets/"):  # from a page of an older version
-        raise HTTPException(404, "This file is gone. Reload the page.")
     if not is_file:
+        first = path.partition("/")[0]
+        if first == "assets":  # from a page of an older version
+            raise HTTPException(404, "This file is gone. Reload the page.")
+        # Such as /robots.txt, or /.well-known, where MCP clients look for a way to log in.
+        if first == "mcp" or "." in first:
+            await _nothing(path)
         file = BUILT / "index.html"
         if not file.is_file():
             raise HTTPException(404, "The web app is not built yet. See the README, or try /docs.")
