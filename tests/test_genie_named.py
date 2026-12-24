@@ -18,10 +18,10 @@ CART = [
 
 def meant(text: str, cart: list[dict] = CART) -> tuple:
     """What they want, with which dishes, and the number or size they named."""
-    for sentence, lines, is_definite, unclear in named.readings(text, cart):
-        if command := phrases.read_about(sentence, is_definite):
-            chosen = {line["name"] for line in lines}
-            return command.kind, chosen, command.number or command.words, unclear
+    for found in named.readings(text, cart):
+        if command := phrases.read_about(found.sentence, found.is_definite):
+            chosen = {line["name"] for line in found.lines}
+            return command.kind, chosen, command.number or command.words, found.unclear
     return ("", set(), "", [])
 
 
@@ -102,6 +102,32 @@ def test_what_is_not_about_a_dish_in_the_cart(text):
     assert meant(text, [*CART, CART[0] | {"name": "Egg Curry"}])[0] in ("", "name"), text
 
 
+def named_like(*names: str) -> list[dict]:
+    return [CART[0] | {"dish_id": name, "name": name} for name in names]
+
+
+def test_a_rule_is_not_about_the_dish_with_that_word():
+    """All of these are for people who don't eat it, whatever is in the cart."""
+    cart = named_like("Egg Curry", "Veg Dum Biryani", "Aloo Paratha", "Peanut Chikki")
+    for text in ("only veg", "remove the egg", "remove the aloo", "take out the peanut"):
+        assert meant(text, cart)[0] == "", text
+    # But this is the name of a dish.
+    for text in ("remove the egg one", "remove the egg curry"):
+        assert meant(text, cart)[:2] == ("remove", {"Egg Curry"}), text
+
+
+def test_no_word_of_a_sentence_is_a_misspelt_dish():
+    cart = named_like("Egg Fried Rice", "Chilli Paneer", "Mutton Biryani", BUTTER)
+    for text in ("what is the price", "with my friends", "a better one", "chill", "which button"):
+        assert [*named.readings(text, cart)] == [], text
+    assert meant("remove the muton", cart)[:2] == ("remove", {"Mutton Biryani"})
+
+
+def test_more_dishes_than_there_are():
+    for text in ("remove the first three", "remove the last three", "remove the third one"):
+        assert meant(text, CART[:2])[0] == "", text
+
+
 def test_a_no_before_the_name():
     """In "no, the paneer" they correct Genie, or themselves."""
     assert meant("no the paneer")[0] == "remove"
@@ -169,29 +195,33 @@ def test_a_size_can_be_the_name_or_the_wish():
         ("2 dosa 1 idli", ["2 dosa", "1 idli"]),
         ("two dosas for 2 people", ["two dosas for 2 people"]),
         ("dal under 300 please", ["dal under 300 please"]),
+        ("a dal under 1,500 please", ["a dal under 1,500 please"]),
         ("ok. thanks!", []),
+        ("", []),
+        # Phones write down no comma. A verb after a dish begins something new.
+        ("remove the dal make the paneer two", ["remove the dal", "make the paneer two"]),
+        ("make the dal two add a raita", ["make the dal two", "add a raita"]),
+        ("I want to make it two", ["I want to make it two"]),
+        ("make it large so remove the dal", ["make it large", "so remove the dal"]),
+        ("my son can't have it so remove it", ["my son can't have it", "so remove it"]),
+        ("more dal less paneer", ["more dal", "less paneer"]),
+        ("a bit more dal", ["a bit more dal"]),
+        ("cancel the dal order", ["cancel the dal order"]),
+        ("cancel the dal order the paneer", ["cancel the dal", "order the paneer"]),
+        ("remove the dal because it is hot", ["remove the dal", "because it is hot"]),
+        ("take it out as I'm full", ["take it out", "as I'm full"]),
+        ("a dal as big as possible", ["a dal as big as possible"]),
     ],
 )
 def test_the_parts_of_a_message(text, parts):
-    assert phrases.parts(text) == parts
+    found = phrases.parts(text, {"dal", "paneer"})
+    assert [part.text.strip() for part in found] == parts
+    assert all(text[part.start : part.stop] == part.text for part in found)
 
 
 # --- In the chat ---
 
 VADA, UPMA, RICE = "Medu Vada", "Rava Upma (Regular)", "Lemon Rice (Special)"
-
-
-async def in_cart(me) -> dict[str, int]:
-    return {line["name"]: line["quantity"] for line in (await me.get("/api/cart"))["items"]}
-
-
-@pytest.fixture
-async def me(chat, model):
-    """There is a model, so a test can see that it isn't asked."""
-    person = await chat(**CHENNAI)
-    for dish, quantity in [("D9061", 2), ("D9064", 1), ("D9067", 1)]:
-        await person.post("/api/cart", {"dish_id": dish, "quantity": quantity})
-    return person
 
 
 async def test_one_change_after_the_other(me, model):
@@ -207,7 +237,7 @@ async def test_one_change_after_the_other(me, model):
         ("only the rice please", {RICE: 2}),
     ]:
         answer = await me.say(said)
-        assert await in_cart(me) == cart, said
+        assert await me.cart() == cart, said
         assert words(answer).endswith(ASKS) and "place_order" not in answer.tools, said
     assert model.requests == []
 
@@ -263,6 +293,40 @@ async def test_which_one_is_asked_before_anything_changes(me, model):
     assert model.requests == []
 
 
+@pytest.mark.parametrize(
+    ("reply", "cart"),
+    [
+        ("the vada", {VADA: 5, UPMA: 1, RICE: 1}),
+        ("just the vada", {VADA: 5, UPMA: 1, RICE: 1}),  # and not "remove the others"
+        ("the first one", {VADA: 5, UPMA: 1, RICE: 1}),
+        ("no rice", {VADA: 2, UPMA: 1, RICE: 1}),  # a rule, so it asks before it takes it out
+    ],
+)
+async def test_five_of_what(me, model, reply, cart):
+    asked = await me.say("make it five")
+    assert words(asked) == "5 of what?" and asked.tools == []
+    answer = await me.say(reply)
+    assert await me.cart() == cart and model.requests == []
+    asks = ASKS if 5 in cart.values() else "Shall I take that out?"
+    assert words(answer).endswith(asks)
+
+
+async def test_two_that_are_all_there_is(chat, model):
+    """ "Remove the vada" could mean the whole cart then."""
+    me = await chat(**CHENNAI)
+    for dish in ("D9061", "D9062"):
+        await me.post("/api/cart", {"dish_id": dish})
+    both = {VADA: 1, "Medu Vada (Large)": 1}
+    for said in ("remove the vada", "one more vada", "make the vada 3"):
+        asked = await me.say(said)
+        assert words(asked) == "Which one?" and await me.cart() == both, said
+    # A question about both needs no question back.
+    prices = words(await me.say("how much is the vada?"))
+    assert "Medu Vada: ₹100" in prices and "Medu Vada (Large): ₹150" in prices
+    assert words(await me.say("remove both")).startswith("Your cart is empty")
+    assert await me.cart() == {} and model.requests == []
+
+
 async def test_a_dish_that_is_not_there(me, model):
     for said, left in [
         ("remove the thali", {VADA: 2, UPMA: 1, RICE: 1}),
@@ -270,7 +334,7 @@ async def test_a_dish_that_is_not_there(me, model):
     ]:
         answer = await me.say(said)
         assert "I don't see thali in your cart." in answer.text, said
-        assert await in_cart(me) == left and words(answer).endswith(ASKS), said
+        assert await me.cart() == left and words(answer).endswith(ASKS), said
     assert model.requests == []
 
 
@@ -280,6 +344,7 @@ async def test_a_new_rule_takes_out_only_what_breaks_it(chat, model):
     assert (await me.say("a medu vada and a lemon rice")).cart == {VADA: 1, RICE: 1}
     answer = await me.say("no rice for me")
     assert answer.cart == {VADA: 1} and words(answer).endswith(ASKS)
+    assert f"Then {RICE} is out." in answer.text and "search_restaurants" not in answer.tools
     # What they have put in the cart themselves only goes when they say so.
     await me.post("/api/cart", {"dish_id": "D9067"})
     asked = await me.say("show me my order")
@@ -299,7 +364,23 @@ async def test_questions_about_one_of_the_dishes(me, model):
     ]:
         said = await me.say(question)
         assert words(said).startswith(answer) and words(said).endswith(ASKS), question
-    assert await in_cart(me) == {VADA: 2, UPMA: 1, RICE: 1} and model.requests == []
+    assert await me.cart() == {VADA: 2, UPMA: 1, RICE: 1} and model.requests == []
+
+
+async def test_the_order_and_not_the_cards_before_it(me, model):
+    """They have picked a card, so the order is what they saw last."""
+    await me.say("show me rava upma")
+    await me.say("the last one")
+    said = await me.say("are there peanuts in the last one?")
+    assert words(said).startswith(f"{RICE} contains peanut.")
+
+
+async def test_why_one_of_the_dishes(chat, model):
+    me = await chat(**CHENNAI)
+    assert (await me.say("a medu vada and a lemon rice")).cart == {VADA: 1, RICE: 1}
+    why = words(await me.say("why the rice?"))
+    assert why.startswith(f"I picked {RICE} from Vada Corner 6") and "picked Medu" not in why
+    assert f"I picked {VADA} and {RICE} from" in words(await me.say("why these?"))
 
 
 async def test_what_a_dish_is_like(me, model):
@@ -309,10 +390,25 @@ async def test_what_a_dish_is_like(me, model):
     assert words(await me.say("what is the vada like?")).startswith(f"{VADA}: ₹100, rated")
 
 
-async def test_something_else_instead(me):
+async def test_something_else_instead(me, chat):
     answer = await me.say("something else instead of the upma")
     shown = {dish["name"] for dish in answer.last("dishes")["dishes"]}
     assert shown and not any("Upma" in name for name in shown)
+    answer = await me.say("the first one")
+    assert answer.cart == {VADA: 2, "Medu Vada (Large)": 1, RICE: 1}
+    assert f"I took {UPMA} out." in answer.text
+    # Another dosa is something else, too.
+    other = await chat(city="Bengaluru", budget=None)
+    await other.post("/api/cart", {"dish_id": "D9006"})
+    answer = await other.say("something else instead of the paneer masala dosa")
+    assert "Egg Dosa" in {dish["name"] for dish in answer.last("dishes")["dishes"]}
+
+
+async def test_another_one_is_not_the_one_in_the_cart(me):
+    answer = await me.say("is there another vada without gluten?")
+    assert "search_restaurants" in answer.tools
+    shown = {dish["name"] for dish in answer.last("dishes")["dishes"]}
+    assert "Medu Vada (Large)" in shown and not any("Upma" in name for name in shown)
 
 
 async def test_after_the_order_is_placed_it_is_no_longer_a_change(me):

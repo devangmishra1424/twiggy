@@ -5,15 +5,16 @@ working. It is also the yardstick in the evals: a model has to do better to be w
 """
 
 import re
+from collections.abc import Container
 
 from app.core import diet, menus
 from app.core.cart import MAX_QUANTITY
 from app.core.wishes import MEAT, food_words, tokens
-from app.genie import commands, contents, listen, placed, speak
+from app.genie import cards, commands, contents, listen, phrases, placed, speak, steps
 from app.genie.memory import Waiting
 from app.genie.phrases import Command
-from app.genie.swap import not_in_the_cart, swap
-from app.genie.turn import Turn, Wanted
+from app.genie.swap import compares, not_in_the_cart, swap
+from app.genie.turn import Turn, Wanted, portions_in_cart
 
 _SOMETHING_ELSE = re.compile(
     r"\b(?:something|anything|somewhere|kuch) (?:else|different|aur)\b"
@@ -36,28 +37,55 @@ async def answer(turn: Turn) -> None:
         else:
             await placed.ask_to_cancel(turn)
         return
+    if compares(said) and not wishes.dishes and cards.are_meant(turn):
+        await cards.narrow_down(turn)
+        return
     if await swap(turn):
         return
     if missing := not_in_the_cart(turn):
         turn.say(f"I don't see {missing} in your cart.")
         await turn.show_order()
         return
+    you_choose = turn.names_nothing and listen.YOU_CHOOSE.search(said)
     if _SOMETHING_ELSE.search(said):
-        await commands.show_others(turn)
-    elif turn.just_ordered and (turn.names_nothing or listen.asks_about_it(said)):
+        await cards.show_others(turn)
+    elif you_choose and turn.waits_for("card") and turn.memory.on_screen:
+        await cards.choose_for_them(turn)
+    elif you_choose and turn.memory.seen and _wants_to_be_surprised(turn):
+        limits = {"limit": 20, **cards.limits_of(turn)}
+        turn.memory.last_request = ""  # they did not take the dosas, so now it can be anything
+        await _look_for_it(turn, limits, skip=turn.memory.seen)
+    elif turn.just_ordered and (turn.names_nothing or _is_about_the_order(turn)):
         await commands.run(turn, Command("track"))  # "how long will it take?"
     elif turn.names_nothing and turn.waits_for("meal") and turn.memory.plan.meals:
         turn.which_meal()
-    elif turn.names_nothing and turn.cart["items"]:
+    elif turn.names_nothing and turn.cart["items"] and not turn.waits_for("card"):
         await turn.show_order()
     elif turn.names_nothing and turn.memory.on_screen and not listen.JUST_LOOKING.search(said):
         names = dict.fromkeys(d["name"] for d in turn.memory.on_screen)
-        turn.ask("Which one shall I add?", list(names)[:4], Waiting(kind="card"))
+        waiting = turn.waiting if turn.waits_for("card") else Waiting(kind="card")
+        turn.ask("Which one shall I add?", list(names)[:4], waiting)
     else:
         await _look_for_it(turn)
 
 
-async def _look_for_it(turn: Turn) -> None:
+def _wants_to_be_surprised(turn: Turn) -> bool:
+    """ "Surprise me" asks for another idea than the one in the cart. "Up to you" does not."""
+    if turn.cart["items"]:
+        return turn.only_an_idea and "surprise" in turn.said.lower()
+    return not turn.just_ordered
+
+
+def _is_about_the_order(turn: Turn) -> bool:
+    """ "Was the dal good?" and "the dal was great" are no wishes for another dal, right after they
+    have ordered one."""
+    said = steps.about_the_order(turn, "#") or turn.said.lower()
+    if listen.asks_about_it(said.replace("#", "it")):
+        return True
+    return phrases.STATES.match(said) is not None and len(phrases.parts(turn.said)) == 1
+
+
+async def _look_for_it(turn: Turn, limits: dict | None = None, skip: Container[str] = ()) -> None:
     said, want = turn.said.lower(), turn.wanted()
     refines = not (turn.wishes.dishes or turn.wishes.unknown or turn.wishes.usual)
     if want.too_many:
@@ -71,18 +99,31 @@ async def _look_for_it(turn: Turn) -> None:
             await _add(turn, menu["restaurant"], dishes, want)
             return
 
-    result = await turn.find("search_restaurants", {"query": want.text} | want.limits)
+    wanted = {"query": want.text} | want.limits | (limits or {})
+    result = await turn.find("search_restaurants", wanted, skip)
+    if skip and not result["restaurants"]:
+        await cards.show_others(turn)  # or say that they have seen everything
+        return
     if refines and turn.only_an_idea:  # "under 200 please" is about what Genie had proposed
         await turn.take_out([line["dish_id"] for line in turn.cart["items"]])
     if not result["restaurants"]:
         _offer_the_closest(turn, result, want)
     elif listen.only_looks(said):
-        turn.let_them_choose()
+        _let_them_look(turn)
     elif refines and turn.cart["items"]:
         turn.let_them_choose()
     else:
         place = result["restaurants"][0]
         await _add(turn, place, place["matching_dishes"], want)
+
+
+def _let_them_look(turn: Turn) -> None:
+    """Nobody who asks "do you have lemon rice?" or "how much is it?" has ordered it."""
+    if len(turn.memory.on_screen) > 1:
+        turn.let_them_choose()  # the cards show the price, the spice and the rating
+        return
+    contents.tell_about(turn, turn.memory.on_screen)
+    turn.offer(turn.memory.on_screen[0], "Shall I add it?")
 
 
 # --- Adding ---
@@ -113,8 +154,10 @@ async def _add(turn: Turn, place: dict, dishes: list[dict], want: Wanted) -> Non
 
     by_id = {dish["dish_id"]: dish for dish in dishes}
     if not listen.ALSO.search(turn.said.lower()):  # "two dosas" after "a dosa" makes two in all
-        there = {line["dish_id"] for line in turn.cart["items"]}
-        await turn.take_out(there & chosen.keys())
+        there = portions_in_cart(turn.cart)
+        if not (wishes.people or wishes.portions):  # "I want dosa", and they have two already
+            chosen = {dish_id: max(n, there.get(dish_id, 0)) for dish_id, n in chosen.items()}
+        await turn.take_out(there.keys() & chosen.keys())
     if not await turn.add_all(chosen):
         return
     turn.say_why([by_id[dish_id] for dish_id in chosen], place["name"])

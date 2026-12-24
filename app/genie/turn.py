@@ -54,10 +54,10 @@ class Turn:
     def __init__(self, now: Situation, tools: Tools, said: str, emit: Emit):
         self.user, self.memory, self.history, self.cart, self.usual, self.for_friends = now
         self.tools, self.message = tools, said
-        self.said = hindi.in_latin(said)
+        self.said = phrases.corrected(hindi.in_latin(said))
         self.waiting, self.memory.waiting = self.memory.waiting, None  # for this message
         self.wants: list[str] = []  # after Genie asked if they want it or not
-        self.leaves_out: set[str] = set()  # allergens, as they did not clearly want them
+        self.leaves_out: set[str] = set()  # allergens or fish, as they did not clearly want them
         self.read(self.said)
         self._back_to_their_own_diet()
         self.may_ask = not self.memory.asked  # never two open questions in a row
@@ -92,15 +92,18 @@ class Turn:
     def read(self, request: str) -> None:
         """Finds out what they want. `request` is what they said, or its translation."""
         self.request = request
+        dinner_for = self.waits_for("quantity") and not self.waiting.foods  # and not "2 of what?"
         self.group = group.read(
             request,
             planning=self.planning,
             so_far=self.memory.plan.people if self.memory.plan else None,
-            before=self.waiting.quantity if self.waits_for("quantity") else None,
+            before=self.waiting.quantity if dinner_for else None,
             refines=bool(self.memory.last_request),
         )
         self.wishes = catalog.understand(self.group.text if self.group else request)
-        self.wishes.avoid_allergens = sorted({*self.wishes.avoid_allergens, *self.leaves_out})
+        allergens = self.leaves_out & {*diet.ALLERGENS}
+        self.wishes.avoid_allergens = sorted({*self.wishes.avoid_allergens, *allergens})
+        self.wishes.avoid_words += self.leaves_out - allergens - {*self.wishes.avoid_words}
         self.wanted_place = named_places(request, menus.current().restaurants)
         self.only_looks = listen.only_looks(request)
         # "Under 300" is about the whole order, unless they say "each".
@@ -192,6 +195,11 @@ class Turn:
     @property
     def cart_changed(self) -> bool:
         return portions_in_cart(self.cart) != self._cart_at_start
+
+    @property
+    def taken_out(self) -> set[str]:
+        """The dishes that were in the cart when this message came."""
+        return self._cart_at_start.keys() - portions_in_cart(self.cart).keys()
 
     def hand_over(self) -> None:
         """What code did up to here is not the work of the model that comes next."""
@@ -508,9 +516,11 @@ class Turn:
         await self.add_all({dish_id: quantity or own})
 
     def in_cart(self, words: str) -> list[dict]:
-        """The dishes in the cart that "the masala dosa" can mean."""
+        """The dishes in the cart that "the masala dosa" can mean, or "just the dosa" after a
+        question."""
+        kinds = {"name", "keep"} if self.waits_for("quantity") else {"name"}
         for meant in named.readings(words, self.cart["items"]):
-            if (about := phrases.read_about(meant.sentence, True)) and about.kind == "name":
+            if (about := phrases.read_about(meant.sentence, True)) and about.kind in kinds:
                 return meant.lines
         return []
 

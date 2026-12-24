@@ -20,7 +20,9 @@ _SIZE_WORDS = re.compile(rf"\b(?:{'|'.join(SIZES)})\b", re.IGNORECASE)
 
 async def change(turn: Turn, command: Command) -> bool:
     """False if they name something that is not in the cart, such as "one more person"."""
-    lines, number = command.lines or turn.cart["items"], command.number or 1
+    lines, number = command.lines or turn.cart["items"], command.number
+    if command.kind != "quantity":  # "another vada" and "less rice"
+        number = number or 1
     if command.kind != "quantity" and not lines:
         return False
     if len(lines) != 1 and not command.lines:
@@ -38,8 +40,11 @@ def _ask_of_what(turn: Turn, kind: str, number: int) -> None:
     counted = f"{'One' if number == 1 else number}{_WORDS[kind]}"
     shown = [line["name"] for line in turn.cart["items"] or turn.memory.on_screen]
     names = list(dict.fromkeys(shown))[:4]
-    if kind == "quantity":
-        turn.ask(f"{counted} of what?", names, Waiting(kind="quantity", quantity=number))
+    if number == 0:
+        turn.ask("Which one shall I take out?", [f"Take out the {name}" for name in names])
+    elif kind == "quantity":
+        waiting = Waiting(kind="quantity", quantity=number, foods=names)
+        turn.ask(f"{counted} of what?", names, waiting)
     else:
         turn.ask(f"{counted} of what?", [f"{counted} {name}" for name in names])
 

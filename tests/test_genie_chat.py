@@ -682,7 +682,7 @@ async def test_swapping(chat):
     await me.say("two chicken dosas and an upma")
     # Only the other restaurant has a plain dosa, and that would empty the cart.
     answer = await me.say("swap the chicken dosa for a plain dosa")
-    assert answer.text.startswith("I found nothing like that, so I left your cart as it is.")
+    assert answer.text.startswith("I found nothing like that, so Chicken Dosa stays in your cart.")
     answer = await me.say("replace the dosa with a milder one")
     assert answer.cart == {"Paneer Butter Dosa": 2, "Rava Upma": 1}
 
@@ -773,6 +773,30 @@ def test_what_a_swap_looks_for():
     assert limits("cheaper", limit=600) == {"max_price": 179}
 
 
+def test_what_a_swap_keeps():
+    """Only what they asked for changes: first the restaurant stays the same, then the cuisine, the
+    dish, the price and the size."""
+    old = {"name": "Masala Dosa (Regular)", "unit_price": 270, "quantity": 1}
+    cart = {"restaurant_id": "R901", "total": 270}
+    turn = SimpleNamespace(cart=cart, user=SimpleNamespace(budget=None))
+
+    def closest(*dishes: tuple[str, int], places: str = "R901 R901") -> str:
+        found = [
+            {"name": name, "price": price, "restaurant_id": place, "rating": 4.0}
+            for (name, price), place in zip(dishes, places.split(), strict=True)
+        ]
+        best = swap._closest(found, old, turn)
+        return f"{best['name']} {best['price']}"
+
+    assert closest(("Rava Dosa", 270), ("Masala Dosa", 400)) == "Masala Dosa 400"
+    large = ("Masala Dosa (Large)", 270)
+    assert closest(("Masala Dosa (Regular)", 400), large) == "Masala Dosa (Large) 270"
+    assert closest(large, ("Masala Dosa (Regular)", 310)) == "Masala Dosa (Regular) 310"
+    same, other = ("Masala Dosa (Regular)", 270), ("Rava Dosa", 270)
+    assert closest(same, other, places="R902 R901") == "Rava Dosa 270"
+    assert closest(same, other, places="R904 R902") == "Rava Dosa 270"  # R904 is Chinese
+
+
 async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
     """Someone who finds 5 of 5 too hot won't be happy with 4."""
     tried = []
@@ -796,7 +820,11 @@ async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
         # A milder one of the same dish comes before other mild dishes.
         ("D9002", "make it less spicy", "Rava Upma (spice 1 of 5) for Rava Upma (spice 0 of 5)."),
         ("D9001", "make it milder", "Rava Upma is not spicy at all, by the menu."),
-        ("D9022", "make it spicier", "I found nothing like that, so I left your cart as it is."),
+        (
+            "D9022",
+            "make it spicier",
+            "I found nothing spicier, so Onion Uttapam stays in your cart.",
+        ),
         # With nothing else in the cart, the restaurant doesn't matter.
         ("D9021", "swap it for a chicken dosa", "Plain Dosa for Chicken Dosa from Masala Street 1"),
         # Someone who finds 4 too hot won't be happy with 3, unless there is nothing milder.
@@ -804,10 +832,10 @@ async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
         # The one with paneer is spicier and rated higher, but costs ₹60 more.
         ("D9021", "something spicier", "(spice 1 of 5) for Peanut Podi Dosa (spice 3 of 5) from"),
         # "It" is a rice dish, and "something" can be anything.
-        ("D9042", "make it less spicy", "I found nothing like that, so I left your cart as it is."),
+        ("D9042", "make it less spicy", "I found nothing less spicy, so Prawn Fried Rice stays"),
         ("D9042", "swap it for something milder", "for Rava Upma (spice 0 of 5) from Masala"),
         # The only milder dish there has prawns, which nobody who chose veg noodles asked for.
-        ("D9041", "make it less spicy", "I found nothing like that, so I left your cart as it is."),
+        ("D9041", "make it less spicy", "I found nothing less spicy, so Veg Hakka Noodles stays"),
         ("D9041", "swap it for prawn rice", "I swapped Veg Hakka Noodles for Prawn Fried Rice."),
     ],
 )

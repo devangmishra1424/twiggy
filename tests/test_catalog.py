@@ -41,6 +41,15 @@ async def test_search_filters(new_user, run):
     assert await search(max_eta_minutes=etas[0]) == ids(everything)[:1]
 
 
+async def test_cuisines_with_little_that_fits_come_last(new_user, run):
+    user = await new_user()
+    assert await run(catalog.cuisines_for, user) == ["South Indian", "Chinese"]
+    fits = {"D9003", "D9004", "D9042"}  # 2 of 11 dishes, and 1 of 2
+    few = await run(catalog.cuisines_for, user, lambda dish_id: dish_id not in fits)
+    assert few == ["Chinese", "South Indian"]
+    assert await run(catalog.cuisines_for, await new_user(allergens=["soy"])) == ["South Indian"]
+
+
 async def test_words_and_filters_work_together(new_user, run):
     user = await new_user()
     result = await run(catalog.search, user, query="spicy dosa under 190", max_price=150)

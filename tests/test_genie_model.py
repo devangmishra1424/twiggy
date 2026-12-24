@@ -72,8 +72,7 @@ async def test_code_searches_before_a_model_is_asked(chat, model):
     "before, said",
     [
         (["upma"], "swap it for a chicken dosa"),  # it has to come from the same restaurant
-        (["upma", "yes"], "I'm so hungry, is my upma on its way"),
-        (["upma", "yes"], "that upma was a mistake, please cancel it"),
+        (["upma", "yes"], "tell the rider that the upma is for my aunt"),
         (["ideas for dosa"], "which dosa is the mildest one"),
         (["ideas for dosa"], "how long do they take"),
         ([], "something that zonks"),  # no menu uses the word, so what does it mean?

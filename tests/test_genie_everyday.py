@@ -74,6 +74,41 @@ async def test_which_quantity(chat):
     assert (await me.say("Make it 3")).cart == {"Rava Upma": 3}
 
 
+OFFERED = [
+    ("yes, two | two please | no, two | yes, make it 2 | add two of them | a couple", 2),
+    ("yes, but only one | just one | one is enough | yes, add one | ok, one plate", 1),
+    ("no, one is enough | make it 0 | zero | none", 0),
+]
+
+
+@pytest.mark.parametrize(("said", "n"), [(said, n) for them, n in OFFERED for said in each(them)])
+async def test_how_many_of_the_dish_on_offer(me, said, n):
+    offered = await me.say("a chicken dish")
+    assert words(offered).endswith("Medu Vada (Large) from Vada Corner 6 for ₹150. Shall I add it?")
+    before = await me.cart()
+    answer = await me.say(said)
+    assert await me.cart() == before | ({"Medu Vada (Large)": n} if n else {})
+    assert words(answer).endswith(ASKS if n else "What would you like instead?")
+
+
+async def test_a_number_is_no_yes_to_other_questions(me):
+    asked = await me.say("I can't have peanuts")
+    assert words(asked).endswith("Shall I take that out?")
+    before = await me.cart()
+    assert words(await me.say("just one")) == "One of what?" and await me.cart() == before
+
+
+async def test_none_of_it(me):
+    asked = await me.say("make it 0")
+    assert words(asked) == "Which one shall I take out?" and asked.tools == []
+    assert asked.last("question")["options"][0] == "Take out the Medu Vada"
+    await me.say("the vada")
+    assert await me.cart() == {"Rava Upma (Regular)": 1, "Lemon Rice (Special)": 1}
+    await me.say("make the upma zero")
+    assert await me.cart() == {"Lemon Rice (Special)": 1}
+    assert "Your cart is empty now" in words(await me.say("make it 0"))
+
+
 async def test_no_more_than_the_kitchen_takes(chat):
     me = await chat(budget=None)
     await me.say("30 rava upma")
@@ -231,6 +266,61 @@ async def test_questions_before_and_after_ordering(chat):
     assert words(kitchen).startswith("Masala Street 1 cooks South Indian food, is rated ")
 
 
+async def test_where_a_dish_is(chat, move_clock):
+    """ "Where is my dosa?" is no wish for one, whether that dish was in the order or not."""
+    me = await chat()
+    assert words(await me.say("where is my dosa?")).startswith("You have no orders yet.")
+    assert (await me.say("how long does a dosa take?")).last("dishes")
+    await me.say("rava upma")
+    early = await me.say("how long does the upma take?")
+    assert words(early).startswith("Your order is not placed yet.") and words(early).endswith(ASKS)
+    await me.say("yes")
+    for said in (
+        *("where is my upma?", "when will the upma come", "is my upma ready yet?"),
+        *("my upma still hasn't come", "when do I get my upma", "I didn't get my upma"),
+        *("upma kahan hai", "mera upma kab aayega", "how long will the upma take"),
+        *("I'm so hungry, where is my upma?", "I'm so hungry, is my upma on its way"),
+        *("where is my dosa?", "when do I get my food?"),
+    ):
+        answer = await me.say(said)
+        assert answer.tools == ["track_order"] and "minutes" in words(answer), said
+    move_clock(days=1)
+    assert words(await me.say("where is my upma?")).startswith("Nothing is on its way right now.")
+    assert await me.cart() == {}
+
+
+@pytest.mark.parametrize(
+    ("said", "is_sorry"),
+    [
+        ("the upma was cold", True),
+        ("my rava upma is burnt!", True),
+        ("they forgot the upma", True),
+        ("the upma is missing", True),
+        ("it was cold", True),
+        ("the upma was great", False),
+        ("I loved the upma", False),
+        ("was the upma a good choice?", False),
+    ],
+)
+async def test_what_they_say_about_a_dish_they_ordered(chat, said, is_sorry):
+    me = await chat()
+    await me.say("rava upma")
+    await me.say("yes")
+    answer = await me.say(said)
+    assert words(answer).startswith("I'm sorry about that. I'm a program") == is_sorry
+    assert "minutes left" in words(answer) and answer.tools == ["track_order"]
+    assert await me.cart() == {}
+
+
+@pytest.mark.parametrize("said", ["upma please", "can I have the upma", "I would love an upma"])
+async def test_the_same_dish_once_more(chat, said):
+    me = await chat()
+    await me.say("rava upma")
+    await me.say("yes")
+    answer = await me.say(said)
+    assert answer.cart == {"Rava Upma": 1} and words(answer).endswith(ASKS)
+
+
 async def test_how_long_they_talk_about_an_order(chat, move_clock):
     me = await chat()
     await me.say("rava upma")
@@ -330,6 +420,36 @@ async def test_a_change_after_ordering(chat, said, cart):
     assert [o["status"] for o in await me.get("/api/orders")] == ["CANCELLED"]
     placed = await me.say("yes")
     assert placed.tools == ["place_order"]
+
+
+async def test_a_change_after_ordering_when_no_model_answers(chat, model):
+    me = await chat()
+    await me.say("rava upma")
+    await me.say("yes")
+    await me.say("remove the upma and add an egg dosa")
+    assert (await me.say("yes")).cart == {"Egg Dosa": 1}
+
+
+@pytest.mark.parametrize(
+    ("dishes", "said"),
+    [
+        ("rava upma", "that upma was a mistake, please cancel it"),
+        ("rava upma", "I don't want the upma any more"),
+        ("rava upma", "cancel the upma"),
+        ("a rava upma and an egg dosa", "remove both of them"),
+        ("a rava upma and an egg dosa", "the upma and the dosa were a mistake"),
+    ],
+)
+async def test_nothing_would_be_left_of_the_order(chat, dishes, said):
+    """So there is nothing to put back into the cart."""
+    me = await chat()
+    await me.say(dishes)
+    order_id = (await me.say("yes")).last("order")["order_id"]
+    asked = await me.say(said)
+    assert words(asked) == f"Shall I cancel order {order_id} from Masala Street 1?"
+    done = await me.say("yes, cancel it")
+    assert words(done) == f"Order {order_id} from Masala Street 1 is cancelled."
+    assert await me.cart() == {}
 
 
 async def test_no_change_without_a_yes(chat, move_clock):

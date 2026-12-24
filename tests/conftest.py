@@ -162,3 +162,13 @@ def chat(http, eval_token):
         return Chat(http, await eval_token(**profile))
 
     return start
+
+
+@pytest.fixture
+async def me(chat, model):
+    """Someone in Chennai with three dishes in the cart: 2 Medu Vada, 1 Rava Upma (Regular) and 1
+    Lemon Rice (Special). There is a model, so a test can see that it isn't asked."""
+    person = await chat(city="Chennai", budget=None)
+    for dish, quantity in [("D9061", 2), ("D9064", 1), ("D9067", 1)]:
+        await person.post("/api/cart", {"dish_id": dish, "quantity": quantity})
+    return person

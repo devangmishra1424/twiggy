@@ -70,7 +70,8 @@ async def swap(turn: Turn, named: Sequence[dict] = ()) -> bool:
     new = re.sub("|".join(_COMPARED.values()), "", asked["new"] if asked else "")
     best = await _find_another(turn, old, new, compared)
     if best is None:
-        turn.say("I found nothing like that, so I left your cart as it is.")
+        different = " and ".join(sorted(compared)) or "like that"
+        turn.say(f"I found nothing {different}, so {old['name']} stays in your cart.")
         await turn.show_order()
         return True
     turn.their_choice = True
@@ -155,8 +156,9 @@ def _limits(turn: Turn, old: dict, compared: set[str]) -> dict[str, int]:
 
 
 def _closest(dishes: list[dict], old: dict, turn: Turn) -> dict:
-    here, like = turn.cart["restaurant_id"], set(tokens(old["name"]))
+    here = turn.cart["restaurant_id"]
     cuisine = menus.current().restaurant(here).cuisine
+    kind, name = set(tokens(base_name(old["name"]))), set(tokens(old["name"]))
     others = turn.cart["total"] - old["unit_price"] * old["quantity"]
     budget = turn.user.budget or float("inf")
     if all(dish["restaurant_id"] == here for dish in dishes):  # a search ranks them itself
@@ -164,12 +166,14 @@ def _closest(dishes: list[dict], old: dict, turn: Turn) -> dict:
 
     def how_far(dish: dict) -> tuple:
         """Only what they asked for should change, and the rest as little as possible."""
+        words = set(tokens(dish["name"]))
         return (
             others + dish["price"] * old["quantity"] > budget,
             dish["restaurant_id"] != here,
             menus.current().restaurant(dish["restaurant_id"]).cuisine != cuisine,
-            -len(like & set(tokens(dish["name"]))),
+            -len(kind & words),
             max(0, dish["price"] - old["unit_price"]) // 50,  # a few rupees more don't matter
+            -len(name & words),  # the same size, if there is one
         )
 
     return min(dishes, key=how_far)

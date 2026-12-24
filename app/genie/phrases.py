@@ -6,6 +6,7 @@ letters, see app/core/hindi.py.
 """
 
 import re
+from collections.abc import Container, Iterable
 from functools import cache
 from typing import NamedTuple
 
@@ -29,6 +30,30 @@ def clean(text: str) -> str:
     return " ".join(text.split())
 
 
+# --- Slips of the tongue ---
+
+_COUNT = rf"(?:\d{{1,5}}|{'|'.join(word for word in NUMBERS if word != 'do')})"
+_WHICH = r"(?:the )?(?:first|second|third|fourth|fifth|sixth|last|[1-6](?:st|nd|rd|th))(?: one)?"
+_NO_WAIT = r"(?:no|wait|sorry|actually|oops|rather|i mean|nahi)"
+_SLIPS = [
+    re.compile(
+        rf"\b(?P<old>{thing})(?P<what>(?: (?!{_COUNT}\b)\w+){{0,3}}?)[\s,.!-]+"
+        rf"(?:(?:oh|or|hmm+)[\s,.!-]+)?{_NO_WAIT}\b[\s,.!-]+"
+        rf"(?:(?:{_NO_WAIT}|oh|just|make (?:it|that))[\s,.!-]+){{0,4}}"
+        rf"(?P<new>{thing})(?= *(?:$|[,.!]|please\b|instead\b))",
+        re.IGNORECASE,
+    )
+    for thing in (rf"(?<!\bthe )(?<!first )(?<!second )(?<!third )(?<!last ){_COUNT}", _WHICH)
+]
+
+
+def corrected(text: str) -> str:
+    """ "Make it two, no wait, three" is "make it three". People do this when they speak."""
+    for slip in _SLIPS:
+        text = slip.sub(r"\g<new>\g<what>", text)
+    return text
+
+
 # --- The parts ---
 
 _PLACES = {
@@ -36,8 +61,9 @@ _PLACES = {
     **{"third": 3, "3rd": 3, "teesra": 3, "fourth": 4, "4th": 4, "fifth": 5, "5th": 5},
     **{"sixth": 6, "6th": 6, "last": -1},
 }
-_A_NUMBER = rf"(?P<number>\d{{1,3}}|{'|'.join(NUMBERS)})"
+_A_NUMBER = rf"(?P<number>(?!0+\b)\d{{1,3}}|{'|'.join(NUMBERS)})"  # "0 nuts" is a rule
 _NUMBER = rf"(?:a )?{_A_NUMBER}(?: of)?"
+_TO_A_NUMBER = _NUMBER.replace("<number>(?!0+\\b)", "<number>zero|")  # "make it 0" takes it out
 _UP_TO_SIX = {word: n for word, n in NUMBERS.items() if n <= 6} | {str(n): n for n in range(1, 7)}
 _PLACE = (  # "no one" is not number one
     rf"(?P<place>{'|'.join(_PLACES)}|no (?P<digit>[1-6])|"
@@ -170,7 +196,7 @@ _SENTENCES = {
         r"link band (?:karo|kar do|kardo)|share karna band (?:karo|kar do)",
     ],
     "quantity": [
-        rf"(?:make|change|set|keep) {_IT}(?: to)? {_NUMBER}{_UNIT}",
+        rf"(?:make|change|set|keep) {_IT}(?: to)? {_TO_A_NUMBER}{_UNIT}",
         rf"{_NUMBER}{_UNIT} (?:kar (?:do|dena|dijiye)|kardo)",
         rf"(?:i want |i need |give me |get )?{_NUMBER}{_UNIT} of (?:it|that|them|these|those)",
         rf"(?:just|only|sirf) {_NUMBER}{_UNIT}(?: (?:of (?:it|them)|chahiye))?",
@@ -245,10 +271,16 @@ _SENTENCES = {
         r"(?:put|bring|add|get) (?:it|that|them) back|go back|(?:take|change) (?:it|that) back",
         r"wapas (?:karo|kar do|lao)",
     ],
+    "order": [  # the one in the cart, or else the one on its way
+        rf"(?:{_SHOW}|whats |what is |review )?(?:my|the|our|this)(?: current)? order{_NOW}",
+    ],
     "track": [
         rf"(?:where is|wheres|track|show|check) {_ORDER}(?: status)?|track it",
         rf"where(?:s| is)(?: my| the)? (?:it|delivery (?:guy|boy|person|man|partner|agent)|rider|"
         rf"driver|courier){_NOW}",
+        rf"when (?:do|will|can) (?:i|we) (?:get|have|receive) (?:{_ORDER}|it|this){_NOW}",
+        rf"(?:i|we)(?: still)? (?:didnt|did not|havent|have not|never) (?:get|got|gotten|receive|"
+        rf"received) (?:{_ORDER}|it|anything|any food){_NOW}",
         rf"(?:and )?when (?:will|does|is|do i get)(?: {_ORDER}| it| this)?(?: (?:come|coming|"
         rf"arrive|"
         rf"arriving|get here|reach(?: me)?|be (?:here|delivered|ready|there))){_NOW}",
@@ -338,9 +370,15 @@ _SENTENCES = {
         r"order))|"
         r"(?:a )?new (?:cart|order)",
     ],
+    "others_out": [  # "make the dal two and remove the others"
+        r"(?:remove|delete|drop|cancel|take out|clear) (?:all )?(?:of )?(?:the )?"
+        r"(?:others?|rest|other (?:dishes|items|things|ones)|everything else)"
+        r"|(?:the )?(?:others?|rest) (?:can|should|has to|have to) go|nothing else",
+    ],
     "remove": [  # something that is not in the cart, for the rest see _ABOUT
         r"(?:remove|delete|drop|cancel|take out|hata do|hatao) (?:the |my )?(?P<words>[a-z ]+?)"
         rf"(?: from {_CART})?",
+        r"(?:take|leave|throw|get) (?:the |my )(?P<words>[a-z ]+?) (?:out|off|away)",
         r"(?P<words>[a-z ]+?) (?:hata do|hatao|nikal do|remove kar do|remove karo)",
     ],
     "menu": [
@@ -381,6 +419,9 @@ _SENTENCES = {
         r"(?:(?:give|show|tell)(?: me)? |do you have |i need )?(?:(?:some|any|a few|your|the) )*"
         r"(?:recommendations?|suggestions?|ideas|best ?sellers?|top picks)(?: for me)?",
         r"(?:recommend|suggest)(?: me)?(?: (?:something|a dish|some food))?(?: good| nice)?",
+        r"(?:show|suggest|recommend)(?: me| us)? (?:something|anything|what you(?:ve| have)"
+        r"(?: got)?|(?:(?:some|any|a few|all|the|your|good|nice) )*(?:food|dishes|meals))"
+        r"(?: (?:good|nice|tasty|yummy|new|to (?:eat|have|order)|for (?:me|us)))*",
         r"which (?:one )?(?:is|would be) (?:the )?(?:best|better)(?: one)?",
         r"kya (?:khau|khaun|khaye|accha hai|acha hai)|kuch (?:suggest karo|accha batao|acha batao)",
     ],
@@ -403,6 +444,7 @@ _TIMES = {"double": 2, "twice": 2, "triple": 3}
 
 _FROM = rf"(?: (?:from|out of|off|in|on|of) (?:it|here|there|{_CART}|{_ORDER}))?"
 _ANY_MORE = r"(?: (?:any ?more|any longer|after all|at all|right now|today|either|too|also))*"
+_WRONGLY = r"(?:wrong(?:ly)?|(?:(?:a|an|by|my|in|the) )*(?:mistake|accident|error))"
 _I_WANT = (
     r"(?:(?:i|we)(?: only| just| still)? (?:want|need|would like|would want|will have|will take|"
     r"will get)|"
@@ -441,6 +483,8 @@ _ABOUT = {
         rf"(?:reduce|decrease|lower)(?: (?:the )?(?:quantity|amount|number|count)(?: of| for))? #"
         rf"(?: by {_A_NUMBER})?",
         rf"# (?:(?:{_A_NUMBER}|thoda) )?kam (?:karo|kar do|kardo)",
+        rf"{_A_NUMBER}{_UNIT} # (?:less|fewer|kam)",
+        rf"# {_A_NUMBER}{_UNIT} (?:less|fewer)",
     ],
     "more": [
         rf"(?:(?:add|{_I_WANT}|order) )?(?:(?:{_A_NUMBER}|an?(?: bit| little)?|some) )?"
@@ -451,6 +495,7 @@ _ABOUT = {
         rf"(?:{_A_NUMBER} )?(?:aur|extra|zyada)(?: (?:ek|do))? #(?: (?:do|dena|chahiye|add karo|"
         r"add kar do))?",
         rf"# (?:{_A_NUMBER} )?(?:aur|extra|zyada|more)(?: (?:do|dena|chahiye|add karo|kar do))?",
+        rf"{_A_NUMBER}{_UNIT} # (?:more|extra|aur|zyada)",
         r"(?:the )?same again for #",
     ],
     "times": [
@@ -461,12 +506,14 @@ _ABOUT = {
     "quantity": [
         rf"(?:make|change|set|keep|update|increase|raise|reduce|decrease|lower|bring|get|take|cut|"
         rf"turn|switch|have)(?: (?:the )?(?:quantity|amount|number|count|portions|plates)"
-        rf"(?: of| for))? #(?: (?:quantity|amount|count|portions|plates))?{_TOO} {_NUMBER}{_UNIT}",
-        rf"(?:make|change|set|do|keep) (?:it|that|them) (?:to )?{_NUMBER}{_UNIT}(?: (?:for|on))? #",
+        rf"(?: of| for))? #(?: (?:quantity|amount|count|portions|plates))?{_TOO} "
+        rf"{_TO_A_NUMBER}{_UNIT}",
+        rf"(?:make|change|set|do|keep) (?:it|that|them) (?:to )?{_TO_A_NUMBER}{_UNIT}"
+        r"(?: (?:for|on))? #",
         rf"(?:(?:{_I_WANT}|order|make|only|just|sirf) )*{_NUMBER}{_UNIT}(?: x)?(?: of)? #"
         r"(?: (?:only|chahiye|do|dena))?",
         rf"#(?: (?:and|make|let|it|that|be|should|x|quantity|to|only|just|i want|i need))* "
-        rf"{_NUMBER}{_UNIT}(?: (?:times|x|kar do|karo|kardo|chahiye|only))*",
+        rf"{_TO_A_NUMBER}{_UNIT}(?: (?:times|x|kar do|karo|kardo|chahiye|only))*",
     ],
     "remove": [
         rf"(?:remove|delete|drop|cancel|scrap|ditch|lose|cut|dump|omit|take (?:out|off|away)|"
@@ -476,6 +523,12 @@ _ABOUT = {
         r"(?:cancel|remove|delete) (?:karo|kar do|kardo)|rehne (?:do|dena)|chh?od ?o|chh?od do)",
         r"# (?:can|should|has to|must|may) go|(?:i|we) (?:can|could) do without #|"
         r"(?:i|ive|i have)(?: have)? changed my mind (?:about|on) #",
+        rf"# (?:is|are|was|were) (?:(?:just|only|added|ordered|there) )*{_WRONGLY}|"
+        r"(?:i|we)(?: ve| have| had)?(?: just)? (?:added|ordered|put|took|chose|picked|tapped|"
+        rf"clicked)(?: on)? #(?: in(?: there)?)? {_WRONGLY}|# galti se .+|"
+        r"(?:i|we) (?:accidentally|mistakenly|wrongly) (?:added|ordered|put|took|chose|picked) #",
+        r"# (?:can you |please )?(?:remove|delete|drop|cancel)(?: (?:it|that|this|them|those))?|"
+        r"# take (?:it|that|this|them|those) (?:out|off|away)",
     ],
     "keep": [
         r"(?:remove|delete|drop|cancel|take out|clear)(?: (?:everything|all|it all|the rest|else|"
@@ -483,6 +536,8 @@ _ABOUT = {
         r"everything (?:except|but|besides|apart from|other than)(?: for)? #"
         r"(?: (?:can|should|has to|must) go| out)?",
         r"nothing (?:but|except|other than) #|(?:keep|leave) (?:only|just) #|(?:only|just) keep #|"
+        r"(?:make|change) (?:it|that|this|(?:the|my) (?:order|cart)) (?:to )?(?:only|just) #|"
+        r"(?:order|get|send|take)(?: me)? (?:only|just) #|(?:order|get|send|take)(?: me)? # only|"
         r"keep # and (?:remove|delete|drop|cancel|take out) "
         r"(?:the rest|the others?|everything else)",
     ],
@@ -490,7 +545,7 @@ _ABOUT = {
         rf"(?:swap|replace|change|exchange|switch|substitute|trade)(?: out)? #"
         rf"(?: (?:for|with|to|by|into))? {_SOME}{_COMPARED}{_ONE}",
         rf"(?:(?:{_I_WANT}|{_IS_THERE}|make|get|can|could)(?: you)?(?: make)? )?"
-        r"#(?: (?:is|are|was|be|looks?|"
+        r"#(?: (?:is|are|was|be|make (?:it|that|them)|looks?|"
         rf"sounds?|seems?|feels?|might be|may be|would be|will be))? {_SOME}{_COMPARED}{_ONE}"
         r"(?: for (?:me|us)| hai| wal[aei]| chahiye| karo| kar do)*",
         rf"(?:(?:{_I_WANT}|{_IS_THERE}) )?{_SOME}{_COMPARED}{_ONE}"
@@ -514,9 +569,11 @@ _ABOUT = {
     ],
     "ask": [  # what the menu says
         rf"(?:{_WHAT_IS}|{_TELL} )?(?:the )?(?:exact )?{_FACT}(?: (?:of|for|on))? #",
+        rf"(?:{_WHAT_IS})?# {_FACT}",
         r"(?:how much|what)(?: (?:is|are|does|do|did|was|will|would))* #"
         r"(?: (?:cost|costs|be|come to|priced(?: at)?))?|how is # rated",
         rf"how (?:{_MEASURED}|well rated) (?:is|are|was) #",
+        r"(?:which|what)(?: one| dish| of (?:them|these|those))? (?:is|has) #",
         rf"(?:is|are|was) #{_VERY} (?:{_MEASURED}|well rated)(?: for me)?",
         r"# (?:kitn[aei] (?:ka|ki|ke) (?:hai|hain)|kitn[aei] (?:hai|hain)|"
         r"ka (?:price|rate|daam)(?: (?:kya|kitna))?(?: hai)?)|"
@@ -566,14 +623,77 @@ _ABOUT_A_DEFINITE_ONE = {
 }
 _ONLY_A_NAME = {"name": [r"(?<!\bno )(?<!\bnahi )#"]}
 
+# "Which one shall I add?"
+_TAKES = (
+    r"(?:(?:also|just|only|sirf|bas) )?(?:(?:add|order|get|take|pick|choose|select|have|give me|"
+    r"get me|(?:lets )?go (?:with|for)|let me have|(?:can|could|may) (?:i|we) (?:have|get)|"
+    r"(?:i|we)(?: only| just| still)? (?:want|need|would like|like|prefer|(?:will )?(?:have|take|"
+    r"go (?:with|for)))|(?:id|ill|well|wed) (?:like|have|take|want|get|prefer|go (?:with|for))) )?"
+)
+_TO_THE_CART = r"(?: (?:to (?:the |my )?cart|too|also|as well|only|bhi|chahiye|de ?do|do|dena))*"
+_ABOUT_A_CARD = {
+    "pick": [
+        rf"{_TAKES}(?:(?:{_NUMBER}{_UNIT}(?: x)?(?: of)?|an?) )?#{_TO_THE_CART}",
+        rf"(?:make (?:it )?)?{_TAKES}#(?: (?:x|times|to))? {_NUMBER}{_UNIT}{_TO_THE_CART}",
+        r"# (?:is|are|looks?|sounds?|seems?) (?:fine|good|ok|okay|perfect|great|right|nice)|"
+        r"# (?:theek|thik|sahi) hai",
+    ],
+    "ask": [r"which (?:one |dish )?has #"],
+    "narrow": [  # "not the first one", "the second one is too spicy"
+        r"(?:no|not|nahi|skip|without|except|anything but|forget) #",
+        r"(?:(?:i|we)(?: really| actually)? )?(?:dont|do not|didnt|did not|wont)"
+        r"(?: really| actually)? (?:want|need|like|fancy|feel like)(?: to (?:have|eat|order))? #",
+        r"# (?:nahi|nahin|nai|mat)(?: chahiye)?",
+        rf"#(?: (?:is|are|looks?|sounds?|seems?|might be|would be))? {_SOME}{_COMPARED}{_ONE}"
+        r"(?: for (?:me|us)| hai)?",
+        rf"(?:(?:{_I_WANT}|{_IS_THERE}) )?{_SOME}{_COMPARED}{_ONE} than #",
+    ],
+    "describe": [r"(?:show me|what about|how about|hows about|and) #"],
+}
 
-_BETWEEN = re.compile(r"[,;.&+\n]|\b(?:and|aur|but|then|lekin|phir|also)\b", re.IGNORECASE)
+
+_BECAUSE = (
+    r"(?:because|coz|cuz|kyunki|so that|so(?= (?:the|we|they|my)\b)|"
+    r"(?:as|since)(?= (?:i|im|i'm|we|were|we're|it|its|it's|my|they)\b))"
+)
+_BETWEEN = re.compile(
+    # No comma as in "1,500", and "because" is part of the reason that it begins.
+    rf"[;&+\n]|[,.](?!\d)|(?<!\d)[,.]|\b(?:and|aur|but|then|lekin|phir|also)\b|\s(?={_BECAUSE}\b)",
+    re.IGNORECASE,
+)
 _NEXT_IN_A_LIST = re.compile(
     r"(?<=[a-z])(?<! for)(?<! in)(?<! under)(?<! within)(?<! below) "
     rf"(?=(?:\d{{1,2}}|{'|'.join(NUMBERS)}) (?!of\b|and\b|please\b|more\b)[a-z])",
     re.IGNORECASE,
 )
+_NEXT_VERB = re.compile(
+    r"(?<=\w) (?=(?P<so>so )?(?:remove|delete|drop|cancel|add|make|change|swap|replace|take|put|"
+    r"keep|get|give|show|find|i (?:want|need|dont|don't)|"
+    rf"order (?:an?|the|it|this|that|some|me|us|\d+|{'|'.join(NUMBERS)}))\b)",  # "the upma order"
+    re.IGNORECASE,
+)
+_NEXT_AMOUNT = re.compile(r"\b(\w+) (?:more|less|fewer|extra|another) (?=(\w+))", re.IGNORECASE)
+# A sentence can end with one of these, and nobody says "it" before the verb that it belongs to.
+_ENDS = {
+    *("it", "that", "them", "those", "out", "off", "away", "less", "more", "only", "too", "now"),
+    *("spicy", "hot", "mild", "expensive", "costly", "needed", *SIZES),
+}
 _SAYS_NOTHING = re.compile(rf"{_BEFORE}(?:thanks|thank you|please|ok|okay|yes|no|now)?{_AFTER}|")
+_LOOSE_ENDS = re.compile(rf"^(?:\s|{_BETWEEN.pattern})+|(?:\s|{_BETWEEN.pattern})+$", re.IGNORECASE)
+IS_A_REASON = re.compile(rf"\W*{_BECAUSE}\b", re.IGNORECASE)
+ABOUT_IT = re.compile(r"\b(?:it|that|this|them|those|they)(?:['’]?(?:s|re))?\b", re.IGNORECASE)
+STATES = re.compile(  # "it is too spicy", "the dal was cold", "we don't need it"
+    rf"{_BEFORE}(?:(?:#|it|its|they|theyre|this|that|thats|these|those)"
+    r"(?: (?:is|are|was|were|has|have|had|contains?|looks?|tastes?|seems?|sounds?|feels?|smells?|"
+    r"doesnt|dont|isnt|arent|wont|didnt))?|"
+    r"(?:i|we|he|she|they|nobody|no one|everyone|my \w+|the kids)(?: really| just| all| also)*"
+    r" (?:dont|doesnt|cant|wont|hated?|dislikes?|never|liked?|loved?|enjoyed))\b(?!$)"
+)
+ASKS_FOR = re.compile(rf"\b{_I_WANT}\b", re.IGNORECASE)
+CHANGES_IT = re.compile(
+    rf"{_BEFORE}(?:make|change|set|keep|update|increase|raise|reduce|decrease|lower|bring|cut|"
+    r"turn|swap|replace|exchange|switch|substitute|trade|double|triple)\b"
+)
 
 
 @cache
@@ -582,6 +702,7 @@ def _patterns(about: str = "") -> list[tuple[str, re.Pattern]]:
         "": [_SENTENCES],
         "dishes": [_ABOUT, _ONLY_A_NAME],
         "definite": [_ABOUT, _ABOUT_A_DEFINITE_ONE, _ONLY_A_NAME],
+        "cards": [_ABOUT_A_CARD, {kind: _ABOUT[kind] for kind in ("ask", "describe", "why")}],
     }
     return [
         (kind, re.compile(rf"{_BEFORE}(?:{sentence}){_AFTER}"))
@@ -609,11 +730,22 @@ def read_command(text: str, *, choosing: bool = False, ordering: bool = False) -
     return _first_that_fits(text, _patterns())
 
 
-def read_about(sentence: str, is_definite: bool) -> Command | None:
-    """What they want with a dish in their cart, which is a # in the sentence."""
+def portions_of_it(text: str) -> int | None:
+    """2 for "yes, but two" and "add 2 of them", in reply to "Shall I add it?"."""
+    i_want = rf"(?:(?:sure|add|make {_IT}(?: to)?|only|{_I_WANT}) )*(?:a )?"
+    of_it = r"(?: of (?:it|them|that|those|these))?"
+    is_enough = r"(?: (?:is|are|will be|would be) (?:enough|fine|good|okay|ok|plenty))?"
+    said = rf"{_BEFORE}{i_want}{_TO_A_NUMBER}{_UNIT}{of_it}{is_enough}{_AFTER}"
+    found = re.fullmatch(said, clean(text))
+    return _as_number(found["number"]) if found else None
+
+
+def read_about(sentence: str, is_definite: bool, is_card: bool = False) -> Command | None:
+    """What they want with a dish in their cart, or on the screen, which is a # in the sentence."""
     if "#" not in sentence:
         return None
-    return _first_that_fits(sentence, _patterns("definite" if is_definite else "dishes"))
+    about = "cards" if is_card else "definite" if is_definite else "dishes"
+    return _first_that_fits(sentence, _patterns(about))
 
 
 def _first_that_fits(text: str, patterns: list[tuple[str, re.Pattern]]) -> Command | None:
@@ -630,18 +762,46 @@ def _first_that_fits(text: str, patterns: list[tuple[str, re.Pattern]]) -> Comma
     return None
 
 
-def parts(text: str) -> list[str]:
-    """ "Take the dal out, please, and make the paneer two" has two parts that say something, and
-    so has "2 dosa 1 idli"."""
-    first = re.match(rf"\W*{_BEFORE}(?:{_I_WANT} )?{_A_NUMBER}\b", text, re.IGNORECASE)
-    if first:
-        text = first[0] + _NEXT_IN_A_LIST.sub(", ", text[first.end() :])
-    parts = (part.strip() for part in _BETWEEN.split(text))
-    return [part for part in parts if not _SAYS_NOTHING.fullmatch(clean(part))]
+class Part(NamedTuple):
+    """A piece of a message, and where it stands."""
+
+    text: str
+    start: int
+    stop: int
+
+
+def parts(text: str, foods: Container[str] = ()) -> list[Part]:
+    """ "Take the dal out, please, and make the paneer two" has two parts that say something.
+    Phones write down no comma, so "remove the dal make the paneer two" has two as well, if
+    `foods` has "dal"."""
+    cuts = [found.span() for found in _BETWEEN.finditer(text)]
+    if first := re.match(rf"\W*{_BEFORE}(?:{_I_WANT} )?{_A_NUMBER}\b", text, re.IGNORECASE):
+        cuts += [found.span() for found in _NEXT_IN_A_LIST.finditer(text, first.end())]
+    for found in _NEXT_VERB.finditer(text):
+        [*_, word] = tokens(text[: found.start()]) or [""]
+        if found["so"] or word in foods or word in NUMBERS or word.isdigit() or word in _ENDS:
+            cuts.append(found.span())
+    for found in _NEXT_AMOUNT.finditer(text):  # "more dal less rice"
+        if all(word in foods for word in tokens(f"{found[1]} {found[2]}")):
+            cuts.append((found.end(1), found.end(1) + 1))
+    parts, start = [], 0
+    for cut, end in [*sorted(cuts), (len(text), len(text))]:
+        if cut >= start and not _SAYS_NOTHING.fullmatch(clean(text[start:cut])):
+            parts.append(Part(text[start:cut], start, cut))
+        start = max(start, end)
+    return parts
+
+
+def without(text: str, done: Iterable[Part]) -> str:
+    """What is left of a message after some of its parts."""
+    for part in sorted(done, key=lambda part: part.start, reverse=True):
+        text = f"{text[: part.start]} {text[part.stop :]}"
+    text = _LOOSE_ENDS.sub("", text)
+    return "" if _SAYS_NOTHING.fullmatch(clean(text)) else text
 
 
 def _as_number(word: str) -> int:
-    return NUMBERS.get(word) or int(word)
+    return 0 if word == "zero" else NUMBERS.get(word) or int(word)
 
 
 # --- One of several ---
@@ -650,7 +810,7 @@ def _as_number(word: str) -> int:
 _WHICH_ONE = re.compile(
     rf"\b(?:the |my )?{_PLACE}\b(?(digit)|(?(word)|"
     r"(?: (?:one|option|dish|item|meal|card|wal[ai]|waal[ai])\b|"
-    r"(?= (?:out|off|away|to|from|is|\d)\b)|(?=\W*$))))",
+    r"(?= (?:out|off|away|to|from|is|\d)\b)|(?=(?: and| aur)* #)|(?=\W*$))))",
     re.IGNORECASE,
 )
 _CHOOSING = (

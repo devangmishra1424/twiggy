@@ -42,6 +42,14 @@ def profile_says(rules: Iterable[str]) -> str:
     )
 
 
+def stays_out(allergens: list[str]) -> str:
+    one = "it" if len(allergens) == 1 else "one of them"
+    return (
+        f"I still leave out anything with {diet.in_words(allergens)}. If you can have {one} again, "
+        f'tell me, for example "{diet.in_words(allergens[:1])} is fine".'
+    )
+
+
 def nobody_can_tell(words: Iterable[str]) -> str:
     return f"The menus don't say anything about {quoted(words, 'and')}, so I can't check that."
 

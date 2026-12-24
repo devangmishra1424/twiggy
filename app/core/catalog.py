@@ -4,6 +4,7 @@ A search that finds nothing still answers: it says why, and lists the closest di
 for this user, clearly marked as something else than what they asked for.
 """
 
+from collections import Counter
 from collections.abc import Callable, Iterable
 from typing import NamedTuple
 
@@ -354,12 +355,23 @@ async def finds_something(session: AsyncSession, user: User) -> Callable[[str], 
     return finds
 
 
-async def cuisines_for(session: AsyncSession, user: User) -> list[str]:
-    """The cuisines this user can order from now, the most suitable first."""
+async def cuisines_for(
+    session: AsyncSession, user: User, unwanted: Callable[[str], object] = lambda dish_id: None
+) -> list[str]:
+    """The cuisines this user can order from now, the most suitable first. Those where they can't
+    have most of the dishes come last, such as seafood for someone who is allergic to it.
+    `unwanted` tells from the id of a dish if anything else speaks against it."""
     open_places = [r for r in menus.current().in_city(user.city) if r.is_open]
     options = await options_at(session, user, open_places)
-    best = sorted((o for o in options if o.block is None), key=lambda o: (-o.score, o.dish.id))
-    return list(dict.fromkeys(o.restaurant.cuisine for o in best))
+    fitting = [o for o in options if o.block is None and not unwanted(o.dish.id)]
+    dishes = Counter(o.restaurant.cuisine for o in options)
+    left = Counter(o.restaurant.cuisine for o in fitting)
+
+    def rank(o: Option) -> tuple:
+        cuisine = o.restaurant.cuisine
+        return left[cuisine] * 2 < dishes[cuisine], -o.score, o.dish.id
+
+    return list(dict.fromkeys(o.restaurant.cuisine for o in sorted(fitting, key=rank)))
 
 
 def understand(text: str) -> Wishes:

@@ -25,6 +25,7 @@ class Waiting(BaseModel):
         *("order", "add", "take_out", "over_limit", "cancel", "share"),
         "quantity",  # "Two of what?"
         "allergen",  # "Do you want soy, or should I leave it out?"
+        "allergy",  # "What are you allergic to?"
         "choice",  # "Which one?", with these options
         "card",  # "Which one shall I add?", about the cards on the screen
         "meal",  # "Which one shall I take?", about the meals on the screen
@@ -36,14 +37,14 @@ class Waiting(BaseModel):
     order_id: str = ""
     quantity: int = 0
     meal: int = 0  # the number of the one that a yes takes
-    foods: list[str] = []
+    foods: list[str] = []  # these allergens, or for "Two of what?" these dishes
     options: list[str] = []
     words: str = ""  # what they asked for, to do it after the yes
 
     @property
     def is_open(self) -> bool:
         """A question that a plain yes does not answer."""
-        return self.kind in ("quantity", "choice", "card", "meal", "people")
+        return self.kind in ("quantity", "allergy", "choice", "card", "meal", "people")
 
 
 class Plan(BaseModel):

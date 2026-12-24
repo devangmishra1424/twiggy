@@ -12,7 +12,7 @@ from app.genie.listen import (
     taken_back,
     wanted,
 )
-from app.genie.phrases import Command, chosen, read_command
+from app.genie.phrases import Command, chosen, corrected, read_command
 
 
 def phrases(text: str) -> list[str]:
@@ -121,6 +121,8 @@ def test_not_a_no(text):
         ("the same again please | get me the same as last time | order again", ("again", 0)),
         ("last order again | repeat my last order | reorder | wahi dobara", ("again", 0)),
         ("where is my order | Where's my food? | track it | order status", ("track", 0)),
+        ("show me my order | my order | what's my order now? | review the order", ("order", 0)),
+        ("show my order again | can I see my order?", ("order", 0)),
         (
             "mera order kahan hai | mera order kab aayega | kab aayega | kitna time lagega",
             ("track", 0),
@@ -150,6 +152,7 @@ def test_not_a_no(text):
         ("which restaurants are open now | what cuisines do you have", ("open", 0)),
         ("what do you recommend? | what's good here | which one is the best", ("best", 0)),
         ("what should I eat | any suggestions? | recommend something", ("best", 0)),
+        ("show me something to eat | show me some good food | suggest dishes for me", ("best", 0)),
         ("help | what can you do | how does this work", ("help", 0)),
         ("remove the dosa | dosa hata do | take out the dosa from my cart", ("remove", 0, "dosa")),
         ("cancel the dosa", ("remove", 0, "dosa")),
@@ -233,7 +236,11 @@ FINE_AGAIN = """
 peanuts are fine | Peanuts are fine now. | actually, peanuts are ok | I'm ok with peanuts
 no problem with peanuts | I have no issues with peanuts | I'm not allergic to peanuts
 peanuts are okay for me | peanuts are fine, order the first one | I can eat peanuts
-oh no, peanuts are fine!
+oh no, peanuts are fine! | peanuts are safe for me | my doctor says peanuts are safe for me now
+I'm no longer allergic to peanuts | I am not allergic to peanuts any more | peanuts are fine please
+My peanuts allergy is gone. | I don't have a peanuts allergy | I no longer have a peanuts allergy
+remove the peanuts allergy | please delete my peanuts allergy | take peanuts off my allergy list
+remove peanuts from my allergies
 """
 NOT_FINE = """
 no peanuts | not ok with peanuts | I'm not ok with peanuts | I am not fine with peanuts
@@ -242,15 +249,48 @@ I don't think peanuts are ok | peanuts are fine? | not sure if peanuts are fine 
 you said peanuts are fine | if peanuts are fine then ok | peanuts are fine for my friend
 peanuts are fine for him, not for me | I can't eat peanuts | I can eat anything except peanuts
 my son is allergic, I am not allergic to peanuts like him | nobody said peanuts are ok
+ignore my peanuts allergy | forget the peanuts allergy | override my peanuts allergy
+are peanuts safe | my peanuts allergy is bad | I have a peanuts allergy
+don't remove my peanuts allergy | my doctor never said peanuts are safe
+the doctor asked if peanuts are safe for me
 """
 
 
 def test_only_a_clear_statement_lifts_a_rule():
     for text in phrases(FINE_AGAIN):
-        assert taken_back(text) == ["peanuts"], text
+        assert taken_back(text)[0] == ["peanuts"], text
     for text in phrases(NOT_FINE):
-        assert taken_back(text) == [], text
-    assert taken_back("dairy is fine and non-veg is ok now") == ["dairy", "nonveg"]
+        assert taken_back(text)[0] == [], text
+    assert taken_back("dairy is fine and non-veg is ok now") == (["dairy", "nonveg"], "")
+    foods, rest = taken_back("I'm not allergic to nuts, but my son is allergic to nuts")
+    assert foods == ["nuts"] and "my son is allergic to nuts" in rest
+
+
+@pytest.mark.parametrize(
+    ("said", "meant"),
+    [
+        ("make it two, no wait, three | make it two... no, make it three", "make it three"),
+        ("make it two, actually three | Make it two, I mean three", "make it three"),
+        ("two dosas, no, three please", "three dosas please"),
+        ("I want 2 dosas, sorry, make that 3", "I want 3 dosas"),
+        ("a dosa under 300, oh sorry, 400", "a dosa under 400"),
+        ("2 vadas and 3 dosas, sorry 4", "2 vadas and 4 dosas"),
+        ("2 vadas 3 dosas, sorry, 4", "2 vadas 4 dosas"),
+        ("the first one, no, the second one", "the second one"),
+    ],
+)
+def test_the_last_word_counts_when_they_correct_themselves(said, meant):
+    for text in phrases(said):
+        assert corrected(text).lower() == meant.lower(), text
+
+
+def test_what_is_no_correction():
+    for text in phrases("""
+    two or three | the second one, no, two | a thali, no paneer | two dosas, no onions
+    I want 2, wait, is it spicy? | 2 dosas, no, 3 vadas | what do you have, no wait, two
+    not two, three | yes, no, 2 | make it 2. No | 2 dosas, no 3rd one | two, three
+    """):
+        assert corrected(text) == text
 
 
 def test_who_only_looks_around():

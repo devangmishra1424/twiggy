@@ -248,6 +248,15 @@ async def test_emptying_the_cart_can_be_undone_with_the_names(shared):
     assert who(await priya("GET", "/friend")) == {"Eval": {"D9001": 1}, "Priya": {"D9002": 2}}
 
 
+@pytest.mark.parametrize("text", ["remove both of them", "remove all the dishes"])
+async def test_taking_out_every_dish_empties_the_cart(shared, text):
+    me, join, _ = await shared()
+    priya = await join()
+    await priya.take("D9002")
+    emptied = await me.say(text)
+    assert "Your friends' dishes went, too. Say undo" in emptied.text and emptied.cart == {}
+
+
 async def test_another_restaurant_asks_before_friends_lose_their_food(shared):
     me, join, _ = await shared()
     priya = await join()
