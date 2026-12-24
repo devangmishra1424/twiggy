@@ -383,6 +383,27 @@ async def test_a_no_is_not_said_twice(chat, model):
     assert answer.text.count("Prawn Fried Rice") == 1 and len(model.requests) == asked + 1
 
 
+async def test_an_english_message_gets_an_english_answer(chat, model):
+    """A real model answered "a dessert under 150" in Hindi, because it was about Mumbai."""
+    me = await chat(allergens=["shellfish"])
+    model.will(
+        "Yahan prawn nahi milta, lekin aap noodles try kar sakte hain.",
+        "How about Veg Hakka Noodles?",
+    )
+    answer = await me.say("prawn fried rice")
+    assert "Answer in English." in json.dumps(model.requests[0]["messages"])
+    assert "They wrote in English. Tell them the same in English." in model.saw()
+    assert "nahi" not in answer.text
+    assert answer.text.endswith("Shall I add Veg Hakka Noodles from Wok Express 4 for ₹170?")
+
+    # Someone who writes Hindi, or did so a moment ago, can get it in Hindi.
+    me = await chat()
+    for said in ("kuch halka dikhao bhai", "and something with egg?"):
+        model.will("Yeh aap ke liye accha hai.")
+        assert "Yeh aap ke liye accha hai." in (await me.say(said)).text, said
+        assert "Answer in English." not in model.saw()
+
+
 async def test_what_counts_as_a_new_wish(chat, model):
     """Then code searches first, and a model that has looked nothing up is not believed."""
     me = await chat()

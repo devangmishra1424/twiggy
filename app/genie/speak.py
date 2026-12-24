@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 from app.core import diet
+from app.core.hindi import hindi_words
 from app.core.menus import Menus
 from app.core.small_talk import UNSTATED
 from app.core.wishes import is_everyday, read_wishes, tokens
@@ -292,9 +293,11 @@ class ModelText:
         cannot_check: Iterable[str] = (),
         wait: bool = False,
         said: str = "",
+        in_english: bool = False,
     ):
         self._say = say
-        self._said = said.lower()  # by code, for the same message
+        self._said = said.lower()  # for the same message, so that it isn't said twice
+        self._in_english = in_english
         self._menu = menu
         self._words_read = set(tokens(has_read))
         self._wait = wait  # show nothing yet, as it may all be a guess
@@ -309,6 +312,7 @@ class ModelText:
         self.asked = False  # with a question that is shown
         self.asked_in_vain = False  # with one that was cut off
         self.put_off = False  # with "I'll find something". Nobody gets to read that
+        self.in_hindi = False  # to someone who writes English. Nobody gets to read that either
 
     def add(self, piece: str) -> None:
         self._unfinished += re.sub(r"[*`#]+", "", piece)
@@ -331,18 +335,35 @@ class ModelText:
             or any(word in sentence.lower() for word in self._cannot_check)
         ):
             return
-        if self._repeats_a_no(sentence):
+        sentence = self._without_a_known_no(sentence)
+        if not sentence:
             self.shown = True  # in code's words
             return
-        claims = (
-            *(claims_an_order, claims_a_cancellation, claims_a_change, promised_absent),
-            self._made_up,
+        acts = (claims_an_order, claims_a_cancellation, claims_a_change)
+        has_acted = any(claims(sentence) for claims in acts)
+        if self._in_english and not has_acted and hindi_words(sentence) > 1:
+            self.in_hindi = True
+            return
+        is_claim = (
+            has_acted
+            or promised_absent(sentence)
+            or self._made_up(sentence)
+            or promised_diet(sentence) != "nonveg"
         )
-        is_claim = any(claim(sentence) for claim in claims) or promised_diet(sentence) != "nonveg"
         if self._wait or self._held or is_claim or _is_question(sentence):
             self._held.append(sentence)
         else:
             self._show(sentence)
+
+    def _without_a_known_no(self, sentence: str) -> str:
+        """ "We have no biryani here, but the Butter Chicken is great", right after code has said
+        that there is no biryani, becomes "The Butter Chicken is great"."""
+        no, but, rest = sentence.partition(" but ")
+        if self._repeats_a_no(sentence):
+            return ""
+        if but and self._repeats_a_no(no):
+            return sentence[: -len(sentence.lstrip())] + rest[:1].upper() + rest[1:]
+        return sentence
 
     def _repeats_a_no(self, sentence: str) -> bool:
         """ "The Egg Dosa contains egg, so I can't get you that", right after code has said so."""
@@ -351,7 +372,7 @@ class ModelText:
         text = re.sub("['’]", "", sentence.lower())
         if any(name in text and name not in self._said for name in self._menu.names):
             return False  # "The Plain Dosa has no egg"
-        words = [word for word in tokens(text) if not (is_everyday(word) or word == "not")]
+        words = [w for w in tokens(text) if not (is_everyday(w) or w in ("no", "not", "without"))]
         return bool(words) and set(tokens(self._said)).issuperset(words)
 
     def _made_up(self, sentence: str) -> str | None:

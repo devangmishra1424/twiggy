@@ -81,3 +81,5 @@ Every commit made with Claude names it as author or co-author.
   a diet were not read as meant, such as "doodh se pet kharab ho jata hai". Each kind is a test now.
 - One of those tests found a hole in the same change: "is it ok? isme nuts nahi" was only answered, and
   the nuts were not noted.
+- Two of Gemini's three misses in the evals were mistakes of the tests, not of Gemini. The numbers alone
+  would have led to a wrong fix.

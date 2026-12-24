@@ -37,7 +37,7 @@ everything that needs a real phone. The plan is in [PLAN.md](PLAN.md).
 | Free limits in the consoles | Each Gemini model: 15 requests a minute, 500 a day, 250,000 tokens a minute. Each Groq model: 10 a minute, 100 a day, 8,000 tokens a minute, 200,000 a day |
 | Render | The address of the database and both keys are set |
 | Uptime monitor | UptimeRobot looks at `/healthz` every 10 minutes |
-| Evals with Gemini | 40 of 40 sample requests, 44 of 46 of our own, no rule broken, about ₹0.12 a task at paid prices. The two misses are in the [README](../README.md#what-the-evals-caught) |
+| Evals with Gemini | Two runs. 40 of 40 sample requests in both, 44 and then 45 of 46 of our own, no rule broken, about ₹0.12 a task at paid prices. The misses are in the [README](../README.md#what-the-evals-caught) |
 | Evals with Groq | |
 | A real assistant | |
 
