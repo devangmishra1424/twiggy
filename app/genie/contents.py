@@ -139,7 +139,7 @@ def _in_question(turn: Turn) -> tuple[str, list[Dish]]:
     if listen.LAST_ORDER.search(turn.said):
         return listen.LAST_ORDER.sub("it", turn.said), []
     place, said = phrases.which_one(turn.said)
-    if place and place <= len(cards):
+    if cards and place and place <= len(cards):
         return said, dishes_of(cards[place - 1 if place > 0 else -1])
     if turn.waits_for("add"):
         return turn.said, dishes_of(turn.waiting.dishes)

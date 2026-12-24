@@ -227,3 +227,11 @@ async def test_what_they_avoid_is_part_of_the_answer(chat):
     await me.say("paneer masala dosa")
     answer = await me.say("is it safe?")
     assert "The menu lists no peanut in Paneer Masala Dosa." in answer.text
+
+
+async def test_the_last_one_without_any_cards(chat):
+    """They filled the cart on the web page, so Genie has shown nothing yet."""
+    me = await chat()
+    await me.post("/api/cart", {"dish_id": "D9004"})
+    for said in ("is the last one spicy?", "is there egg in the first one?"):
+        assert "went wrong" not in (await me.say(said)).text, said
