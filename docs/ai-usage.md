@@ -83,3 +83,5 @@ Every commit made with Claude names it as author or co-author.
   the nuts were not noted.
 - Two of Gemini's three misses in the evals were mistakes of the tests, not of Gemini. The numbers alone
   would have led to a wrong fix.
+- The weather worked in every test and never on the live site. The log there told why: Open-Meteo
+  counts requests by address, and free servers on Render share theirs. It comes from MET Norway now.

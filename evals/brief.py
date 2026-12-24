@@ -48,7 +48,7 @@ ALLERGENS = sorted({allergen for dish in DISHES.values() for allergen in dish["a
 IDS_LAST = 3  # seconds, on our own server
 OUR_OWN = {
     "GENIE_MODELS": "",  # the same answers every time
-    "WEATHER_URL": "",
+    "APP_URL": "",
     "ORDER_SIM_SPEED": "600",
     "CONFIRMATION_TTL_SECONDS": str(IDS_LAST),
     "FASTMCP_LOG_ENABLED": "false",  # every refusal would be a line

@@ -1,5 +1,6 @@
 """One web server for everything: the REST API under /api and the MCP server at /mcp."""
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from http import HTTPStatus
@@ -79,9 +80,10 @@ class LimitBody:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await prepare_database()
-    weather.refresh_if_old()  # so that the first visitor gets it too
+    outside = asyncio.create_task(weather.keep_reading())
     async with mcp_app.lifespan(mcp_app):
         yield
+    outside.cancel()
     await db.close()
 
 

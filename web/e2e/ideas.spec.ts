@@ -73,9 +73,9 @@ test("searches for the weather", async ({ logIn, page }) => {
   await page.goto("/");
   const food = page.getByRole("main");
   await expect(food.getByText("It's raining in Bengaluru, 21°")).toBeVisible();
-  await expect(food.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toHaveAttribute(
+  await expect(food.getByRole("link", { name: "Weather data from MET Norway" })).toHaveAttribute(
     "href",
-    "https://open-meteo.com/",
+    "https://api.met.no/",
   );
   await page.waitForTimeout(400);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

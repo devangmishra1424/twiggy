@@ -25,8 +25,8 @@ evals.brief` goes through 29 points of the challenge's brief on the running app,
 Neon database and both keys. It runs this branch, so every push here restarts it, and a fix can be tried
 at once. A commit with `[skip deploy]` in its message changes nothing there.
 
-**Not done:** the evals with Groq, an order from a real assistant, the weather on the live site, and
-everything that needs a real phone. The plan is in [PLAN.md](PLAN.md).
+**Not done:** the evals with Groq, an order from a real assistant, and everything that needs a real
+phone. The plan is in [PLAN.md](PLAN.md).
 
 ## The setup, on 24 December
 

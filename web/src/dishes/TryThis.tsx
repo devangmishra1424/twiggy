@@ -18,13 +18,13 @@ export function TryThis({ search }: { search: (words: string) => void }) {
           <Icon className="mr-1.5 inline size-4.5 align-text-bottom text-leaf-600" aria-hidden />
           {outside.says}
           <a
-            href="https://open-meteo.com/"
+            href="https://api.met.no/"
             target="_blank"
             rel="noreferrer"
-            aria-label="Weather data by Open-Meteo.com"
+            aria-label="Weather data from MET Norway"
             className="ml-2 text-xs text-muted underline underline-offset-2 hover:text-leaf-700"
           >
-            Open-Meteo.com
+            MET Norway
           </a>
         </p>
       ) : (

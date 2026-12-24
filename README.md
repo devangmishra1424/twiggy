@@ -271,7 +271,7 @@ in 20 of 20. It broke no rule in either.
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
 | Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
 | Bonus: group orders, as a meal planned for everyone or a cart that friends add to | Done |
-| Live site | Done: [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com), with Neon Postgres and the real models. Only the weather is missing there |
+| Live site | Done: [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com), with Neon Postgres, the real models and the weather |
 
 [docs/CHECKLIST.md](docs/CHECKLIST.md) has every point of the brief, with the place in the code and
 the test that proves it.

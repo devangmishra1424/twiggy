@@ -1,14 +1,20 @@
-"""The weather in our cities, from Open-Meteo (https://open-meteo.com): free, without a key, and
-under CC BY 4.0, so we name it wherever we tell the weather.
+"""The weather in our cities, from MET Norway (https://api.met.no): free, without a key, and under
+CC BY 4.0, so we name it wherever we tell the weather.
 
-It is an extra, so nobody ever waits for it, and nothing fails without it. Whoever asks gets what
-was read last. If that is half an hour old, a new reading starts in the background. The request
-holds the coordinates of six cities, and nothing about any user.
+The weather is an extra, so nobody ever waits for it, and nothing fails without it. The rules of
+MET Norway shape this file:
+
+- It wants to know which site is asking. So without an address of our own there is no weather.
+- For a place in India, one answer has to last for three hours. It is a forecast by the hour, so we
+  keep the next day of it and tell the hour that it is now.
+
+A request holds the coordinates of a city, and nothing about any user.
 """
 
 import asyncio
 import logging
 from datetime import datetime, timedelta
+from statistics import mean
 from typing import NamedTuple
 
 import httpx2
@@ -20,15 +26,13 @@ from app.core.places import AREAS
 
 logger = logging.getLogger(__name__)
 
-READ_AGAIN = timedelta(minutes=30)
-TRY_AGAIN = timedelta(minutes=5)  # after a reading that failed
-TOO_OLD = timedelta(hours=2)
-_ASK_FOR = "temperature_2m,apparent_temperature,weather_code"
-# Codes of the World Meteorological Organization: drizzle, rain, showers, thunderstorms.
-_RAIN = {*range(51, 68), *range(80, 83), *range(95, 100)}
+READ_AGAIN = timedelta(hours=3)
+LOOK_AGAIN = timedelta(minutes=10)  # for a city whose forecast is old or missing
+TOO_OLD = timedelta(hours=24)
+_SERVICE = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
 # In °C, as it feels. Below 18 the south of India takes out its sweaters.
 _HOT, _COLD = 34, 18
-_NOT_AS_EXPECTED = (ValueError, TypeError, KeyError, OverflowError)
+_NOT_AS_EXPECTED = (ValueError, TypeError, LookupError, AttributeError, OverflowError)
 
 
 class Reading(NamedTuple):
@@ -43,20 +47,24 @@ class Reading(NamedTuple):
 
     @property
     def and_who_says_so(self) -> str:
-        return f"{self}, says Open-Meteo.com."
+        return f"{self}, says MET Norway."
 
 
-_readings: dict[str, Reading] = {}
-_read_at: datetime | None = None
-_next_try: datetime | None = None
-_running: asyncio.Task | None = None
+class Forecast(NamedTuple):
+    read_at: datetime
+    hours: list[tuple[datetime, Reading]]  # when each one starts
+
+
+_forecasts: dict[str, Forecast] = {}
 
 
 def now_in(city: str) -> Reading | None:
     """None if nobody knows."""
-    refresh_if_old()
-    is_recent = _read_at is not None and clock.now() - _read_at < TOO_OLD
-    return _readings.get(city) if is_recent else None
+    forecast, now = _forecasts.get(city), clock.now()
+    if forecast is None or now - forecast.read_at > TOO_OLD:
+        return None
+    begun = [reading for starts, reading in forecast.hours if starts <= now]
+    return begun[-1] if begun else forecast.hours[0][1]
 
 
 def in_words(city: str) -> str:
@@ -65,46 +73,47 @@ def in_words(city: str) -> str:
     return outside.and_who_says_so if outside else f"I can't see the weather in {city} right now."
 
 
-def refresh_if_old() -> None:
-    global _next_try, _running
-    now = clock.now()
-    if get_settings().weather_url and (_next_try is None or now >= _next_try):
-        _next_try = now + TRY_AGAIN
-        _running = asyncio.create_task(_refresh())
+async def keep_reading() -> None:
+    """Runs in the background, as long as the server does."""
+    while get_settings().app_url:
+        await read_what_is_old()
+        await asyncio.sleep(LOOK_AGAIN.total_seconds())
 
 
-async def _refresh() -> None:
-    global _readings, _read_at, _next_try
-    centres = {city: _middle(list(areas.values())) for city, areas in AREAS.items()}
-    asked = {
-        "latitude": ",".join(f"{lat:.2f}" for lat, _ in centres.values()),
-        "longitude": ",".join(f"{lng:.2f}" for _, lng in centres.values()),
-        "current": _ASK_FOR,
-    }
+async def read_what_is_old() -> None:
+    who_asks = {"User-Agent": f"Twiggy/1.0 {get_settings().app_url}"}
     try:
-        async with httpx2.AsyncClient(timeout=5) as http:
-            reply = await http.get(get_settings().weather_url, params=asked)
-        reply.raise_for_status()
-        answers = reply.json()
-        _readings = {
-            city: _reading(city, answer["current"])
-            for city, answer in zip(centres, answers, strict=True)
-        }
-    except (httpx2.HTTPError, httpx2.InvalidURL, *_NOT_AS_EXPECTED) as error:
+        async with httpx2.AsyncClient(timeout=10, headers=who_asks) as http:
+            for city, areas in AREAS.items():
+                known = _forecasts.get(city)
+                if known and clock.now() - known.read_at < READ_AGAIN:
+                    continue
+                lat, lng = map(mean, zip(*areas.values(), strict=True))
+                where = {"lat": f"{lat:.2f}", "lon": f"{lng:.2f}"}
+                reply = await http.get(_SERVICE, params=where)
+                reply.raise_for_status()
+                _forecasts[city] = Forecast(clock.now(), _hours(city, reply.json()))
+    except (httpx2.HTTPError, *_NOT_AS_EXPECTED) as error:
+        # The other cities wait too, as a service in trouble is left alone for a while.
         logger.info("No weather: %s %s", type(error).__name__, error)
-    else:
-        _read_at = clock.now()
-        _next_try = _read_at + READ_AGAIN
 
 
-def _middle(points: list[tuple[float, float]]) -> tuple[float, float]:
-    return sum(lat for lat, _ in points) / len(points), sum(lng for _, lng in points) / len(points)
+def _hours(city: str, answer: dict) -> list[tuple[datetime, Reading]]:
+    until = clock.now() + TOO_OLD
+    steps = answer["properties"]["timeseries"]
+    hours = [(datetime.fromisoformat(step["time"]), step["data"]) for step in steps]
+    kept = [(starts, _reading(city, data)) for starts, data in hours if starts <= until]
+    if not kept:
+        raise ValueError("no hours in this forecast")
+    return kept
 
 
-def _reading(city: str, current: dict) -> Reading:
-    degrees = float(current["temperature_2m"])
-    feels = float(current["apparent_temperature"])
-    if int(current["weather_code"]) in _RAIN:
+def _reading(city: str, data: dict) -> Reading:
+    air = data["instant"]["details"]
+    degrees = float(air["air_temperature"])
+    feels = float(air.get("apparent_air_temperature", degrees))
+    sky = (data.get("next_1_hours") or data["next_6_hours"])["summary"]["symbol_code"]
+    if "rain" in sky or "sleet" in sky:  # such as "heavyrainshowersandthunder_day"
         kind = "rain"
     else:
         kind = "heat" if feels >= _HOT else "cold" if feels <= _COLD else None

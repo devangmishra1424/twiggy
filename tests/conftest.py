@@ -31,7 +31,7 @@ NO_MODELS = models.Models([])
 async def database(tmp_path_factory):
     settings = get_settings()
     settings.data_dir = TEST_DATA
-    settings.weather_url = ""
+    settings.app_url = ""  # no weather
     settings.database_url = os.environ.get("TEST_DATABASE_URL") or (
         f"sqlite+aiosqlite:///{(tmp_path_factory.mktemp('db') / 'test.db').as_posix()}"
     )

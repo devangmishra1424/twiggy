@@ -229,11 +229,17 @@ in `core/moods.py` tells it from the name: a vada is crispy, an idli is soft. Th
 among dishes that fit everything else. They never say anything about allergens or diet, and a word
 that no dish here meets is named in the reply and hides nothing.
 
-**The weather** comes from [Open-Meteo](https://open-meteo.com), which is free and needs no key. It is
-an extra, so nobody ever waits for it: `core/weather.py` asks once every half hour, in the
-background, for the centres of all six cities. That request says nothing about any user. If it
-fails, only the hour counts. Weather in someone's own words ("it's so hot today") counts more than
-the sky. We name the source wherever we tell the weather, as its licence asks.
+**The weather** comes from [MET Norway](https://api.met.no), which is free and needs no key. It is an
+extra, so nobody ever waits for it: `core/weather.py` reads the forecast for the centres of all six
+cities in the background, and tells the hour that it is now. MET Norway asks for two things. One
+answer has to last for three hours, so we keep its next day. And it wants to know which site is asking,
+so a request names our address, and nothing about any user. If the service fails, the last forecast is
+good for a day, and after that only the time of day counts. Weather in someone's own words ("it's so
+hot today") counts more than the sky. We name the source wherever we tell the weather, as its licence
+asks.
+
+We had [Open-Meteo](https://open-meteo.com) first. It counts requests by address, and free servers on
+Render share theirs, so on the live site it always answered "too many requests".
 
 ## Food for several people
 
