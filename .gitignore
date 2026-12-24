@@ -31,9 +31,13 @@ build/
 .next/
 .vite/
 npm-debug.log*
+test-results/
+playwright-report/
 
 # Local databases, bundles & logs
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 *.bundle

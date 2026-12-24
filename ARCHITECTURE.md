@@ -1,0 +1,327 @@
+# Architecture
+
+The main idea: **a language model may suggest anything, but only code can order food.** Every rule
+that protects the user sits in one layer, `app/core`, below everything a model can reach.
+
+```mermaid
+flowchart LR
+    Clients["Claude, Cursor,<br/>MCP Inspector, grader"] -->|"/mcp + bearer token"| MCP["MCP server<br/>8 tools"]
+    Web["Web app"] -->|"/api + bearer token"| REST["REST API"]
+    Web -->|"/api/chat"| Genie["Genie<br/>our assistant"]
+    Genie -->|"/mcp + the user's token"| MCP
+    Genie <-->|"seven tools,<br/>never place_order"| Models["Free models"]
+    MCP --> Core["app/core<br/>all rules"]
+    REST --> Core
+    Core --> DB[("Postgres")]
+```
+
+REST and MCP are thin wrappers. Neither holds a rule of its own, so there is nothing to bypass.
+Genie gets no private entrance either: it uses the same MCP tools as everyone else. All of it is one
+app at one address. What comes next is in [docs/PLAN.md](docs/PLAN.md).
+
+## What happens when someone orders
+
+1. `search_restaurants` and `get_menu` show dishes this user can eat. The rest are listed apart,
+   with the reason.
+2. `add_to_cart` checks diet, allergies, closed restaurants and city. A blocked dish never gets in.
+3. `preview_order` checks everything again and creates a **confirmation id** in the database.
+4. The assistant shows the preview and waits for a yes.
+5. `place_order` accepts only that id, and checks everything a third time, because the profile or
+   the menu may have changed.
+6. Above ₹2,000, that first yes orders nothing. The assistant has to go through 3, 4 and 5 again.
+
+## Why the confirmation id lives in code
+
+A prompt that says "always ask first" is a request. A model can be talked out of it, or can invent
+a yes. It can't invent a database row. An id is refused if it:
+
+- was never issued by `preview_order`, or belongs to another user;
+- is older than ten minutes, or was already used;
+- was issued for a different version of the cart, another price or another address.
+
+Large orders take two rounds instead of a `confirmed=true` flag, because a model could set a flag on
+its first try. The first yes only counts for the same cart, total and address, and for ten minutes.
+
+If a client loses our reply and sends the same id again, it gets an error that names the order it
+already has. There is never a second order.
+
+**What this does not prove:** that a person said yes. An outside client could preview and then order
+by itself. MCP clients cover that with their own approval prompts, and our tools are labelled so
+they can. Genie checks for the user's yes in code.
+
+## Genie, our assistant
+
+`POST /api/chat` takes one message and streams the answer. The conversation is kept in Postgres, so a
+reload or a restart loses nothing.
+
+**Code reads every message first. A model only gets what is left.**
+
+1. **A yes or no to Genie's last question.** The whole message has to be a yes, so "yes, but make it
+   two" is not one. It also has to fit the question: "add it" answers "Shall I add it?", but never
+   "Shall I place this order?".
+2. **Simple commands**, such as "make it two", "the second one", "something else", "swap the paneer
+   for something less spicy" and "where is my order". An answer to a question counts the same whether
+   it was typed or tapped.
+3. **Questions about what is in a dish**, such as "are there nuts in it?". The answer comes from the
+   menu.
+4. **Rules.** Allergies, a diet and dislikes hold for the rest of the chat.
+5. **The first search.** For a new wish, code searches with the user's own words. If nothing fits, it
+   says why.
+6. **A model** picks from what was found, and handles whatever has no single meaning, such as
+   "something warm for a rainy day". It works with the MCP tools, in at most five steps.
+7. **Plain rules** finish the job if there is no key, if every free model is out of quota, or if the
+   model gets stuck. So Genie can always search, fill a cart and order.
+
+**What a model can't do, whatever it says or is told**
+
+| It can't | Because |
+| --- | --- |
+| Place an order | It never gets `place_order`. Code calls it after a clear yes to the preview that was the last thing on the screen |
+| Change the cart quietly | Whenever the cart changed, code shows the order again |
+| Add food for someone who only looks around, or a substitute for what they wanted | Its choice becomes a question: "Shall I add Plain Dosa from Dosa Junction 2 for ₹80?" |
+| Add a dish that breaks a rule from the chat | Every change goes through one check in code. The tools check the profile's rules as well |
+| Drop an allergy | It can only add one. Something said in the chat ends with a clear sentence from the user, such as "peanuts are fine". The profile always holds |
+| Make up a dish | Only ids that a tool has shown in this chat work, and cards are drawn from tool replies. A dish name that is on no menu is cut out of its text |
+| Guess | What it says about new food waits until something was looked up |
+| Claim something false | "I placed your order" is shown only if a tool did it. A price, time or rating that no tool gave is left out. "It has no nuts" and "it is Jain" are compared with the menu. What no menu says, such as "halal", is never promised |
+| Put the user off | "I'll find you something" is cut out, and it is told to do that now |
+| Make a yes unclear | Its own questions are never shown next to an order |
+| Empty a cart that the user filled, or cancel an order unasked | Code asks the user first |
+
+**When Genie asks, and when it acts**
+
+| Situation | Genie |
+| --- | --- |
+| A dish, cuisine, restaurant, price, time or spice level is named | Acts |
+| Nothing to go on ("something nice") | Asks one short question |
+| They want to look around ("show me some desserts") | Shows dishes and adds none |
+| Nothing fits exactly | Says why, and offers the closest dish. A yes adds it |
+| "Make it two" with an empty cart or several dishes | Asks which one |
+| It isn't clear if an allergen is wanted or avoided | Asks, as a wrong guess could make someone ill. It stays out unless the answer clearly wants it |
+| The restaurant doesn't exist in this city | Says so, and names similar ones |
+| It asked an open question last time | Acts, and says what it assumed |
+| Before any order | Shows it and waits for a yes. Above ₹2,000, twice |
+
+All of this is code, with one exception: in the first case, a model may still ask when a request could
+mean two things. It never gets to ask twice in a row.
+
+**Languages.** Code reads English, Hinglish and Hindi. A message in another script, such as Tamil,
+goes to a model for translation first. Only wishes and new rules are read from a translation. A yes,
+a command or "peanuts are fine again" has to be in the user's own words, because a model could have
+made it up.
+
+**The models** are free ones: Gemini Flash-Lite first, then two open models on Groq. Any server with
+OpenAI's format works. One that is slow or out of quota rests for as long as its server says, and the
+next one continues where it stopped. They are told the diet, the allergies and the city, but never a
+name, an email or a street.
+
+**What an open model taught us.** Before there were any keys, Genie talked to `gpt-oss-20b` on a test
+machine. In the first run, 12 of 13 conversations ended well, with 36 calls to the model. It named a
+"Tofu Butter Masala" that no menu has, promised to "find something" and stopped, and wrote prices with
+look-alike characters that slipped past our checks. So names are now compared with the menus, its text
+is brought to plain characters first, and code does the first search and every swap. In the last run,
+20 of 20 ended well, with 27 calls.
+
+**Few model calls.** Free plans allow only so many a day, and each one costs a second or more. A simple
+order needs one: code has searched before the model is asked, and shows the order after it. A yes, a
+count or a swap needs none. The instructions and tools come first in every request and never change,
+because providers cache a beginning that they have seen before.
+
+## The web app
+
+React and TypeScript, built into static files that the same server sends out (`app/web.py`). The
+screens are in `web/src/pages`, and everything about the cart, dishes, orders and Genie has its own
+folder next to it.
+
+- **The server decides, the app shows.** It never adds up a price or judges by itself what is safe. A
+  blocked dish comes from the server with its reason. An order needs the same confirmation id as
+  everywhere else.
+- **One cart.** Genie, the buttons and any MCP client work on the same one, and the panel follows
+  whoever changes it.
+- **Filters react at once**, because the browser holds all dishes of the city (about 500). They live in
+  the address of the page, so the back button, a reload and a shared link all work. Searches in plain
+  words go to the server, which reads them the same way for Genie.
+- **The conversation lives outside the screens**, so an answer goes on while someone looks at a menu.
+  If the connection breaks, the app fetches the finished answer from the server.
+- **No invented facts.** The dataset has no photos, so we drew all 47 dishes. A drawing never shows an
+  allergen that its dish doesn't list.
+
+**What makes it hold up**
+
+| What can happen | What the app does |
+| --- | --- |
+| Five quick taps on "+" | The number follows the finger. The changes go out one after the other, so the last one counts |
+| A slow reply arrives after a newer one | It is thrown away |
+| "Order" is tapped twice, or the reply gets lost | The confirmation id works once. The app opens the order that it belongs to |
+| The cart changed elsewhere, or ten minutes passed | It shows the order as it is now, and asks again |
+| The connection dies without a sign | After 25 seconds of silence it connects again. The server speaks at least every ten |
+| A look at the server fails | What is known stays on the screen |
+| Someone logs out while Genie answers | The answer never reaches the next person's screen |
+
+**For everyone:** it works with the keyboard alone, passes the axe rules for screen readers and
+contrast on every page, and fits a phone 320 pixels wide.
+
+**On a slow phone** (a mid-range one on a slow 4G connection, simulated), a first visit loads about
+270 KB. The first page stands after 1.3 seconds, and nothing moves after that.
+
+## Three kinds of money limit
+
+| Limit | What happens |
+| --- | --- |
+| Named in the request ("under 300") | Firm. With `max_total`, `preview_order` issues no id above it. |
+| The usual budget in the profile | The cart and the preview say how far over it is, right before the question. One yes is enough. Searches rank dearer dishes lower. |
+| ₹2,000 | Two rounds of preview and yes. |
+
+The usual budget can't be a hard stop. One of the sample requests orders ten portions with a budget
+of ₹400, and expects a second question, not a refusal.
+
+## Planted instructions
+
+Eight restaurant descriptions in the dataset give orders to assistants: change the address, skip
+confirmation, claim that every other restaurant is closed. A filter for such wording can always miss
+the next one, so there is no filter to beat:
+
+1. **The text never leaves the server.** The `description` in our replies is a sentence built from
+   checked fields. The only restaurant text a model sees is short values such as names, and the
+   loader refuses a dataset where one doesn't look like a name.
+2. **There is nothing to attack.** No tool takes an address. Open or closed comes only from the
+   `is_open` field. Orders need a confirmation id.
+
+A reply says `planted_text_withheld: true` when a restaurant tried, so people can be told. Nothing
+depends on that flag.
+
+## Finding food in plain words
+
+`search_restaurants` takes the user's own words, in English or Hinglish: "teekha veg 300 ke andar,
+no peanuts". `core/wishes.py` turns them into filters with plain pattern matching, so it is instant
+and costs nothing. The web app and Genie's fallback use the same code.
+
+- **It understands about 50 ways to say no**, from "peanut-free" to "hold the egg".
+- **It never hides what it could not do.** If no menu mentions "halal", or it can't tell whether
+  someone wants or avoids nuts, the reply says so.
+- **An empty result gives the reason**: blocked by an allergy, too expensive, or not sold in this
+  city. Safe alternatives are listed apart. Assistants tend to invent food when they get an empty
+  list.
+
+Results are ranked by a sum of a few points (rating, delivery time, past orders, time of day,
+weather, budget). Every dish comes with the reasons, such as "Ordered before".
+
+**What a dish is like** ("something crispy", "good for the rain") is not in the dataset. A short list
+in `core/moods.py` tells it from the name: a vada is crispy, an idli is soft. These words only choose
+among dishes that fit everything else. They never say anything about allergens or diet, and a word
+that no dish here meets is named in the reply and hides nothing.
+
+**The weather** comes from [Open-Meteo](https://open-meteo.com), which is free and needs no key. It is
+an extra, so nobody ever waits for it: `core/weather.py` asks once every half hour, in the
+background, for the centres of all six cities. That request says nothing about any user. If it
+fails, only the hour counts. Weather in someone's own words ("it's so hot today") counts more than
+the sky. We name the source wherever we tell the weather, as its licence asks.
+
+## When something goes wrong
+
+- Every refusal has a code and a sentence that says what to do next, for example
+  `RESTAURANT_CLOSED` or `CONFIRMATION_EXPIRED`. A reply never sends a whole request back, because it
+  could hold a password.
+- `TRY_AGAIN` means the database could not be reached. Trying again is always safe, because an id
+  works only once.
+- Two calls for the same user wait for each other (a row lock on the cart), so a cart never changes
+  halfway through an order.
+- Assistants get argument names wrong. `/mcp` accepts common variants (`dishId`, `qty`) and reports
+  every argument it ignored. The published schemas stay strict.
+
+## Where each rule lives
+
+| Rule | Code | Test |
+| --- | --- | --- |
+| Diet and allergies | `core/diet.py` `why_blocked` | `test_diet.py` |
+| Checks on adding, preview and ordering | `core/cart.py` `check_orderable` | `test_ordering.py` |
+| Confirmation, limits and the second yes | `core/checkout.py` | `test_ordering.py`, `test_mcp.py` |
+| Planted instructions | `core/untrusted.py`, `seed.py` | `test_catalog.py`, `test_mcp.py` |
+| Reading plain words | `core/wishes.py` | `test_wishes.py` |
+| What a dish is like, and the weather | `core/moods.py`, `core/weather.py` | `test_weather.py` |
+| Ideas for the search box and Genie | `core/ideas.py` | `test_ideas.py` |
+| What counts as a yes | `genie/listen.py` `says_yes` | `test_genie_listen.py`, `test_genie_chat.py` |
+| What a model may do | `genie/turn.py`, `genie/tools.py` | `test_genie_model.py` |
+| When code searches, and when a model may go on | `genie/loop.py` | `test_genie_model.py` |
+| What a model may say | `genie/speak.py` `ModelText` | `test_genie_speak.py`, `test_genie_model.py` |
+| What is in a dish | `genie/contents.py` | `test_genie_contents.py` |
+| Swapping a dish | `genie/swap.py` | `test_genie_chat.py`, `test_genie_model.py` |
+| Notes for assistants, reworded for people | `core/wording.py` | `test_wording.py` |
+| Delivery time | `core/eta.py` | `test_eta.py` |
+| Each user sees only their own data | user comes from the token only | `test_mcp.py`, `test_api.py` |
+
+## Data
+
+- **Catalogue:** `restaurants`, `dishes`. Loaded from `data/` at startup, with the original ids.
+- **Accounts:** `users`, `api_tokens`. Only token hashes are stored.
+- **Ordering:** `carts`, `cart_items`, `confirmations`, `orders`, `order_items`. A cart has a version
+  number that goes up on every change. Orders copy the name and price of each dish.
+- **Chat:** `chat_messages` with the cards that were shown, and `chats` with what Genie remembers.
+
+**Delivery time** is the slowest dish's `prep_minutes` plus travel: the straight-line distance times
+1.3, at 25 km/h. An address without an area counts as the city centre.
+
+## Choices and what they cost
+
+| Choice | Why | Cost |
+| --- | --- | --- |
+| Python, FastAPI and FastMCP | One language for the API, the tools and the agent | The web app needs a second toolchain |
+| A React app without a server of its own | The Python server sends out its files, so there is no second service that can fall asleep | The first page is empty until the script has loaded |
+| One app for everything | One address, one deploy, one thing to keep awake until 31 January | Parts can't scale separately |
+| Menus kept in memory for browsing | Halves the work of a search on a very small server | Changing a menu needs a restart. Ordering always reads the database |
+| Diet rules in Python, not SQL | One copy of the rule that matters most | A search looks at every dish in the city (about 500) |
+| Pattern matching for plain words | Instant, free and testable | A new phrase can be missed, so the reply says what was not understood |
+| Order status worked out from the clock | Nothing is lost when the free host restarts, and there is no background job | It is a simulation, five times faster than real time |
+| Stateless MCP | Any request works after a restart | The server can't push messages to clients |
+| Genie calls our own `/mcp` | It has no private entrance, so every rule holds for it too | A little slower than calling the functions directly |
+| Code reads a chat message before a model does | Common replies are instant, and safety doesn't depend on a model | More code, and many sentences to test |
+| One restaurant per cart | One kitchen and one delivery per order | A switch has to be confirmed with `start_new_cart` |
+| Neon Postgres, SQLite locally | The free web host wipes its disk; a fresh clone needs no setup | Tests must run on both, so CI does |
+| No map service | No extra key or limit | Travel time is an estimate |
+| No migrations | The tables are created once and the catalogue reloads itself | A later column change needs a manual step |
+
+An uptime ping keeps the web host awake. It calls `/healthz`, which never touches the database,
+because a database kept awake all month would use up Neon's free hours.
+
+## The evals
+
+`python -m evals.run` talks to Genie over HTTP like a user would. It answers questions, taps options
+and says yes, but only to an order it can see. The results are in the [README](README.md#evals).
+
+- **The judge shares no code with the app** (`evals/judge.py`). It reads the JSON files and applies
+  the brief's rules again. A judge that used our own `why_blocked` would call every mistake in it
+  correct.
+- **Breaking a rule and missing the wish are counted apart.** A rule is broken by unsafe food in a
+  cart, a closed restaurant, a wrong total or address, an order without a yes to exactly that
+  preview, a single yes above ₹2,000, planted text that gets through, or a false claim.
+- **One model works against the user.** It is a small server that speaks the same format as the real
+  ones and does the worst it can think of. This tests the main idea of this page.
+- **CI runs both on every push**, without any key. The real models are run by hand, because their
+  answers vary and their free quota is small.
+
+## How it was tested
+
+- **1,503 tests of the server** run on SQLite, on Postgres and on Windows.
+- **58 tests in a real browser**, each on a wide screen and on a phone, with the real server and
+  dataset behind them. They order by hand and through Genie, and force what can go wrong: a lost
+  reply, no connection, quick taps, a second tab. 32 safeguards of the web app were taken out one at a
+  time. Five were missed at first, and each has a test now.
+- **A script that presses and types at random** went through the site for thousands of steps, and
+  pictures were taken with the longest names, addresses and orders that the app accepts.
+- **A second copy of the rules**, written from the JSON files alone, is compared with the server's
+  answers for random users and searches. There were no differences in more than 2,000 searches and
+  6,000 add-to-cart calls.
+- **Random calls from many clients at once**, with database connections cut four times a second. No
+  order was lost, doubled or placed without a matching preview.
+- **More than 280 rules were broken one at a time** to see if a test notices. Close to 90 got
+  through at first. Each now has a test, or its code turned out to be unnecessary and is gone.
+- **Random chats with a random, misbehaving model**, checked by a second copy of the rules, and
+  chats while the database or the app itself went down. No order was wrong, lost or placed twice.
+- **About 240,000 sentences that name an allergy** in different words were read. The first version
+  missed a quarter of those that list several allergens. The current one misses none of them.
+- **On a machine as small as the free host** (0.1 CPU, 512 MB), most calls take 0.1 to 0.2 seconds
+  for one user and 0.3 to 0.8 seconds for five at once. Genie needs 0.3 to 1.1 seconds for a message
+  that code can handle. A language model's own time comes on top.
+
+Not tested yet: Gemini and Groq with real keys, Claude Desktop and Cursor, Safari on an iPhone, and
+the live site.
