@@ -5,6 +5,7 @@ words.
 """
 
 import re
+from collections.abc import Sequence
 
 from app.core import catalog, menus
 from app.core.recommend import base_name
@@ -20,10 +21,13 @@ OLD_AND_NEW = re.compile(
 _COMPARED = {
     "less spicy": (
         r"\b(?:less spicy|milder|not (?:so|as|that|too) spicy|too (?:spicy|hot)|"
-        r"kam (?:teekha|spicy))\b"
+        r"kam (?:teekh[aei]|tikha|spicy|mirchi?))\b"
     ),
-    "spicier": r"\b(?:spicier|more spicy|hotter|(?:zyada|aur) (?:teekha|spicy))\b",
-    "cheaper": r"\b(?:cheaper|less expensive|too (?:expensive|costly|pricey)|sasta)\b",
+    "spicier": r"\b(?:spicier|more spicy|hotter|(?:zyada|aur) (?:teekh[aei]|tikha|spicy))\b",
+    "cheaper": (
+        r"\b(?:cheaper|less expensive|too (?:expensive|costly|pricey)|sast[aei]|"
+        r"(?:bahut|zyada|kaafi) m[ae]h[ae]?ng[aei])\b"
+    ),
 }
 _ANYTHING = re.compile(r"\b(?:some|any)(?:thing| other)\b")
 
@@ -33,19 +37,20 @@ def compares(said: str) -> set[str]:
     return {name for name, pattern in _COMPARED.items() if re.search(pattern, said)}
 
 
-async def swap(turn: Turn) -> bool:
-    """False if the message is about something else."""
+async def swap(turn: Turn, named: Sequence[dict] = ()) -> bool:
+    """False if the message is about something else. `named` are the dishes that make room, if it
+    says which."""
     said, lines = turn.said.lower(), turn.cart["items"]
     asked, compared = OLD_AND_NEW.search(said), compares(said)
-    if asked:
-        words = set(tokens(asked["old"])) - {"it", "that", "this", "one", "dish"}
-        lines = [line for line in lines if words <= set(tokens(line["name"]))]
-    else:  # "something cheaper" is not about the plate of a friend
+    if not named and not asked:  # "something cheaper" is not about the plate of a friend
         own = [
             line for line in lines if line["quantity"] > turn.for_friends.get(line["dish_id"], 0)
         ]
         lines = own or lines
-    if not lines or not (asked or (compared and not turn.wishes.dishes)):
+    elif not named and set(tokens(asked["old"])) - {"it", "that", "this", "one", "dish"}:
+        lines = turn.in_cart(asked["old"])
+    lines = list(named) or lines
+    if not lines or not (named or asked or (compared and not turn.wishes.dishes)):
         return False
     if "less spicy" in compared:
         spicy = [line for line in lines if line["spice_level"] > 1]

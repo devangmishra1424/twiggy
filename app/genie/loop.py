@@ -34,6 +34,7 @@ async def run(turn: Turn) -> bool:
     chain = models.current()
     if not chain.awake():
         return False
+    turn.hand_over()
     offered = await tools.for_the_model()
     steps = await _look_it_up(turn)
     start = prompt.messages(
@@ -98,7 +99,7 @@ async def run(turn: Turn) -> bool:
     if turn.order:
         turn.say(turn.order["message"])
         return True
-    return turn.cart_changed  # then only the preview is missing, and code can do that
+    return turn.model_changed_cart  # then only the preview is missing, and code can do that
 
 
 async def _run_calls(reply: models.Reply, text: speak.ModelText, turn: Turn) -> list[str]:
@@ -177,7 +178,7 @@ def _finish(
     """`goes_on` if tool calls came with the text. Then a question can wait until they are done."""
     facts = speak.Facts(
         order_status=turn.order and turn.order["status"],
-        cart_changed=turn.cart_changed,
+        cart_changed=turn.model_changed_cart,
         in_cart=turn.cart["items"],
         on_screen=turn.memory.in_view,
         may_change=goes_on,

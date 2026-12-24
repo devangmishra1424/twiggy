@@ -1,6 +1,7 @@
 """How many, and which size: "make it two", "one less", "double it", "a bigger one". And "undo"."""
 
 import re
+from collections.abc import Iterable
 
 from app.core import catalog, diet, menus
 from app.core.cart import MAX_QUANTITY
@@ -19,20 +20,17 @@ _SIZE_WORDS = re.compile(rf"\b(?:{'|'.join(SIZES)})\b", re.IGNORECASE)
 
 async def change(turn: Turn, command: Command) -> bool:
     """False if they name something that is not in the cart, such as "one more person"."""
-    lines, number = turn.cart["items"], command.number or 1
-    if command.words:
-        lines = turn.in_cart(command.words)
-        if len(lines) != 1:
-            return False
+    lines, number = command.lines or turn.cart["items"], command.number or 1
     if command.kind != "quantity" and not lines:
         return False
-    if len(lines) != 1:
+    if len(lines) != 1 and not command.lines:
         _ask_of_what(turn, command.kind, number)
         return True
-    [line] = lines
-    has = line["quantity"]
-    wanted = {"quantity": number, "more": has + number, "less": max(0, has - number)}[command.kind]
-    await _set(turn, {line["dish_id"]: wanted})
+    counts = {}
+    for line in lines:
+        new = {"quantity": 0, "more": line["quantity"], "less": line["quantity"]}[command.kind]
+        counts[line["dish_id"]] = max(0, new + (-number if command.kind == "less" else number))
+    await _set(turn, counts)
     return True
 
 
@@ -46,9 +44,9 @@ def _ask_of_what(turn: Turn, kind: str, number: int) -> None:
         turn.ask(f"{counted} of what?", [f"{counted} {name}" for name in names])
 
 
-async def times(turn: Turn, number: int) -> None:
-    """ "Double it" is about the whole order."""
-    await _set(turn, {line["dish_id"]: line["quantity"] * number for line in turn.cart["items"]})
+async def times(turn: Turn, number: int, lines: Iterable[dict]) -> None:
+    """ "Double it" is about the whole order, and "double the dal" is not."""
+    await _set(turn, {line["dish_id"]: line["quantity"] * number for line in lines})
 
 
 async def _set(turn: Turn, wanted: dict[str, int]) -> None:
@@ -73,14 +71,14 @@ def ask_how_many(turn: Turn) -> None:
     turn.ask("Of which dish?", [f"{how} {line['name']}" for line in lines[:4]])
 
 
-async def resize(turn: Turn, size: str) -> bool:
+async def resize(turn: Turn, size: str, lines: tuple[dict, ...]) -> bool:
     """ "Make it large": the same dish of the same kitchen, in that size. False if they mean
     something that is not in the cart."""
-    rest = _SIZE_WORDS.sub(" ", turn.said)  # the menus have dishes with "large" in their name
-    named = turn.in_cart(rest)
-    lines = named or turn.cart["items"]
     menu, place = menus.current(), turn.cart["restaurant_id"]
-    if not lines or (catalog.understand(rest).dishes and not named):
+    if not lines and catalog.understand(_SIZE_WORDS.sub(" ", turn.said)).dishes:
+        return False
+    lines = lines or turn.cart["items"]
+    if not lines:
         return False
     found = {}
     for line in lines:

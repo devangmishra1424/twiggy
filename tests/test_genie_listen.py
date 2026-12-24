@@ -90,14 +90,10 @@ def test_not_a_no(text):
         ("one more | add one more | 1 more please", ("more", 1)),
         ("ek aur | another one please | another", ("more", 0)),
         ("2 more | add two more | two more of those please", ("more", 2)),
-        ("one more dosa | add one more dosa please", ("more", 1, "dosa")),
-        ("another upma | add another upma please", ("more", 0, "upma")),
         ("2 extra | two extra portions", ("more", 2)),
         ("one less | remove one | take one off | drop one of them", ("less", 1)),
         ("ek kam karo | ek kam", ("less", 0)),  # and 0 counts as one
-        ("remove 2 dosas | take out two of the dosas | two less dosas", ("less", 2, "dosas")),
         ("just one please | only one | sirf ek", ("quantity", 1)),
-        ("make the dosa two | change the dosa to 2 | set my dosa to two", ("quantity", 2, "dosa")),
         ("double it | make it double | double the order | twice as much", ("times", 2)),
         ("change the quantity | increase the quantity | fewer portions", ("how_many", 0)),
         (
@@ -105,7 +101,6 @@ def test_not_a_no(text):
             ("size", 0, "large"),
         ),
         ("smaller portion | make it regular | the small one", ("size", 0, "regular")),
-        ("make the masala dosa large", ("size", 0, "large")),
         ("undo | undo that | put it back | go back", ("undo", 0)),
         ("change my order | can I edit the order? | I want to change something", ("change", 0)),
         ("the first one | first | pehla wala | add the first one to my cart", ("pick", 1)),
@@ -113,7 +108,7 @@ def test_not_a_no(text):
         ("also the second one | the second one too | add option 2 as well", ("pick", 2)),
         ("number two | Option two please | I'll take number do", ("pick", 2)),  # as phones hear it
         ("the last one", ("pick", -1)),
-        ("swap the paneer for something less spicy | change it to a milder one", ("swap", 0)),
+        ("swap it for something less spicy | change it to a milder one", ("swap", 0)),
         (
             "make it less spicy | can you make it a bit cheaper? | Find something cheaper",
             ("swap", 0),

@@ -16,7 +16,7 @@ from app.core.cart import MAX_QUANTITY
 from app.core.match import answers_to, named_places
 from app.core.views import rupees
 from app.core.wishes import MEAT, Wishes, describe, food_words, tokens
-from app.genie import group, listen, prompt, speak
+from app.genie import group, listen, named, phrases, prompt, speak
 from app.genie.memory import Memory, Situation, Undo, Waiting, order_in_question
 from app.genie.models import Reply
 from app.genie.tools import Emit, Refused, Tools
@@ -77,9 +77,10 @@ class Turn:
         self.proposed: dict | None = None  # what a model adds, though they have to agree first
         self.order: dict | None = None  # that a tool has just shown
         self.their_choice = False  # they picked it themselves, so it is not just Genie's idea
+        self.goes_on = False  # there is more to do before the order is shown
         self._new_paragraph = False
         self._emit = emit
-        self._cart_at_start = portions_in_cart(self.cart)
+        self._cart_at_start = self._cart_for_model = portions_in_cart(self.cart)
         # Ids that a tool has shown. A model that makes one up may hit a real dish, just not the
         # one it talks about.
         self._shown = {d["dish_id"] for d in [*self.memory.in_view, *self.cart["items"]]}
@@ -191,6 +192,14 @@ class Turn:
     @property
     def cart_changed(self) -> bool:
         return portions_in_cart(self.cart) != self._cart_at_start
+
+    def hand_over(self) -> None:
+        """What code did up to here is not the work of the model that comes next."""
+        self._cart_for_model = portions_in_cart(self.cart)
+
+    @property
+    def model_changed_cart(self) -> bool:
+        return portions_in_cart(self.cart) != self._cart_for_model
 
     @property
     def only_an_idea(self) -> bool:
@@ -500,10 +509,10 @@ class Turn:
 
     def in_cart(self, words: str) -> list[dict]:
         """The dishes in the cart that "the masala dosa" can mean."""
-        named = [set(dish.split()) for dish in catalog.understand(words).dishes]
-        lines = [(line, set(tokens(line["name"]))) for line in self.cart["items"]]
-        exact = [line for line, name in lines if name == set(tokens(words))]
-        return exact or [line for line, name in lines if any(dish <= name for dish in named)]
+        for meant in named.readings(words, self.cart["items"]):
+            if (about := phrases.read_about(meant.sentence, True)) and about.kind == "name":
+                return meant.lines
+        return []
 
     async def settle_restaurant(self) -> None:
         """Asks before a cart that someone filled is emptied for another restaurant."""
@@ -534,15 +543,18 @@ class Turn:
         return None
 
     async def withdraw(self) -> bool:
-        """Takes out what Genie itself proposed, if it breaks a rule that they have just named."""
-        ids = [line["dish_id"] for line in self.cart["items"]]
-        if not (self.only_an_idea and any(self.against_chat_rules(d) for d in ids)):
+        """Takes out what Genie itself proposed, if it breaks a rule that they have just named.
+        True if nothing is left, so that they need another idea."""
+        broken = [x for x in self.cart["items"] if self.against_chat_rules(x["dish_id"])]
+        if not (self.only_an_idea and broken):
             return False
-        names = speak.listed(line["name"] for line in self.cart["items"])
-        await self.take_out(ids)
-        self.say(f"Then {names} {'is' if len(ids) == 1 else 'are'} out.")
-        self.withdrew = True
-        return True
+        if self.planning:  # a meal for four is no meal any more without the main dish
+            broken = self.cart["items"]
+        names = speak.listed(line["name"] for line in broken)
+        await self.take_out(line["dish_id"] for line in broken)
+        self.say(f"Then {names} {'is' if len(broken) == 1 else 'are'} out.")
+        self.withdrew = not self.cart["items"]
+        return self.withdrew
 
     # --- Ordering ---
 
@@ -580,6 +592,8 @@ class Turn:
 
     async def show_order(self) -> None:
         """The preview when code asks for it, so a refusal needs an answer for the user."""
+        if self.goes_on:
+            return
         try:
             await self.preview()
         except Refused as refusal:
@@ -745,7 +759,7 @@ class Turn:
 
     async def finish(self, show_order: bool = False) -> None:
         """Whatever was done or forgotten, a changed cart is always shown before anyone says yes."""
-        if self.finished:
+        if self.finished or self.goes_on:
             return
         await self.settle_restaurant()
         if self.finished:

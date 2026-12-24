@@ -9,13 +9,16 @@ import re
 from functools import cache
 from typing import NamedTuple
 
-from app.core.wishes import NUMBERS, tokens
+from app.core.wishes import NUMBERS, SMALL_TALK, tokens
 
 
 class Command(NamedTuple):
     kind: str
     number: int = 0
     words: str = ""
+    lines: tuple[dict, ...] = ()  # the dishes of the cart that the message names
+    unclear: tuple[str, ...] = ()  # the message for each dish that it can mean, if it's several
+    said: str = ""  # the part of the message, if there is more in it
 
 
 def clean(text: str) -> str:
@@ -38,7 +41,7 @@ _NUMBER = rf"(?:a )?{_A_NUMBER}(?: of)?"
 _UP_TO_SIX = {word: n for word, n in NUMBERS.items() if n <= 6} | {str(n): n for n in range(1, 7)}
 _PLACE = (  # "no one" is not number one
     rf"(?P<place>{'|'.join(_PLACES)}|no (?P<digit>[1-6])|"
-    rf"(?:number |option )(?P<word>{'|'.join(_UP_TO_SIX)}))"
+    rf"(?:number |option |item |dish )(?P<word>{'|'.join(_UP_TO_SIX)}))"
 )
 _UNIT = r"(?: (?:plates?|portions?|pieces?|servings?))?"
 _IT = r"(?:it|that|this|them|the quantity|quantity)"
@@ -51,10 +54,15 @@ _NOW = (
 )
 _SHOW = r"(?:(?:show|tell|let me see|let me check|see|view|open|check|give|can i see)(?: me)? )"
 
-_SOME = r"(?:(?:something|some other dish|one|an?|the) )?(?:(?:a )?(?:bit|little|lot|way|much) )*"
+_SOME = (
+    r"(?:(?:something|some other dish|one|an?|the) )?"
+    r"(?:(?:a )?(?:bit|little|lot|way|much|thod[ai]) )*"
+)
 _COMPARED = (
     r"(?:less spicy|milder|not (?:so|as|that|too) spicy|spicier|more spicy|hotter|cheaper|"
-    r"less expensive|too (?:spicy|hot|expensive|costly|pricey))"
+    r"less expensive|too (?:spicy|hot|expensive|costly|pricey)|sast[aei]|"
+    r"(?:kam|zyada|aur) (?:teekh[aei]|tikha|spicy|mirchi?)|"
+    r"(?:bahut|zyada|kaafi) m[ae]h[ae]?ng[aei])"
 )
 _ONE = r"(?: (?:one|dish|option|version|thing|food))?"
 SIZES = {
@@ -63,9 +71,6 @@ SIZES = {
     **{"medium": "regular", "combo": "combo", "special": "special"},
 }
 _SIZE = rf"(?P<size>{'|'.join(SIZES)})"
-# Something in the cart, which `commands.run` looks for there. In "change the dosa to a milder one"
-# there is no number.
-_A_DISH = r"(?P<words>(?!(?:it|that|this|them|me|us) )(?:(?!\b(?:to|and|for|with)\b)[a-z ])+?)"
 _PLACE_THERE = r"(?:the |this |that |their )?(?:restaurant|place|kitchen)"
 
 _GET = r"(?:order|get|give|send|repeat|re ?order|have|i want|i will have|ill have)(?: me)?"
@@ -169,24 +174,18 @@ _SENTENCES = {
         rf"{_NUMBER}{_UNIT} (?:kar (?:do|dena|dijiye)|kardo)",
         rf"(?:i want |i need |give me |get )?{_NUMBER}{_UNIT} of (?:it|that|them|these|those)",
         rf"(?:just|only|sirf) {_NUMBER}{_UNIT}(?: (?:of (?:it|them)|chahiye))?",
-        rf"(?:make|change|set|keep) (?:the |my )?{_A_DISH}(?: to)? {_NUMBER}{_UNIT}",
     ],
     "more": [
         rf"(?:add |get |i want |give me )?{_A_NUMBER} (?:more|extra){_UNIT}"
         r"(?: of (?:it|that|them|those))?",
         r"(?:add )?another(?: one)?(?! instead)",
         r"ek aur(?: do| chahiye)?",
-        rf"(?:add |get |i want |give me )?(?:{_A_NUMBER} (?:more|extra)|another(?! one\b))"
-        rf"{_UNIT}(?: of (?:the|my|those|these))? {_A_DISH}",
     ],
     "less": [
         rf"{_A_NUMBER}{_UNIT} (?:less|fewer)|ek kam(?: kar do| karo)?",
         rf"(?:remove|take (?:away|out|off)|drop|minus) {_A_NUMBER}{_UNIT}"
         r"(?: of (?:it|them|those|these))?",
-        rf"{_A_NUMBER} (?:less|fewer) {_A_DISH}",
         rf"take {_A_NUMBER} (?:away|out|off)",
-        rf"(?:remove|take (?:away|out|off)|drop|minus) {_A_NUMBER}{_UNIT}(?: of)?"
-        rf"(?: (?:the|my|these|those))? {_A_DISH}",
     ],
     "times": [
         r"(?:make (?:it|that|them) (?:a )?|(?:order |get )?)(?P<word>double|triple)"
@@ -209,15 +208,15 @@ _SENTENCES = {
         r"(?: to (?:the |my )?cart)?(?: (?:too|also|as well|bhi))?"
     ],
     "swap": [
-        rf"(?:swap|replace|change|exchange|switch)(?: out)? (?:the |my )?[a-z ]+? "
-        rf"(?:for|with|to|by) {_SOME}{_COMPARED}{_ONE}",
+        rf"(?:swap|replace|change|exchange|switch)(?: out)? {_IT} (?:for|with|to|by) "
+        rf"{_SOME}{_COMPARED}{_ONE}",
         r"(?:(?:make|get|give|find|show|choose|pick|suggest|want|need|prefer|i want|i need|id like|"
         rf"id prefer|i prefer)(?: me)?(?: {_IT})? )?{_SOME}{_COMPARED}{_ONE}",
         rf"(?:{_IT}|its|thats|the food|food)(?: is| was| looks| sounds| seems)? {_SOME}{_COMPARED}"
         r"(?: for (?:me|us))?",
     ],
     "size": [
-        r"(?:(?:make|change|turn) (?:it|that|(?:the |my )?[a-z ]+?)(?: (?:to|into))? |i want |"
+        rf"(?:(?:make|change|turn) {_IT}(?: (?:to|into))? |i want |"
         r"i would like |id like |give me |get me |can i (?:get|have) |do they have )?"
         r"(?:(?:a|an|the) )?(?:much )?"
         rf"{_SIZE}(?: (?:one|portion|size|plate|version|serving))?",
@@ -339,9 +338,9 @@ _SENTENCES = {
         r"order))|"
         r"(?:a )?new (?:cart|order)",
     ],
-    "remove": [
+    "remove": [  # something that is not in the cart, for the rest see _ABOUT
         r"(?:remove|delete|drop|cancel|take out|hata do|hatao) (?:the |my )?(?P<words>[a-z ]+?)"
-        r"(?: from (?:the |my )?cart)?",
+        rf"(?: from {_CART})?",
         r"(?P<words>[a-z ]+?) (?:hata do|hatao|nikal do|remove kar do|remove karo)",
     ],
     "menu": [
@@ -400,14 +399,203 @@ _SENTENCES = {
 }
 _TIMES = {"double": 2, "twice": 2, "triple": 3}
 
+# --- About dishes in the cart, which have become a # ---
+
+_FROM = rf"(?: (?:from|out of|off|in|on|of) (?:it|here|there|{_CART}|{_ORDER}))?"
+_ANY_MORE = r"(?: (?:any ?more|any longer|after all|at all|right now|today|either|too|also))*"
+_I_WANT = (
+    r"(?:(?:i|we)(?: only| just| still)? (?:want|need|would like|would want|will have|will take|"
+    r"will get)|"
+    r"(?:id|ill|well|wed) (?:like|have|take|want|get)|give me|get me|send me|show me|find me|"
+    r"make me|let me have|(?:can|could|may) (?:i|we) (?:have|get)|get|give|find|show|suggest|"
+    r"how about|what about)"
+)
+_IS_THERE = r"(?:is there|are there|do (?:you|they|we) have|have you got)"
+_TOO = r"(?: (?:to|into|to be|as|for|in|be|up to|down to|only|just))*"
+_VERY = r"(?: (?:any|really|very|too|so|that|actually|quite|also|still|a|an|the|bit|little|not))*"
+_WHAT_IS = r"(?:whats|what (?:is|are|does|do|was)) "
+_TELL = r"(?:(?:can|could) you )?(?:tell|show|give) (?:me|us)"
+_FACT = (
+    r"(?:(?:price|cost|rate|rating|score|stars?|spice(?: level)?|spiciness|allergens?|"
+    r"listed allergens)(?: and )?)+"
+)
+_MEASURED = (
+    r"(?:spicy|hot|mild|teekh[aei]|tikha|expensive|cheap|costly|m[ae]h[ae]?ng[aei]|sast[aei])"
+)
+_GOOD = (
+    r"(?:good|nice|tasty|yummy|great|best|delicious|worth (?:it|the (?:money|price))|popular|"
+    r"sweet|sour|big|large|small|filling|heavy|light|oily|creamy|crispy|dry|fresh|soft|healthy|"
+    r"okay|ok|enough|accha|acchi|acha|achi)"
+)
+_OTHER = (
+    r"(?:(?:something|anything|some other|any other|another|other|others|a different|different|"
+    r"an alternative|alternatives|options?|else|new|dish|dishes|one|ones|thing|food|kuch|aur)"
+    r"(?: |$))+"
+)
+_ABOUT = {
+    "less": [
+        rf"(?:remove|take (?:away|out|off)|drop|delete|cancel|minus|cut) {_A_NUMBER}{_UNIT}"
+        rf"(?: of)? #{_FROM}",
+        rf"take {_A_NUMBER}{_UNIT}(?: of)? # (?:out|off|away){_FROM}",
+        rf"(?:{_I_WANT} |make it )?(?:{_A_NUMBER} )?(?:less|fewer)(?: of)? #",
+        rf"(?:reduce|decrease|lower)(?: (?:the )?(?:quantity|amount|number|count)(?: of| for))? #"
+        rf"(?: by {_A_NUMBER})?",
+        rf"# (?:(?:{_A_NUMBER}|thoda) )?kam (?:karo|kar do|kardo)",
+    ],
+    "more": [
+        rf"(?:(?:add|{_I_WANT}|order) )?(?:(?:{_A_NUMBER}|an?(?: bit| little)?|some) )?"
+        rf"(?:more|extra|additional|"
+        rf"another){_UNIT}(?: of)? #(?: (?:too|also|as well))?",
+        rf"(?:increase|raise|up|bump up)(?: (?:the )?(?:quantity|amount|number|count)"
+        rf"(?: of| for))? #(?: by {_A_NUMBER})?",
+        rf"(?:{_A_NUMBER} )?(?:aur|extra|zyada)(?: (?:ek|do))? #(?: (?:do|dena|chahiye|add karo|"
+        r"add kar do))?",
+        rf"# (?:{_A_NUMBER} )?(?:aur|extra|zyada|more)(?: (?:do|dena|chahiye|add karo|kar do))?",
+        r"(?:the )?same again for #",
+    ],
+    "times": [
+        r"(?P<word>double|triple|twice) (?:(?:the )?(?:quantity|amount)(?: of| for) )?#",
+        r"(?:make|get|take|have) (?:it |that )?(?P<word>double|triple)(?: (?:for|of))? #",
+        r"(?:(?:make|get|take|have) )?# (?:a )?(?P<word>double|triple|twice)",
+    ],
+    "quantity": [
+        rf"(?:make|change|set|keep|update|increase|raise|reduce|decrease|lower|bring|get|take|cut|"
+        rf"turn|switch|have)(?: (?:the )?(?:quantity|amount|number|count|portions|plates)"
+        rf"(?: of| for))? #(?: (?:quantity|amount|count|portions|plates))?{_TOO} {_NUMBER}{_UNIT}",
+        rf"(?:make|change|set|do|keep) (?:it|that|them) (?:to )?{_NUMBER}{_UNIT}(?: (?:for|on))? #",
+        rf"(?:(?:{_I_WANT}|order|make|only|just|sirf) )*{_NUMBER}{_UNIT}(?: x)?(?: of)? #"
+        r"(?: (?:only|chahiye|do|dena))?",
+        rf"#(?: (?:and|make|let|it|that|be|should|x|quantity|to|only|just|i want|i need))* "
+        rf"{_NUMBER}{_UNIT}(?: (?:times|x|kar do|karo|kardo|chahiye|only))*",
+    ],
+    "remove": [
+        rf"(?:remove|delete|drop|cancel|scrap|ditch|lose|cut|dump|omit|take (?:out|off|away)|"
+        rf"throw (?:out|away)|kick out|get rid of|leave out|leave off|hatao|hata do) #{_FROM}",
+        rf"(?:take|throw|kick|leave|get|cut|pull|keep) # (?:out|off|away|aside){_FROM}",
+        r"# (?:ko )?(?:hata ?o|hata (?:do|dena|dijiye)|nikal ?o|nikal (?:do|dena|dijiye)|"
+        r"(?:cancel|remove|delete) (?:karo|kar do|kardo)|rehne (?:do|dena)|chh?od ?o|chh?od do)",
+        r"# (?:can|should|has to|must|may) go|(?:i|we) (?:can|could) do without #|"
+        r"(?:i|ive|i have)(?: have)? changed my mind (?:about|on) #",
+    ],
+    "keep": [
+        r"(?:remove|delete|drop|cancel|take out|clear)(?: (?:everything|all|it all|the rest|else|"
+        r"(?:all )?the others?))+(?: (?:except|but|besides|apart from|other than))+(?: for)? #",
+        r"everything (?:except|but|besides|apart from|other than)(?: for)? #"
+        r"(?: (?:can|should|has to|must) go| out)?",
+        r"nothing (?:but|except|other than) #|(?:keep|leave) (?:only|just) #|(?:only|just) keep #|"
+        r"keep # and (?:remove|delete|drop|cancel|take out) "
+        r"(?:the rest|the others?|everything else)",
+    ],
+    "swap": [
+        rf"(?:swap|replace|change|exchange|switch|substitute|trade)(?: out)? #"
+        rf"(?: (?:for|with|to|by|into))? {_SOME}{_COMPARED}{_ONE}",
+        rf"(?:(?:{_I_WANT}|{_IS_THERE}|make|get|can|could)(?: you)?(?: make)? )?"
+        r"#(?: (?:is|are|was|be|looks?|"
+        rf"sounds?|seems?|feels?|might be|may be|would be|will be))? {_SOME}{_COMPARED}{_ONE}"
+        r"(?: for (?:me|us)| hai| wal[aei]| chahiye| karo| kar do)*",
+        rf"(?:(?:{_I_WANT}|{_IS_THERE}) )?{_SOME}{_COMPARED}{_ONE}"
+        r"(?: (?:than|instead of|for|as|in place of))? #",
+    ],
+    "instead": [
+        rf"(?:swap|replace|change|exchange|switch|substitute)(?: out)? #"
+        rf"(?: (?:for|with|to|by|into) {_OTHER})?",
+        rf"(?:(?:{_I_WANT}|{_IS_THERE}|what|(?:id|i would) (?:prefer|rather have)) )?{_OTHER}"
+        rf"(?:{_IS_THERE} |can i have )?(?:instead of|in place of|rather than|than|for|"
+        r"to|other than) #",
+        rf"(?:instead of|in place of|rather than) # (?:{_I_WANT} )?{_OTHER}",
+        r"# (?:badal ?o|badal do|change (?:karo|kar do|kardo))",
+    ],
+    "size": [
+        rf"(?:(?:{_I_WANT}|make|change|turn|upgrade|update|switch|swap|set) )?#{_TOO}"
+        rf"(?: (?:a|an|the))?(?: (?:much|bit|little))* {_SIZE}"
+        r"(?: (?:one|size|portion|plate|version|serving|chahiye|karo|kar do))*",
+        rf"(?:(?:{_I_WANT}|make|order) )?(?:(?:a|an|the) )?(?:(?:much|bit|little) )*{_SIZE}"
+        r"(?: (?:portion|plate|size|version|serving))?(?: of)? #",
+    ],
+    "ask": [  # what the menu says
+        rf"(?:{_WHAT_IS}|{_TELL} )?(?:the )?(?:exact )?{_FACT}(?: (?:of|for|on))? #",
+        r"(?:how much|what)(?: (?:is|are|does|do|did|was|will|would))* #"
+        r"(?: (?:cost|costs|be|come to|priced(?: at)?))?|how is # rated",
+        rf"how (?:{_MEASURED}|well rated) (?:is|are|was) #",
+        rf"(?:is|are|was) #{_VERY} (?:{_MEASURED}|well rated)(?: for me)?",
+        r"# (?:kitn[aei] (?:ka|ki|ke) (?:hai|hain)|kitn[aei] (?:hai|hain)|"
+        r"ka (?:price|rate|daam)(?: (?:kya|kitna))?(?: hai)?)|"
+        rf"(?:kya )?#{_VERY} {_MEASURED} hai(?: kya)?",
+    ],
+    "describe": [  # where a model knows more
+        rf"{_WHAT_IS}#(?: (?:like|taste like|made (?:of|with|from)|exactly))*",
+        rf"{_TELL} (?:(?:something|a bit|a little|all|everything) )*(?:more )?about #|"
+        r"(?:more|details?|info(?:rmation)?)(?: (?:about|on|of))? #|(?:describe|explain) #",
+        rf"how (?:{_GOOD}) (?:is|are|was) #|hows? (?:is |are |does )?#(?: taste)?",
+        rf"(?:is|are|was) #{_VERY} {_GOOD}"
+        r"(?: (?:portion|dish|one|choice|for (?:me|one|two|us|one person|two people)))*",
+        rf"# (?:kais[aei]|kya) hai|(?:kya )?#{_VERY} {_GOOD} hai(?: kya)?",
+    ],
+    "why": [
+        r"why(?: (?:did you|have you|do you|would you|is|are))?"
+        r"(?: (?:pick|picked|choose|chosen|chose|add|added|suggest|recommend|take))? #"
+        rf"(?: (?:there|in there|in {_CART}|in {_ORDER}))?",
+    ],
+}
+# "No paneer" is also how people name what they can't eat. So this is only for "the paneer" and
+# "kadai paneer", which are dishes.
+_ABOUT_A_DEFINITE_ONE = {
+    "fine": [
+        r"(?:keep|leave) #(?: (?:in|there|as it is|as is))?|(?:i|we) (?:like|love) #|"
+        r"dont (?:remove|delete|drop|touch|change|take(?: out)?) #(?: (?:out|away|off))?|"
+        r"(?:(?:i|we)(?: still)? (?:want|need|would like|will have|will take)|(?:id|wed) like|"
+        r"(?:ill|well) (?:have|take)) #|"
+        r"# (?:is|are|looks?) (?:fine|good|ok|okay|perfect|great|right|nice)|"
+        r"# (?:can|should|may) stay|# (?:theek|thik|sahi) hai",
+    ],
+    "remove": [
+        r"(?:no|not|neither|without|minus|skip|exclude|avoid|forget(?: about)?) "
+        rf"#{_FROM}{_ANY_MORE}",
+        r"(?:(?:i|we)(?: really| actually)? )?(?:dont|do not|didnt|did not|no longer|wont|will not)"
+        r"(?: really| actually)? (?:want|need|like|fancy|feel like|require|ask for|order)"
+        rf"(?: to (?:have|eat|order))? #{_FROM}{_ANY_MORE}",
+        r"#(?: (?:nahi|nahin|nai|mat))+(?: (?:chahiye|do|dena|bhejo|bhejna|dalo|karo|mangta))?|"
+        r"# (?:is|are) not (?:needed|necessary|wanted|required)",
+    ],
+    "keep": [
+        r"(?:(?:i|we) (?:only|just) (?:want|need)|(?:i|we) (?:want|need) (?:only|just)|"
+        r"(?:only|just|sirf|bas)(?: (?:want|order|get|send))?) #",
+        r"# (?:only|alone|hi)(?: chahiye)?",
+    ],
+    "more": [rf"(?:also )?add (?:an? |{_NUMBER}{_UNIT}(?: of)? )?#(?: (?:too|also|as well))?"],
+}
+_ONLY_A_NAME = {"name": [r"(?<!\bno )(?<!\bnahi )#"]}
+
+
+_BETWEEN = re.compile(r"[,;.&+\n]|\b(?:and|aur|but|then|lekin|phir|also)\b", re.IGNORECASE)
+_NEXT_IN_A_LIST = re.compile(
+    r"(?<=[a-z])(?<! for)(?<! in)(?<! under)(?<! within)(?<! below) "
+    rf"(?=(?:\d{{1,2}}|{'|'.join(NUMBERS)}) (?!of\b|and\b|please\b|more\b)[a-z])",
+    re.IGNORECASE,
+)
+_SAYS_NOTHING = re.compile(rf"{_BEFORE}(?:thanks|thank you|please|ok|okay|yes|no|now)?{_AFTER}|")
+
 
 @cache
-def _patterns() -> list[tuple[str, re.Pattern]]:
+def _patterns(about: str = "") -> list[tuple[str, re.Pattern]]:
+    sentences = {
+        "": [_SENTENCES],
+        "dishes": [_ABOUT, _ONLY_A_NAME],
+        "definite": [_ABOUT, _ABOUT_A_DEFINITE_ONE, _ONLY_A_NAME],
+    }
     return [
         (kind, re.compile(rf"{_BEFORE}(?:{sentence}){_AFTER}"))
-        for kind, sentences in _SENTENCES.items()
-        for sentence in sentences
+        for part in sentences[about]
+        for kind, them in part.items()
+        for sentence in them
     ]
+
+
+@cache
+def words() -> frozenset[str]:
+    """What such sentences are made of. "Price" is no misspelt rice."""
+    said = [p.pattern for about in ("", "definite") for _, p in _patterns(about)]
+    return SMALL_TALK | frozenset(re.findall(r"[a-z]{4,}", " ".join(said)))
 
 
 def read_command(text: str, *, choosing: bool = False, ordering: bool = False) -> Command | None:
@@ -418,7 +606,18 @@ def read_command(text: str, *, choosing: bool = False, ordering: bool = False) -
         return Command("pick", number=_UP_TO_SIX[text])
     if ordering and (m := re.fullmatch(rf"{_BEFORE}{_NUMBER}{_UNIT}{_AFTER}", text)):
         return Command("quantity", _as_number(m["number"]))
-    for kind, pattern in _patterns():
+    return _first_that_fits(text, _patterns())
+
+
+def read_about(sentence: str, is_definite: bool) -> Command | None:
+    """What they want with a dish in their cart, which is a # in the sentence."""
+    if "#" not in sentence:
+        return None
+    return _first_that_fits(sentence, _patterns("definite" if is_definite else "dishes"))
+
+
+def _first_that_fits(text: str, patterns: list[tuple[str, re.Pattern]]) -> Command | None:
+    for kind, pattern in patterns:
         if m := pattern.fullmatch(text):
             found = m.groupdict()
             if found.get("place"):
@@ -431,6 +630,16 @@ def read_command(text: str, *, choosing: bool = False, ordering: bool = False) -
     return None
 
 
+def parts(text: str) -> list[str]:
+    """ "Take the dal out, please, and make the paneer two" has two parts that say something, and
+    so has "2 dosa 1 idli"."""
+    first = re.match(rf"\W*{_BEFORE}(?:{_I_WANT} )?{_A_NUMBER}\b", text, re.IGNORECASE)
+    if first:
+        text = first[0] + _NEXT_IN_A_LIST.sub(", ", text[first.end() :])
+    parts = (part.strip() for part in _BETWEEN.split(text))
+    return [part for part in parts if not _SAYS_NOTHING.fullmatch(clean(part))]
+
+
 def _as_number(word: str) -> int:
     return NUMBERS.get(word) or int(word)
 
@@ -439,8 +648,9 @@ def _as_number(word: str) -> int:
 
 # "The last one" and "option 2", but not "my last order".
 _WHICH_ONE = re.compile(
-    rf"\b(?:the )?{_PLACE}\b"
-    r"(?(digit)|(?(word)|(?: (?:one|option|dish|meal|card|wala|waala)\b|(?=\W*$))))",
+    rf"\b(?:the |my )?{_PLACE}\b(?(digit)|(?(word)|"
+    r"(?: (?:one|option|dish|item|meal|card|wal[ai]|waal[ai])\b|"
+    r"(?= (?:out|off|away|to|from|is|\d)\b)|(?=\W*$))))",
     re.IGNORECASE,
 )
 _CHOOSING = (
@@ -449,13 +659,13 @@ _CHOOSING = (
 )
 
 
-def which_one(text: str) -> tuple[int, str]:
-    """2 for "is there egg in the second one?", and the question without it. 0 if it's about all
-    of them, and -1 for the last."""
+def which_one(text: str, it: str = "it") -> tuple[int, str]:
+    """2 for "is there egg in the second one?", and the question with `it` instead. 0 if it's
+    about all of them, and -1 for the last."""
     found = _WHICH_ONE.search(text)
     if not found:
         return 0, text
-    return _place(found.groupdict()), f"{text[: found.start()]}it{text[found.end() :]}"
+    return _place(found.groupdict()), f"{text[: found.start()]}{it}{text[found.end() :]}"
 
 
 def _place(found: dict[str, str | None]) -> int:
