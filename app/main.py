@@ -1,5 +1,6 @@
 """One web server for everything: the REST API under /api and the MCP server at /mcp."""
 
+import logging
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 
@@ -18,6 +19,11 @@ from app.core.errors import RuleError, explain_bad_input
 from app.core.wording import for_person
 from app.mcp_server.server import mcp_app
 from app.seed import prepare_database
+
+# Without this, only warnings get into the log. Our own messages also say which models Genie has,
+# and why there is no weather.
+logging.basicConfig(format="%(levelname)s:     %(message)s")
+logging.getLogger("app").setLevel(logging.INFO)
 
 
 class ServeMcp:
