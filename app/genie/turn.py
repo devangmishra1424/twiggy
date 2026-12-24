@@ -6,18 +6,20 @@ written once, and none of the three can skip it.
 
 import json
 import re
+from collections import Counter
 from collections.abc import Container, Iterable
 from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ValidationError
 
+from app import db
 from app.core import catalog, diet, hindi, menus, wording
 from app.core.cart import MAX_QUANTITY
 from app.core.match import answers_to, named_places
 from app.core.views import rupees
 from app.core.wishes import MEAT, Wishes, describe, food_words, tokens
 from app.genie import group, listen, named, phrases, prompt, speak
-from app.genie.memory import Memory, Situation, Undo, Waiting, order_in_question
+from app.genie.memory import Memory, Situation, Undo, Waiting, cart_now, order_in_question
 from app.genie.models import Reply
 from app.genie.tools import Emit, Refused, Tools
 
@@ -80,7 +82,8 @@ class Turn:
         self.goes_on = False  # there is more to do before the order is shown
         self._new_paragraph = False
         self._emit = emit
-        self._cart_at_start = self._cart_for_model = portions_in_cart(self.cart)
+        self._cart_at_start = portions_in_cart(self.cart)
+        self._cart_for_model = portions_in_cart(self.cart)
         # Ids that a tool has shown. A model that makes one up may hit a real dish, just not the
         # one it talks about.
         self._shown = {d["dish_id"] for d in [*self.memory.in_view, *self.cart["items"]]}
@@ -476,6 +479,9 @@ class Turn:
         except Refused as refusal:
             if refusal.code != "DIFFERENT_RESTAURANT":
                 raise
+            async with db.reading() as session:
+                cart, self.for_friends = await cart_now(session, self.user)
+            self._cart_is(cart, portions_in_cart(self.cart))
             if not self.only_an_idea:
                 self._from_elsewhere[dish_id] = quantity
                 raise Refused(
@@ -486,9 +492,22 @@ class Turn:
             old = speak.listed(line["name"] for line in self.cart["items"])
             cart = await self.tools.call("add_to_cart", **change, start_new_cart=True)
             self.say(f"I took {old} out, because an order comes from one restaurant.")
-        self.cart = cart
+        kept = portions_in_cart(self.cart)
+        if cart["restaurant_id"] != self.cart["restaurant_id"]:
+            kept = {}
+        already = kept.get(dish_id, 0) if mode == "add" else 0
+        self._cart_is(cart, kept | {dish_id: already + quantity})
         self._shown |= {line["dish_id"] for line in cart["items"]}
         self._emit("cart", cart | {"note": wording.note_for_person(cart["note"])})
+
+    def _cart_is(self, cart: dict, own: dict[str, int]) -> None:
+        """`own` is what Genie expects in the cart now. All else was changed by a friend or on the
+        page while Genie was thinking, and it counts as if it had been so from the start."""
+        now = portions_in_cart(cart)
+        more, less = Counter(now) - Counter(own), Counter(own) - Counter(now)
+        self._cart_at_start = dict(Counter(self._cart_at_start) + more - less)
+        self._cart_for_model = dict(Counter(self._cart_for_model) + more - less)
+        self.cart = cart
 
     async def add_all(
         self, dishes: dict[str, int], mode: str = "add", new_cart: bool = False
@@ -705,7 +724,7 @@ class Turn:
                 await self.change_cart(dish_id, change.quantity, change.mode)
                 return prompt.cart_in_short(self.cart)
             case "view_cart":
-                self.cart = await self.tools.call(name)
+                self._cart_is(await self.tools.call(name), portions_in_cart(self.cart))
                 return prompt.cart_in_short(self.cart)
             case "preview_order":
                 await self.preview()

@@ -274,3 +274,12 @@ async def test_a_shared_cart_is_no_longer_just_an_idea(chat):
     asked = await me.say("onion uttapam")
     assert "Shall I empty it" in words(asked)
     assert [line["name"] for line in (await me.get("/api/cart"))["items"]] == ["Rava Upma"]
+
+
+async def test_a_friend_adds_something_while_genie_searches(shared, meanwhile):
+    me, join, _ = await shared()
+    friend = await join()
+    meanwhile(lambda: friend.take("D9002"))
+    asked = await me.say("a plain dosa")
+    assert "Your friends' dishes go, too. Shall I empty it" in words(asked)
+    assert len((await me.get("/api/cart"))["items"]) == 2

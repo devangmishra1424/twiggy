@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import clock
+from app.core import cart, clock, together
 from app.models import Chat, ChatMessage, User
 
 LONGEST_CHAT = 60  # messages shown after a reload
@@ -139,6 +139,12 @@ class Situation(NamedTuple):
     cart: dict
     usual: list[str]  # the dishes they order most
     for_friends: dict[str, int]  # portions in the cart that friends have chosen, by dish id
+
+
+async def cart_now(session: AsyncSession, user: User) -> tuple[dict, dict[str, int]]:
+    """The cart, and the portions in it that friends have chosen."""
+    view = await cart.cart_view(session, user)
+    return view.model_dump(mode="json"), await together.for_friends(session, user)
 
 
 async def load(session: AsyncSession, user: User) -> tuple[Memory, list[ChatLine]]:

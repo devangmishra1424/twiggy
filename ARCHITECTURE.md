@@ -174,6 +174,7 @@ folder next to it.
 | The connection dies without a sign | After 25 seconds of silence it connects again. The server speaks at least every ten |
 | A look at the server fails | What is known stays on the screen |
 | Someone logs out while Genie answers | The answer never reaches the next person's screen |
+| A friend or another page fills the cart while Genie is thinking | Genie compares each reply of its tools with its own change. The rest counts as theirs, so it is never thrown away without a question |
 
 **For everyone:** it works with the keyboard alone, passes the axe rules for screen readers and
 contrast on every page, and fits a phone 320 pixels wide.

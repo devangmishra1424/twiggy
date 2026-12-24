@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from contextlib import suppress
 
 from app import db
-from app.core import cart, catalog, diet, hindi, menus, recommend, together, weather, wording
+from app.core import catalog, diet, hindi, menus, recommend, weather, wording
 from app.core.match import answers_to, similar_places
 from app.core.wishes import describe, tokens
 from app.genie import (
@@ -39,21 +39,23 @@ from app.genie.turn import Turn
 from app.models import Dish, User
 
 logger = logging.getLogger(__name__)
+_NOT_DONE = "That didn't work. Could you say it another way?"
 
 
 async def begin(user: User, said: str) -> Situation:
     """Loads the conversation and keeps the new message, so that a restart can't lose it."""
     async with db.transaction() as session:
         remembered, history = await memory.load(session, user)
+        in_cart, for_friends = await memory.cart_now(session, user)
         now = Situation(
             user=user,
             memory=remembered,
             history=history,
-            cart=(await cart.cart_view(session, user)).model_dump(mode="json"),
+            cart=in_cart,
             usual=[
                 dish for dish, _ in (await recommend.taste_of(session, user)).dishes.most_common(3)
             ],
-            for_friends=await together.for_friends(session, user),
+            for_friends=for_friends,
         )
         await memory.save(session, user, ChatLine(role="user", text=said))
     return now
@@ -67,7 +69,7 @@ async def answer(now: Situation, token: str, said: str, emit: Emit) -> Turn:
         except Refused as refusal:
             logger.info("Refused: %s", refusal)
             reason = wording.for_person(refusal.message)
-            turn.say(reason or "That didn't work. Could you say it another way?")
+            turn.say(reason or _NOT_DONE)
             if turn.cart_changed:  # by an earlier step, and a changed cart is always shown
                 with suppress(Refused):
                     await turn.show_order()
@@ -77,6 +79,8 @@ async def answer(now: Situation, token: str, said: str, emit: Emit) -> Turn:
             logger.warning("No words for an answer")
             with suppress(Refused):
                 await commands.go_back(turn)
+        if not turn.text:
+            turn.say(_NOT_DONE)
     turn.remember_whose_idea()
     return turn
 

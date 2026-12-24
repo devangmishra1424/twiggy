@@ -89,6 +89,32 @@ async def test_when_a_model_decides_whether_to_search(chat, model, before, said)
     assert not model.script  # it was asked
 
 
+async def test_a_model_looks_at_what_someone_else_added(chat, model, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}), before="view_cart")
+    model.will(call("view_cart"), "Good question.")
+    await me.say("something that zonks")
+    assert "Shall I empty it and add Plain Dosa" in (await me.say("a plain dosa")).text
+    assert await me.cart() == {"Egg Dosa": 1}
+
+
+async def test_a_model_takes_credit_for_what_someone_else_added(chat, model, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}), before="view_cart")
+    model.will(call("view_cart"), "I have added it to your cart.", "Good question.")
+    assert (await me.say("something that zonks")).text.startswith("Good question.")
+    assert "The cart did not change" in model.saw()
+
+
+async def test_a_model_adds_one_more_of_the_same(chat, model):
+    me = await chat()
+    await me.post("/api/cart", {"dish_id": "D9001"})
+    model.will(call("add_to_cart", dish_id="D9001"), "One more for your aunt.")
+    answer = await me.say("my aunt is hungry as well")
+    assert answer.cart == {"Rava Upma": 2} and answer.last("preview")
+    assert (await me.say("undo")).cart == {"Rava Upma": 1}
+
+
 async def test_a_model_may_not_guess(chat, model):
     me = await chat()
     model.will(

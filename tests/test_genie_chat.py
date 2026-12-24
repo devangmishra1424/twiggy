@@ -9,7 +9,8 @@ import pytest
 from app.api import chat_routes
 from app.core import checkout
 from app.core.errors import RuleError
-from app.genie import agent, memory, swap, turn
+from app.genie import agent, commands, memory, swap, turn
+from app.genie.tools import Refused
 
 ASKS = "Shall I place this order?"
 
@@ -507,6 +508,49 @@ async def test_cancelling_while_something_else_is_on_the_screen(chat, shown, sai
         assert answer.text == f"Shall I cancel order {order} from Masala Street 1?"
         answer = await me.say("yes, cancel it")
     assert answer.last("order")["status"] == "CANCELLED"
+
+
+async def test_someone_fills_the_empty_cart_while_genie_searches(chat, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9001"}))  # from another restaurant
+    answer = await me.say("a plain dosa")
+    assert "Shall I empty it and add Plain Dosa" in answer.text
+    assert await me.cart() == {"Rava Upma": 1}
+    assert (await me.say("yes")).cart == {"Plain Dosa": 1}
+
+
+async def test_what_someone_adds_to_genies_idea_is_not_lost(chat, meanwhile):
+    me = await chat()
+    await me.say("upma")  # Genie's own idea, which it may replace
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}))
+    answer = await me.say("a plain dosa")
+    assert "Shall I empty it and add Plain Dosa" in answer.text
+    assert await me.cart() == {"Rava Upma": 1, "Egg Dosa": 1}
+
+
+async def test_what_someone_adds_beside_genies_idea_is_not_lost(chat, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}))
+    assert (await me.say("upma")).cart == {"Rava Upma": 1, "Egg Dosa": 1}
+    assert "Shall I empty it and add Plain Dosa" in (await me.say("a plain dosa")).text
+    assert await me.cart() == {"Rava Upma": 1, "Egg Dosa": 1}
+
+
+async def test_undo_leaves_what_someone_else_added(chat, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}))
+    await me.say("upma")
+    assert (await me.say("undo")).cart == {"Egg Dosa": 1}
+
+
+async def test_undo_leaves_what_someone_else_took_out(chat, meanwhile):
+    me = await chat()
+    for dish in ("D9001", "D9004"):
+        await me.post("/api/cart", {"dish_id": dish})
+    egg_dosa_out = {"dish_id": "D9004", "quantity": 0, "mode": "set"}
+    meanwhile(lambda: me.post("/api/cart", egg_dosa_out), before="add_to_cart")
+    assert (await me.say("also a chicken dosa")).cart == {"Rava Upma": 1, "Chicken Dosa": 1}
+    assert (await me.say("undo")).cart == {"Rava Upma": 1}
 
 
 async def test_no_clear_answer_to_whether_to_cancel(chat):
@@ -1183,6 +1227,27 @@ async def test_a_failure_before_the_answer_begins(chat, http, monkeypatch):
         upma = {"json": {"message": "upma"}, "headers": me.headers}
         assert (await http.post("/api/chat", **upma)).status_code == 503
     assert (await me.say("upma")).text.endswith(ASKS)  # and not "still answering"
+
+
+@pytest.mark.parametrize("back_works", [True, False])
+async def test_an_answer_always_has_words(chat, monkeypatch, back_works):
+    me = await chat()
+    await me.say("upma")
+
+    async def says_nothing(turn):
+        pass
+
+    async def is_refused(turn):
+        raise Refused("ORDER_CHANGED: Something came in between.")
+
+    monkeypatch.setattr(agent, "_answer", says_nothing)
+    if not back_works:
+        monkeypatch.setattr(commands, "go_back", is_refused)
+    answer = await me.say("hello")
+    if back_works:
+        assert answer.text.endswith("Shall I place this order?")
+    else:
+        assert answer.text == "That didn't work. Could you say it another way?"
 
 
 async def test_twiggy_cannot_be_reached_at_the_yes(chat, monkeypatch):
