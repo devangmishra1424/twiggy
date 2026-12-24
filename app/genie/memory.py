@@ -20,9 +20,10 @@ class Waiting(BaseModel):
     """What the next message answers. Any other message makes Genie forget it."""
 
     # A yes places this order, adds these dishes, takes them out, lifts the price limit, cancels
-    # an order (and puts its dishes back into the cart, if they are given), or shares the cart.
+    # an order (and puts its dishes back into the cart, if they are given), shares the cart, or
+    # takes the last order again.
     kind: Literal[
-        *("order", "add", "take_out", "over_limit", "cancel", "share"),
+        *("order", "add", "take_out", "over_limit", "cancel", "share", "again"),
         "quantity",  # "Two of what?"
         "allergen",  # "Do you want soy, or should I leave it out?"
         "allergy",  # "What are you allergic to?"

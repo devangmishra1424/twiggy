@@ -59,6 +59,8 @@ async def yes(turn: Turn, waiting: Waiting) -> bool:
                 return False
         case "share":
             await share(turn)
+        case "again":
+            await placed.again(turn)
     return True
 
 
@@ -80,7 +82,7 @@ def no(turn: Turn, waiting: Waiting) -> None:
             turn.say("Okay, your order stays as it is.")
         case "share":
             turn.say("Okay, then it's just your cart.")
-        case _ if waiting.is_open:
+        case _ if waiting.is_open or waiting.kind == "again":
             other = "Show my order" if turn.cart["items"] else "Surprise me"
             turn.ask("Okay. What would you like instead?", ["Something else", other])
         case _:
@@ -100,7 +102,7 @@ def find(turn: Turn) -> Command | None:
         return Command("cancel" if "cancel" in turn.said.lower() else "track", words=order[0])
     # The second "yes" of someone who tapped twice comes after the order was placed.
     if turn.just_ordered and listen.says_yes(turn.said):
-        return Command("track")
+        return Command("checkout" if placed.was_cancelled(turn) else "track")
     said, on_screen = turn.said.lower(), [d["name"].lower() for d in turn.memory.on_screen]
     in_cart = {line["name"].lower() for line in turn.cart["items"]}
     if on_screen.count(said) == 1 and not (turn.waits_for("quantity") and said in in_cart):
@@ -113,9 +115,6 @@ def find(turn: Turn) -> Command | None:
         command = None
     if command is None and steps.read(turn)[0]:
         return Command("several")
-    by_name = choosing and (command is None or command.kind == "size")  # "the large one"
-    if by_name and (name := phrases.chosen(said, on_screen)):
-        return Command("pick", number=1 + on_screen.index(name))
     if command is None and _asks_where_it_is(turn):
         return Command("track")
     return command
@@ -283,8 +282,7 @@ async def run(turn: Turn, command: Command) -> bool:
         case "checkout" if lines:
             await turn.show_order()
         case "checkout" if turn.just_ordered:
-            turn.say("That order is placed already.")
-            await placed.track(turn)
+            await placed.is_placed_already(turn)
         case "checkout" if turn.memory.on_screen:
             turn.let_them_choose(these="Your cart is still empty.")
         case "cart" | "total" | "checkout" | "empty" if not lines:

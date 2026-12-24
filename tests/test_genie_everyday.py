@@ -364,6 +364,32 @@ async def test_the_list_of_their_orders(chat, move_clock):
     assert (await me.say(listed.last("question")["options"][0])).cart == {"Rava Upma": 2}
 
 
+@pytest.mark.parametrize("text", ["send it", "yes", "order it", "place the order"])
+async def test_a_cancelled_order_can_be_had_again(me, text):
+    before = await me.cart()
+    for said in ("order it", "yes", "cancel my order"):
+        await me.say(said)
+    asked = await me.say(text)
+    assert words(asked) == "This order was cancelled. Would you like the last one again?"
+    assert (await me.say("order it" if text == "yes" else "yes")).cart == before
+    assert len(await me.get("/api/orders")) == 1  # it takes another yes
+
+
+async def test_send_it_after_it_was_placed(me):
+    for said in ("order it", "yes"):
+        await me.say(said)
+    answer = await me.say("send it")
+    assert words(answer).startswith("That order is placed already. Sent to Vada Corner 6.")
+    assert not answer.last("question")
+
+
+async def test_no_to_the_last_order_again(me):
+    for said in ("order it", "yes", "cancel my order", "my orders"):
+        await me.say(said)
+    assert words(await me.say("no")) == "Okay. What would you like instead?"
+    assert await me.cart() == {}
+
+
 async def test_an_old_order_is_not_on_its_way(chat, move_clock):
     me = await chat()
     await me.order({"D9001": 1})

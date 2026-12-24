@@ -44,6 +44,7 @@ _YES_TO = {
     "over_limit": r"show (?:me )?(?:it|the order)(?: anyway)?",
     "cancel": rf"cancel(?: (?:{_THAT}|the order|my order))?",
     "share": rf"share (?:{_THAT}|the cart|my cart)|make (?:one|it|a link)",
+    "again": rf"(?:order|place|send|repeat) {_THAT}(?: again)?",
 }
 _NO_TO = {
     "add": r"keep my cart",  # and "no, something else" is a command

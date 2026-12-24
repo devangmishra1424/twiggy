@@ -48,6 +48,27 @@ async def track(turn: Turn, order_id: str = "") -> None:
         turn.say(order["message"])
 
 
+async def is_placed_already(turn: Turn) -> None:
+    """ "Send it", said about the last order."""
+    if not (cancelled := was_cancelled(turn)):
+        turn.say("That order is placed already.")
+    await track(turn)
+    if cancelled:
+        _offer_it_again(turn)
+
+
+def was_cancelled(turn: Turn) -> bool:
+    return turn.last_order["status"] == OrderStatus.CANCELLED
+
+
+def _offer_it_again(turn: Turn) -> None:
+    turn.ask(
+        "Would you like the last one again?",
+        ["My last order again", "Something else"],
+        Waiting(kind="again"),
+    )
+
+
 async def _how_long(turn: Turn) -> None:
     """ "How long does it take?", about what is on the screen."""
     if turn.waits_for("meal"):
@@ -87,7 +108,7 @@ async def list_them(turn: Turn) -> bool:
         status = {OrderStatus.DELIVERED: "", OrderStatus.CANCELLED: ", cancelled"}
         turn.say(f"{day}: {_in_words(order)}{status.get(order['status'], ', on its way')}.")
     if latest[0]["status"] in FINISHED:
-        turn.ask("Would you like the last one again?", ["My last order again", "Something else"])
+        _offer_it_again(turn)
     return True
 
 

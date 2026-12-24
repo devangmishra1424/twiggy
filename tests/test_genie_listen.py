@@ -221,7 +221,12 @@ def test_who_they_are_is_not_what_they_order(text, diet):
         ("add", "Yes, add it | add that one | I'll take it | switch", "no | no thanks"),
         ("add", "Yes, switch | yes, empty it", "No, keep my cart"),
         ("take_out", "Yes, take it out | remove them", "No, keep it"),
-        ("cancel", "Yes, cancel it | cancel | cancel my order", "No, keep it | keep my order"),
+        (
+            "cancel",
+            "Yes, cancel it | cancel | cancel my order",
+            "No, keep it | keep my order | don't cancel my order | no, don't cancel the order",
+        ),
+        ("again", "repeat it | order that one again | send it", "no thanks | not now"),
         ("card", "", "nothing | I don't want to order | we don't want any of these"),
         ("over_limit", "Yes, that's fine | show me the order anyway", "no"),
         ("order", "", "cancel my order | don't order it | stop the order"),
