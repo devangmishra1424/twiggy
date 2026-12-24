@@ -1182,6 +1182,27 @@ async def test_without_any_model_the_plain_rules_finish_it(chat, model, failure)
     assert answer.text.endswith("Shall I place this order?")
 
 
+async def test_the_evals_hear_when_every_model_was_resting(chat, model):
+    """What the plain rules do then must not count for a model that is out of quota."""
+
+    async def alone(said: str, *answers) -> bool:
+        model.will(*answers)
+        return (await me.say(said)).last("done")["no_model"]
+
+    me = await chat()
+    assert not await alone("upma", UPMA, [ADD_UPMA, "Nice and light.", PREVIEW])
+    assert not await alone("upma", httpx2.Response(200, text=""))  # here, but with nothing to say
+    assert await alone("upma", UPMA, 429)
+    assert await alone("upma")  # still resting
+    assert not await alone("yes")  # needs no model
+
+
+async def test_a_food_that_no_model_could_look_up(chat, model):
+    me = await chat()
+    model.will(429)
+    assert (await me.say("no zinzin")).last("done")["no_model"]
+
+
 @pytest.mark.parametrize("failure", FAILURES)
 async def test_what_a_model_did_before_it_failed_is_shown(chat, model, failure):
     me = await chat()

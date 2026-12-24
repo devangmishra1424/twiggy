@@ -33,6 +33,7 @@ async def run(turn: Turn) -> bool:
     """False if no model brought it to an end, so that the plain rules have to."""
     chain = models.current()
     if not chain.awake():
+        turn.no_model = True
         return False
     turn.hand_over()
     order_before = turn.order  # such as one that code has just cancelled, to order it anew
@@ -72,6 +73,7 @@ async def run(turn: Turn) -> bool:
                 until - time.monotonic(),
             )
         except models.NoModel:
+            turn.no_model = not chain.awake()
             break
         turn.replies.append(reply)
 

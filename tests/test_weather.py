@@ -119,6 +119,12 @@ async def test_nothing_fails_without_it(service, move_clock, reply):
     assert (await look()).degrees == 26
 
 
+async def test_the_servers_log_says_why_there_is_none(base_url, service, caplog):
+    service.reply = httpx2.Response(429)
+    assert await look() is None
+    assert "No weather: HTTPStatusError" in caplog.text and "429" in caplog.text
+
+
 async def test_old_weather_is_no_weather(service, move_clock):
     await look()
     service.reply = httpx2.Response(503)

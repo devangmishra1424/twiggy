@@ -194,6 +194,12 @@ async def test_no_model_left():
         await ask(server(OK)[0], seconds=0)
 
 
+def test_a_pasted_key_may_end_with_a_line_break(monkeypatch):
+    """No request could carry it, and Genie would go on without a model."""
+    monkeypatch.setenv("GROQ_API_KEY", " key\n")
+    assert Settings(_env_file=None).groq_api_key == "key"
+
+
 def test_the_chain_comes_from_the_settings():
     def chain(**settings):
         return [m.name for m in models_from(Settings(_env_file=None, **settings))]

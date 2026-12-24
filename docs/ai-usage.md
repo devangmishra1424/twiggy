@@ -73,3 +73,5 @@ Every commit made with Claude names it as author or co-author.
 - Without a model, "how much is the large upma?" put an upma in the cart. A question now only gets an
   answer. And "remove the large upma" took out the large vada, as it was the only large dish there.
 - Right after "I'm allergic to seafood", Genie offered a button "Seafood".
+- The evals would have given a real model 40 of 40 even with a wrong key, because the plain rules do the
+  work when no model answers. Writing down the steps for the first real run showed it.

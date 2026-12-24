@@ -63,7 +63,7 @@ Settings go into a file called `.env`; copy `.env.example` to start one. All of 
 
 - `DATABASE_URL`: a Postgres database.
 - `GEMINI_API_KEY` and `GROQ_API_KEY`: free keys for Genie's language models. Without one, Genie
-  works by plain rules.
+  works by plain rules. `python -m evals.run --keys` asks each model one question, to try its key.
 
 To work on the web app, leave the server running and start `npm run dev` in `web`. It shows every
 change at once.
@@ -192,6 +192,7 @@ For a hosted `https://` address, leave out `--allow-http`.
 
 ```bash
 python -m evals.run plain hijacked                                  # no key needed
+python -m evals.run --keys                                          # does each model answer?
 python -m evals.run gemini:gemini-3.5-flash-lite --per-minute 10    # at most 10 model calls a minute
 python -m evals.run --url https://your-address                      # a server that is running
 ```
@@ -199,7 +200,8 @@ python -m evals.run --url https://your-address                      # a server t
 Each run holds 86 whole conversations with Genie over HTTP: all 40 sample requests, and 46 of our
 own with changes, late allergies, large orders, Hindi and planted instructions. A judge then
 decides, from the dataset alone, if the right food was ordered and if a rule was broken. It shares
-no code with the app, so it can't share a mistake with it.
+no code with the app, so it can't share a mistake with it. If a model runs out of quota, its run ends
+there, so that the plain rules never get a result in its name.
 
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -227,6 +229,8 @@ On the first run, the plain rules solved 70 of 74 and broke one rule.
   so it was true, and then added a dish with dairy. Now a promise waits until the cart is final.
 - **The judge was wrong too.** It flagged a correct sum, and it missed "it is free of dairy" about a
   dish with dairy. It has its own tests now.
+- **A perfect result for nothing.** With a wrong key, a real model would have got 40 of 40, because the
+  plain rules take over when no model answers. Now each model has to answer before its run starts.
 
 A real open model (`gpt-oss-20b` on a test machine) showed what a fake one doesn't think of. It
 invented a dish that no menu has, promised to "find something" and stopped, and failed at "swap the
@@ -247,7 +251,7 @@ in 20 of 20. It broke no rule in either.
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
 | Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
 | Bonus: group orders, as a meal planned for everyone or a cart that friends add to | Done |
-| Live site | Not deployed yet |
+| Live site | A first version is at [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com). Its database is still emptied at each restart |
 
 [docs/CHECKLIST.md](docs/CHECKLIST.md) has every point of the brief, with the place in the code and
 the test that proves it.

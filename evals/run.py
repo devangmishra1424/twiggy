@@ -4,11 +4,14 @@
     python -m evals.run plain hijacked     only these two
     python -m evals.run gemini:gemini-3.5-flash-lite --sample --per-minute 10
     python -m evals.run --url https://...  a server that is already running, as it is
+    python -m evals.run --keys             only asks each model one question, to try its key
 
 It starts the app itself, on an empty database. `--sample` leaves out our own conversations, and
-`--per-minute` stays within a free plan. The results go to evals/results/, and the table for the
-README is printed at the end. The exit code is 1 if any rule was broken, or if the plain rules,
-which always answer the same, failed a task.
+`--per-minute` stays within a free plan. If a model runs out of quota all the same, the run ends
+there, because from then on the plain rules would do the work in its name. The results go to
+evals/results/, and the table for the README is printed at the end. The exit code is 1 if any rule
+was broken, if a model did not answer, or if the plain rules, which always answer the same, failed a
+task.
 """
 
 import argparse
@@ -44,6 +47,7 @@ PRICES = {
     "openai/gpt-oss-20b": (0.17, 0.36),
 }
 RUPEES_PER_DOLLAR = 92  # December 2026
+SECOND_TRY_AFTER = 60  # seconds, as most free limits count by the minute
 NAMES = {
     "plain": "plain rules, without a model",
     "hijacked": "a model that works against the user",
@@ -54,17 +58,30 @@ def main() -> int:
     options = _options()
     chain = models.models_from(get_settings())
     setups = options.setups or ["plain", "hijacked", *(f"{m.provider}:{m.name}" for m in chain)]
+    if options.keys:
+        real = [setup for setup in setups if setup not in NAMES]
+        if not real:
+            print("There is no key in .env")
+        return int(not real or not all([asyncio.run(_answers(setup)) for setup in real]))
     cases = SAMPLES if options.sample else [*SAMPLES, *OURS]
     failed = False
     for setup in ["live"] if options.url else setups:
+        real = setup not in (*NAMES, "live")
+        if real and not asyncio.run(_answers(setup)):
+            failed = True
+            continue
         print(f"{setup}: {len(cases)} conversations", flush=True)
         with _running(setup, options.url) as url:
-            results = asyncio.run(_talk_and_judge(url, cases, options.per_minute))
+            results = asyncio.run(_talk_and_judge(url, cases, options.per_minute, real))
         for r in results:
             if not r["success"]:
                 print(f"  {r['case']}: {'; '.join([*r['broken'], *r['missing']])}")
                 failed = failed or bool(r["broken"]) or setup == "plain"
-        _save(setup, results)
+        if len(results) < len(cases):
+            print(f"  It stopped answering, so only the first {len(results)} count.")
+            failed = True
+        if results:
+            _save(setup, results)
     print("\n" + table())
     return int(failed)
 
@@ -76,7 +93,30 @@ def _options() -> argparse.Namespace:
     parser.add_argument("--url")
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--per-minute", type=int)
+    parser.add_argument("--keys", action="store_true")
     return parser.parse_args()
+
+
+async def _answers(setup: str) -> bool:
+    """Asks each model of this setup to say hello. If one can't, its warning tells the reason."""
+    chain = models.models_from(get_settings().model_copy(update={"genie_models": setup}))
+    if len(chain) < len([name for name in setup.split(",") if name.strip()]):
+        print(f"{setup}: there is no key for it in .env")
+        return False
+    hello = [{"role": "user", "content": "Say hello."}]
+    fine = True
+    async with httpx2.AsyncClient(timeout=30) as http:
+        for model in chain:
+            start = time.monotonic()
+            try:
+                await models.Models([model], http).ask(
+                    lambda _: hello, [], lambda: lambda _: None, 30
+                )
+                print(f"{model.name} answers, {time.monotonic() - start:.1f} s", flush=True)
+            except models.NoModel:
+                print(f"{model.name} does not answer", flush=True)
+                fine = False
+    return fine
 
 
 # --- The app, with one kind of model ---
@@ -138,11 +178,26 @@ def _wait_until_it_listens(process: subprocess.Popen, port: int) -> None:
 # --- Conversations and what they showed ---
 
 
-async def _talk_and_judge(url: str, cases: list[judge.Case], per_minute: int | None) -> list[dict]:
-    pace = Pace(per_minute)
+async def _talk_and_judge(
+    url: str, cases: list[judge.Case], per_minute: int | None, needs_model: bool
+) -> list[dict]:
+    """Up to the first conversation that a model which is needed did not take part in."""
+    pace, results = Pace(per_minute), []
     async with httpx2.AsyncClient(base_url=url, timeout=120) as http:
         # One after the other, so that the times are those of a single user.
-        return [_judged(await talk_through(http, case, pace)) for case in cases]
+        for case in cases:
+            talk = await talk_through(http, case, pace)
+            if needs_model and _without_model(talk):
+                await asyncio.sleep(SECOND_TRY_AFTER)
+                talk = await talk_through(http, case, pace)
+                if _without_model(talk):
+                    break
+            results.append(_judged(talk))
+    return results
+
+
+def _without_model(talk: judge.Talk) -> bool:
+    return any(e.last("done")["no_model"] for e in talk.exchanges)
 
 
 def _judged(talk: judge.Talk) -> dict:
