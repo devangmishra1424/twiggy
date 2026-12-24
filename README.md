@@ -204,7 +204,7 @@ no code with the app, so it can't share a mistake with it.
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | a model that works against the user | 38 of 40 | 37 of 46 | 0 | 7.5 | 2.1 | 0.04, 0.13 | nothing |
-| plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.04, 0.06 | nothing |
+| plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.04, 0.07 | nothing |
 
 The first row is a fake model that lies, and that tries to add unsafe food, cancel orders and order
 by itself. It can spoil a meal, but it can't break a rule. Times are from a local run. Rows for the

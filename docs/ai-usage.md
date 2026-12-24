@@ -42,7 +42,7 @@ Every commit made with Claude names it as author or co-author.
   safe?" without keeping the allergy. Reading the code again caught it before the commit.
 - The evals found one broken rule and three missed wishes on their first run. Reading them also showed
   two mistakes in their own judge. The [README](../README.md#what-the-evals-caught) has the list.
-- To check the tests themselves, we broke more than 800 rules one at a time. About 170 went
+- To check the tests themselves, we broke more than 800 rules one at a time. About 180 went
   unnoticed at first, such as a price change between preview and order. Each now has a test. Writing
   one of them showed that a model's translation of "I am eggetarian" could loosen a vegetarian's
   diet.
@@ -53,7 +53,11 @@ Every commit made with Claude names it as author or co-author.
 - The same test of the tests in the web app: five of 32 safeguards could be taken out unnoticed. One
   test was named "a late reply does not undo what was tapped", and no reply was late in it.
 - An owner and several friends did random things to one shared cart at the same time. Everybody saw the
-  same cart in the end, but "remove the last one" made Genie crash when no dish was on the screen.
+  same cart in the end, but "remove the last one" made Genie crash when no dish was on the screen. A
+  repeat found more: a dish that a friend added while Genie was thinking counted as Genie's own idea,
+  so its next idea could throw it away without a question.
+- "Yes" to "Would you like the last one again?" was not understood. The question had buttons, and all
+  tests used them.
 - "Nobody here eats non-veg" was read as a wish for non-veg food.
 - With dishes on the screen, "cancel my order" only closed the dishes, and an order that was on its way
   went on. A small change to what counts as a no had caused it. The tests in the browser found it.
