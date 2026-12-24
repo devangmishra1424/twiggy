@@ -55,6 +55,10 @@ Every commit made with Claude names it as author or co-author.
 - An owner and several friends did random things to one shared cart at the same time. Everybody saw the
   same cart in the end, but "remove the last one" made Genie crash when no dish was on the screen.
 - "Nobody here eats non-veg" was read as a wish for non-veg food.
+- With dishes on the screen, "cancel my order" only closed the dishes, and an order that was on its way
+  went on. A small change to what counts as a no had caused it. The tests in the browser found it.
+- Going through the brief on the running app showed two gaps that no test had: this log was missing in
+  the README, and MCP clients that look for a log-in under `/.well-known` got a web page.
 - To check the newest tests, their rules were broken one at a time as well. Writing one of the missing
   tests showed that "just the vada", as the reply to "5 of what?", took everything else out of the
   cart.

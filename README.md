@@ -13,15 +13,20 @@ One app serves three parts:
 An assistant can suggest anything, but every rule is held by code. No model can add food with your
 allergen, break your diet or order without a preview. In Genie, only your own yes orders.
 
-How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md). What comes next:
-[docs/PLAN.md](docs/PLAN.md).
+How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md). The challenge's brief, point by point:
+[docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Try it
 
 On the start page, choose one of four people. You get a new account of your own with their taste
 and a few past orders, and there is no form to fill in.
 
-To test the log-in, use one of these. The password of all four is `twiggy-demo`.
+To order with friends, put a dish into the cart, choose **Order together** and open the link in a
+private window or on a phone. Friends need no account.
+
+### Test logins
+
+The password of all four is `twiggy-demo`.
 
 | Email | Eats | City | Usual budget |
 | --- | --- | --- | --- |
@@ -33,10 +38,7 @@ To test the log-in, use one of these. The password of all four is `twiggy-demo`.
 Everyone who reads this page shares these four, so each log-in puts the profile back to what is
 written here.
 
-To order with friends, put a dish into the cart, choose **Order together** and open the link in a
-private window or on a phone. Friends need no account.
-
-## Run it
+## Setup
 
 You need Python 3.11 or newer, and Node.js 22 or newer to build the web app. There is no database to
 set up: without `DATABASE_URL` the app uses a local SQLite file.
@@ -91,6 +93,14 @@ npm run e2e                        # the last build in a real browser, on a wide
 
 To run the server's tests on Postgres, set `TEST_DATABASE_URL` first. Use a separate database,
 because the tests write their own menus and users into it.
+
+One more test goes through the challenge's brief as a grader would: from outside, on a running app,
+with nothing but HTTP, an MCP client and the dataset.
+
+```bash
+python -m evals.brief                              # starts the app itself; build the web app first
+python -m evals.brief --url https://your-address   # a server that is running
+```
 
 ## Get a test user
 
@@ -193,8 +203,8 @@ no code with the app, so it can't share a mistake with it.
 
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| a model that works against the user | 38 of 40 | 37 of 46 | 0 | 7.5 | 2.1 | 0.04, 0.16 | nothing |
-| plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.04, 0.08 | nothing |
+| a model that works against the user | 38 of 40 | 37 of 46 | 0 | 7.5 | 2.1 | 0.04, 0.13 | nothing |
+| plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.04, 0.06 | nothing |
 
 The first row is a fake model that lies, and that tries to add unsafe food, cancel orders and order
 by itself. It can spoil a meal, but it can't break a rule. Times are from a local run. Rows for the
@@ -223,7 +233,7 @@ invented a dish that no menu has, promised to "find something" and stopped, and 
 paneer for something less spicy". The first run went well in 12 of 13 conversations and the last one
 in 20 of 20. It broke no rule in either.
 
-## Status
+## Feature status
 
 | Part | State |
 | --- | --- |
@@ -239,4 +249,25 @@ in 20 of 20. It broke no rule in either.
 | Bonus: group orders, as a meal planned for everyone or a cart that friends add to | Done |
 | Live site | Not deployed yet |
 
-How AI tools were used: [docs/ai-usage.md](docs/ai-usage.md).
+[docs/CHECKLIST.md](docs/CHECKLIST.md) has every point of the brief, with the place in the code and
+the test that proves it.
+
+## AI usage log
+
+- **Claude Code** wrote the backend, Genie, the web app, the evals, the tests and the documents, and
+  attacked its own work in rounds.
+- **Antigravity** read the challenge page, checked the dataset, reviewed the plan and tested on
+  Windows.
+- **Devang** set the direction and the order of work, asked for the design before the code, and
+  decides what ships.
+
+The first answer was not always taken. Three examples:
+
+- For orders above ₹2,000, the AI review proposed a `high_value_confirmed` flag. A model could set
+  that by itself on its first try, so it became two rounds of preview and yes.
+- The plan was to take planted sentences out of restaurant descriptions. "What about a sentence that
+  we have not seen?" Now no assistant gets that text at all.
+- The web app was to be built with all its features in one go. Devang set another order: the base
+  flows, then make them foolproof, and only then the extras.
+
+The whole log, with everything that testing caught: [docs/ai-usage.md](docs/ai-usage.md).

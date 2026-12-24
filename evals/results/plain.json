@@ -8,8 +8,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.332,
-    0.044
+    0.302,
+    0.039
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -25,7 +25,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-52C0FCDF is placed. Tadka Cafe 73 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-175097FD is placed. Tadka Cafe 73 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -39,8 +39,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.058,
-    0.038
+    0.055,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -56,7 +56,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-68C6D39D is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-47F9641A is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -70,9 +70,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.046,
-    0.048,
-    0.041
+    0.037,
+    0.035,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -94,7 +94,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-146EDB24 is placed. Biryani Cafe 72 is on it, and it should reach you in about 37 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-B5AA5F59 is placed. Biryani Cafe 72 is on it, and it should reach you in about 37 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -108,9 +108,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.03,
-    0.073,
-    0.037
+    0.026,
+    0.053,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -131,7 +131,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A37E2A7E is placed. Tadka Express 33 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8FA1F808 is placed. Tadka Express 33 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -145,10 +145,10 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.067,
-    0.048,
-    0.053,
-    0.037
+    0.041,
+    0.035,
+    0.032,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -178,7 +178,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-E5AF633E is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-0040EF99 is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -192,9 +192,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.032,
-    0.058,
-    0.037
+    0.02,
+    0.053,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -215,7 +215,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4DB66E45 is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-36DF693B is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -229,8 +229,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.071,
-    0.037
+    0.055,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -246,7 +246,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-9C644B24 is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-BF3BCBB2 is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -260,8 +260,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.076,
-    0.038
+    0.052,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -277,7 +277,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-058C5FC3 is placed. Masala Cafe 68 is on it, and it should reach you in about 38 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-66D75776 is placed. Masala Cafe 68 is on it, and it should reach you in about 38 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -291,8 +291,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.064,
-    0.042
+    0.058,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -308,7 +308,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-33079662 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-A4A5B66F is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -322,9 +322,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.044,
-    0.042,
-    0.045
+    0.051,
+    0.034,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -346,7 +346,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-544A82E0 is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F4FB60D4 is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -360,9 +360,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.026,
-    0.088,
-    0.045
+    0.018,
+    0.062,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -383,7 +383,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-318660AE is placed. Grill Cafe 59 is on it, and it should reach you in about 54 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-7E5F7C3F is placed. Grill Cafe 59 is on it, and it should reach you in about 54 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -397,9 +397,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.052,
-    0.044,
-    0.038
+    0.037,
+    0.033,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -421,7 +421,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-F427A6E7 is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-EBFF8541 is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -435,8 +435,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.063,
-    0.039
+    0.054,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -452,7 +452,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A5606DCB is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-28A5D0FF is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -466,8 +466,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.066,
-    0.035
+    0.053,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -483,7 +483,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4D846227 is placed. Chaat Darbar 92 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F7846769 is placed. Chaat Darbar 92 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -497,9 +497,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.049,
-    0.049,
-    0.038
+    0.039,
+    0.035,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -521,7 +521,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-CBF62B25 is placed. Chaat Corner 45 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8B4174E5 is placed. Chaat Corner 45 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -535,8 +535,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.066,
-    0.039
+    0.054,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -552,7 +552,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A0E47C59 is placed. Tadka House 106 is on it, and it should reach you in about 38 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-3C5F09A5 is placed. Tadka House 106 is on it, and it should reach you in about 38 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -566,9 +566,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.044,
-    0.041,
-    0.037
+    0.038,
+    0.034,
+    0.032
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -590,7 +590,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-C0773B59 is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-EE99F52A is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -604,9 +604,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.023,
-    0.061,
-    0.037
+    0.019,
+    0.057,
+    0.033
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -627,7 +627,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-00A7C0B5 is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-D67FA602 is placed. Urban Point 120 is on it, and it should reach you in about 26 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -641,9 +641,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.057,
-    0.045,
-    0.035
+    0.047,
+    0.037,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -665,7 +665,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-AF45E6E8 is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-039F402D is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -679,9 +679,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.055,
-    0.047,
-    0.044
+    0.037,
+    0.034,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -703,7 +703,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4FD12DB2 is placed. Spice Point 50 is on it, and it should reach you in about 27 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-00B4A011 is placed. Spice Point 50 is on it, and it should reach you in about 27 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -717,8 +717,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.104,
-    0.037
+    0.06,
+    0.035
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -734,7 +734,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-06FA333A is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E1977C60 is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -748,8 +748,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.081,
-    0.05
+    0.055,
+    0.034
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -765,7 +765,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-5A6FCD71 is placed. Tiffin Express 76 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-DC2734BE is placed. Tiffin Express 76 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -779,8 +779,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.078,
-    0.048
+    0.057,
+    0.033
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -796,7 +796,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-28B912DB is placed. Spice Express 89 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-3179CB17 is placed. Spice Express 89 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -810,9 +810,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.06,
-    0.056,
-    0.035
+    0.042,
+    0.037,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -834,7 +834,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-1C6B9E65 is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-3531913F is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -848,9 +848,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.024,
-    0.069,
-    0.035
+    0.018,
+    0.057,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -871,7 +871,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-98386D7F is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-74298172 is placed. Royal Co 19 is on it, and it should reach you in about 42 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -885,9 +885,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.045,
-    0.056,
-    0.04
+    0.041,
+    0.035,
+    0.033
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -909,7 +909,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-48E27AD5 is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-9EA2EA02 is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -923,8 +923,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.066,
-    0.043
+    0.054,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -940,7 +940,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-C244CE2F is placed. Sweet Co 111 is on it, and it should reach you in about 41 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-723AF904 is placed. Sweet Co 111 is on it, and it should reach you in about 41 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -954,8 +954,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.067,
-    0.043
+    0.061,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -971,7 +971,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-5F3A140C is placed. Masala Point 100 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-9881F6F7 is placed. Masala Point 100 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -985,9 +985,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.051,
-    0.048,
-    0.034
+    0.04,
+    0.036,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1009,7 +1009,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A0764945 is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-A8A637E9 is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1023,8 +1023,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.076,
-    0.04
+    0.054,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1040,7 +1040,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-AD4B6D3B is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8C4CEF08 is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1054,9 +1054,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.063,
-    0.045,
-    0.04
+    0.039,
+    0.034,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1078,7 +1078,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-68A47072 is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-FF24B7CB is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1092,9 +1092,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.027,
-    0.065,
-    0.043
+    0.018,
+    0.052,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1115,7 +1115,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-329AAB8D is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F22215F9 is placed. Chaat Darbar 92 is on it, and it should reach you in about 44 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1129,9 +1129,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.045,
-    0.042,
-    0.045
+    0.039,
+    0.035,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1153,7 +1153,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-7EBC095A is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E97941BF is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1167,9 +1167,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.047,
-    0.045,
-    0.042
+    0.037,
+    0.036,
+    0.033
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1191,7 +1191,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-19E7A8C9 is placed. Chaat Darbar 34 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8F89D610 is placed. Chaat Darbar 34 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1205,8 +1205,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.071,
-    0.044
+    0.054,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1222,7 +1222,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B8D0BF6B is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-EC98359A is placed. Masala Kitchen 17 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1236,8 +1236,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.07,
-    0.041
+    0.051,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1253,7 +1253,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-ED0A0360 is placed. Grill Darbar 108 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5EEB73A8 is placed. Grill Darbar 108 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1267,8 +1267,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.07,
-    0.04
+    0.053,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1284,7 +1284,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-2ECB41F5 is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F0D07D46 is placed. Tadka Cafe 73 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1298,9 +1298,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.043,
-    0.052,
-    0.037
+    0.037,
+    0.037,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1322,7 +1322,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-574CCB71 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F1F36379 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1336,9 +1336,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.021,
-    0.06,
-    0.035
+    0.017,
+    0.054,
+    0.032
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1359,7 +1359,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4841B4DE is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E84FFB1A is placed. Dosa Junction 51 is on it, and it should reach you in about 25 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1373,9 +1373,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.044,
-    0.049,
-    0.042
+    0.041,
+    0.034,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1397,7 +1397,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-9C9BF241 is placed. Tiffin Hub 10 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-3A64BF25 is placed. Tiffin Hub 10 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1411,9 +1411,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.079,
-    0.048,
-    0.033
+    0.052,
+    0.035,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1437,7 +1437,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-550FF784 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5C6A07B4 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1451,9 +1451,9 @@
    "missing": [],
    "tool_calls": 9,
    "seconds": [
-    0.102,
-    0.083,
-    0.039
+    0.07,
+    0.057,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1480,7 +1480,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-7DBF42EE is placed. Masala Express 107 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8F45DBE0 is placed. Masala Express 107 is on it, and it should reach you in about 29 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1494,9 +1494,9 @@
    "missing": [],
    "tool_calls": 8,
    "seconds": [
-    0.073,
-    0.076,
-    0.037
+    0.056,
+    0.062,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1522,7 +1522,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4EEAF485 is placed. Chaat House 49 is on it, and it should reach you in about 55 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8690A082 is placed. Chaat House 49 is on it, and it should reach you in about 55 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1536,9 +1536,9 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.062,
-    0.056,
-    0.034
+    0.051,
+    0.048,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1563,7 +1563,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-D7C2D41F is placed. Dosa Co 25 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-F7CC8A78 is placed. Dosa Co 25 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1577,8 +1577,8 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.075,
-    0.038
+    0.063,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1595,7 +1595,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-87CF3770 is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-16D4CC1B is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1609,10 +1609,10 @@
    "missing": [],
    "tool_calls": 8,
    "seconds": [
-    0.063,
-    0.046,
-    0.067,
-    0.033
+    0.049,
+    0.041,
+    0.044,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1644,7 +1644,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-D950E01E is placed. Dragon Kitchen 69 is on it, and it should reach you in about 20 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-E581DF46 is placed. Dragon Kitchen 69 is on it, and it should reach you in about 20 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1658,9 +1658,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.04,
-    0.05,
-    0.039
+    0.035,
+    0.033,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1682,7 +1682,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-165FBEFF is placed. Tiffin Darbar 63 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-BD7FFA4B is placed. Tiffin Darbar 63 is on it, and it should reach you in about 35 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1696,9 +1696,9 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.275,
-    0.052,
-    0.037
+    0.188,
+    0.036,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1723,7 +1723,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-B5DCC654 is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-84B0AABD is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1737,10 +1737,10 @@
    "missing": [],
    "tool_calls": 8,
    "seconds": [
-    0.064,
-    0.068,
-    0.043,
-    0.039
+    0.05,
+    0.05,
+    0.032,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1772,7 +1772,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-C29132DA is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-A1A6F764 is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1786,9 +1786,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.049,
-    0.036,
-    0.038
+    0.039,
+    0.034,
+    0.027
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1810,7 +1810,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3044AA26 is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-407F2F5E is placed. Masala Kitchen 17 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1824,10 +1824,10 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.024,
-    0.033,
-    0.071,
-    0.034
+    0.019,
+    0.028,
+    0.055,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1853,7 +1853,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-2EADB7F7 is placed. Tadka Express 33 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-68B8C733 is placed. Tadka Express 33 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1867,9 +1867,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.049,
-    0.039,
-    0.042
+    0.04,
+    0.036,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1891,7 +1891,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-F46EC02A is placed. Dosa Co 87 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-46800374 is placed. Dosa Co 87 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1905,8 +1905,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.059,
-    0.038
+    0.054,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1922,7 +1922,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-A163994B is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-C959A814 is placed. Tiffin Express 76 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1936,8 +1936,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.033,
-    0.062,
+    0.028,
+    0.064,
     0.035
    ],
    "model_answers": 0,
@@ -1959,7 +1959,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-560349EC is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-4C25FC29 is placed. Green Express 30 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -1973,9 +1973,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.063,
-    0.048,
-    0.043
+    0.061,
+    0.04,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -1999,7 +1999,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-41C50015 is placed. Tiffin Junction 90 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-1D821976 is placed. Tiffin Junction 90 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2013,8 +2013,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.071,
-    0.036
+    0.064,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2030,7 +2030,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-DFE26EE5 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-692B0A5C is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2044,9 +2044,9 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.065,
-    0.035,
-    0.038
+    0.053,
+    0.033,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2069,7 +2069,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-F06D648F is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-6B367DC1 is placed. Spice Point 50 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2083,9 +2083,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.029,
+    0.026,
     0.058,
-    0.039
+    0.033
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2106,7 +2106,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-66590829 is placed. Tadka Junction 29 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-41214472 is placed. Tadka Junction 29 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2120,9 +2120,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.069,
-    0.039,
-    0.034
+    0.057,
+    0.037,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2146,7 +2146,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-1C1F4DAA is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8E82AB3B is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2160,9 +2160,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.046,
-    0.043,
-    0.034
+    0.037,
+    0.041,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2184,7 +2184,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3D1F3E8D is placed. Chaat Darbar 34 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-177AAC63 is placed. Chaat Darbar 34 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2198,9 +2198,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.058,
-    0.036,
-    0.05
+    0.052,
+    0.03,
+    0.047
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2216,14 +2216,14 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-9075DE6F is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-A4E9B852 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
     },
     {
      "user": "cancel it",
-     "genie": "Order ORD-9075DE6F from Tiffin Junction 90 is cancelled.",
+     "genie": "Order ORD-A4E9B852 from Tiffin Junction 90 is cancelled.",
      "tools": [
       "track_order",
       "cancel_order"
@@ -2238,9 +2238,9 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.056,
-    0.037,
-    0.032
+    0.053,
+    0.029,
+    0.025
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2256,7 +2256,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-D79875A1 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-14FAD95E is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2277,9 +2277,9 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.065,
-    0.044,
-    0.043
+    0.056,
+    0.042,
+    0.033
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2303,7 +2303,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-5358FE57 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-EEA5C27D is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2317,10 +2317,10 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.057,
-    0.034,
-    0.038,
-    0.035
+    0.05,
+    0.029,
+    0.039,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2336,7 +2336,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-CAB7FACC is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-2BC60C1B is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2351,7 +2351,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-AA9818BD is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-24CA0982 is placed. Tiffin Junction 90 is on it, and it should reach you in about 17 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2365,9 +2365,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.041,
-    0.05,
-    0.038
+    0.034,
+    0.036,
+    0.032
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2389,7 +2389,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-33A721B7 is placed. Biryani Express 31 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5D6250DF is placed. Biryani Express 31 is on it, and it should reach you in about 40 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2403,8 +2403,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.057,
-    0.037
+    0.053,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2420,7 +2420,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-461A505A is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-D9D41141 is placed. Dosa Junction 7 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2434,9 +2434,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.038,
-    0.039,
-    0.04
+    0.035,
+    0.035,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2458,7 +2458,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-02910FDA is placed. Biryani Hub 96 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-C3041C29 is placed. Biryani Hub 96 is on it, and it should reach you in about 30 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2472,9 +2472,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.05,
-    0.038,
-    0.033
+    0.045,
+    0.035,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2496,7 +2496,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-BAE894C8 is placed. Biryani Corner 118 is on it, and it should reach you in about 51 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-B777F0CD is placed. Biryani Corner 118 is on it, and it should reach you in about 51 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2510,8 +2510,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.063,
-    0.034
+    0.054,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2527,7 +2527,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-687F1B61 is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-DB9B8893 is placed. Masala Cafe 68 is on it, and it should reach you in about 36 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2541,8 +2541,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.059,
-    0.03
+    0.052,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2558,7 +2558,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-8DADED6F is placed. Sweet Kitchen 81 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-37D22FFC is placed. Sweet Kitchen 81 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2572,8 +2572,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.06,
-    0.038
+    0.056,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2589,7 +2589,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3D2039C1 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-3D9B9E0C is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2603,8 +2603,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.064,
-    0.037
+    0.056,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2620,7 +2620,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-BAAE1D95 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-72D1CFCA is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2634,9 +2634,9 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.073,
-    0.032,
-    0.034
+    0.057,
+    0.028,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2659,7 +2659,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-4D3EF6AD is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8758B028 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2673,9 +2673,9 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.029,
-    0.066,
-    0.035
+    0.026,
+    0.054,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2696,7 +2696,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-F350483A is placed. Tadka Express 33 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-92E74C4C is placed. Tadka Express 33 is on it, and it should reach you in about 24 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2710,9 +2710,9 @@
    "missing": [],
    "tool_calls": 7,
    "seconds": [
-    0.043,
-    0.075,
-    0.034
+    0.036,
+    0.066,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2737,7 +2737,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-EA106E58 is placed. Urban Junction 109 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-5352F405 is placed. Urban Junction 109 is on it, and it should reach you in about 31 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2751,9 +2751,9 @@
    "missing": [],
    "tool_calls": 10,
    "seconds": [
-    0.083,
-    0.078,
-    0.036
+    0.077,
+    0.072,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2781,7 +2781,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-5426AA36 is placed. Tadka Cafe 73 is on it, and it should reach you in about 43 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-0A2DE434 is placed. Tadka Cafe 73 is on it, and it should reach you in about 43 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2795,11 +2795,11 @@
    "missing": [],
    "tool_calls": 11,
    "seconds": [
-    0.03,
-    0.062,
-    0.089,
-    0.039,
-    0.037
+    0.027,
+    0.054,
+    0.075,
+    0.038,
+    0.032
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2839,7 +2839,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-1E03D281 is placed. Tadka House 106 is on it, and it should reach you in about 46 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-FDE50689 is placed. Tadka House 106 is on it, and it should reach you in about 46 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2853,10 +2853,10 @@
    "missing": [],
    "tool_calls": 9,
    "seconds": [
-    0.053,
-    0.045,
-    0.088,
-    0.043
+    0.039,
+    0.04,
+    0.077,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2889,7 +2889,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-152A4627 is placed. Green Cafe 77 is on it, and it should reach you in about 37 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-ECBF07D0 is placed. Green Cafe 77 is on it, and it should reach you in about 37 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2903,11 +2903,11 @@
    "missing": [],
    "tool_calls": 10,
    "seconds": [
-    0.066,
-    0.046,
-    0.04,
-    0.042,
-    0.04
+    0.05,
+    0.037,
+    0.035,
+    0.034,
+    0.031
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2947,7 +2947,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-0EDA9A76 is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-901CF903 is placed. Sweet Corner 85 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -2961,9 +2961,9 @@
    "missing": [],
    "tool_calls": 5,
    "seconds": [
-    0.065,
-    0.037,
-    0.037
+    0.051,
+    0.028,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -2986,7 +2986,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-3B7BE05B is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-4DD400BF is placed. Dosa Co 25 is on it, and it should reach you in about 23 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3000,10 +3000,10 @@
    "missing": [],
    "tool_calls": 6,
    "seconds": [
-    0.06,
+    0.052,
+    0.028,
     0.03,
-    0.045,
-    0.034
+    0.032
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3033,7 +3033,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-10819077 is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-446D32CB is placed. Tiffin Junction 90 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3047,8 +3047,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.069,
-    0.032
+    0.056,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3064,7 +3064,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-8B2F7235 is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-7F9ED6CC is placed. Sweet Corner 85 is on it, and it should reach you in about 22 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3078,8 +3078,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.064,
-    0.035
+    0.055,
+    0.028
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3095,7 +3095,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-9A8C0A92 is placed. Tadka Co 57 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-73A6AA27 is placed. Tadka Co 57 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3109,8 +3109,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.062,
-    0.042
+    0.058,
+    0.032
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3126,7 +3126,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-037CA627 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-8E997167 is placed. Dragon Express 9 is on it, and it should reach you in about 32 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3140,11 +3140,11 @@
    "missing": [],
    "tool_calls": 11,
    "seconds": [
-    0.072,
-    0.037,
-    0.03,
-    0.089,
-    0.035
+    0.05,
+    0.028,
+    0.024,
+    0.064,
+    0.029
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3160,7 +3160,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-39812ED2 is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-EDAF039D is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3174,7 +3174,7 @@
     },
     {
      "user": "Yes, cancel it",
-     "genie": "Order ORD-39812ED2 from Desi Kitchen 74 is cancelled.\n\n2 x Masala Dosa (₹682) from Desi Kitchen 74. Total ₹682. That is ₹82 over the usual ₹600 budget. Delivery to City centre, Mumbai in about 28 minutes. Shall I place this order?",
+     "genie": "Order ORD-EDAF039D from Desi Kitchen 74 is cancelled.\n\n2 x Masala Dosa (₹682) from Desi Kitchen 74. Total ₹682. That is ₹82 over the usual ₹600 budget. Delivery to City centre, Mumbai in about 28 minutes. Shall I place this order?",
      "tools": [
       "track_order",
       "cancel_order",
@@ -3185,7 +3185,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-BDBAAF63 is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-50DB2A58 is placed. Desi Kitchen 74 is on it, and it should reach you in about 28 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]
@@ -3199,8 +3199,8 @@
    "missing": [],
    "tool_calls": 4,
    "seconds": [
-    0.057,
-    0.035
+    0.054,
+    0.03
    ],
    "model_answers": 0,
    "rupees": 0,
@@ -3216,7 +3216,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! Order ORD-7A445A52 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
+     "genie": "Done! Order ORD-DD3D4450 is placed. Urban Darbar 110 is on it, and it should reach you in about 19 minutes. You can cancel until it leaves the kitchen.",
      "tools": [
       "place_order"
      ]

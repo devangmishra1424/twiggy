@@ -295,12 +295,67 @@ their own phone, without an account. Only the owner can order.
 | Delivery time | `core/eta.py` | `test_eta.py` |
 | Each user sees only their own data | user comes from the token only | `test_mcp.py`, `test_api.py` |
 
-## Data
+## Data model
+
+```mermaid
+erDiagram
+    restaurants ||--|{ dishes : "has 25"
+    users ||--o{ api_tokens : "logs in with"
+    users ||--o| carts : "has one"
+    carts ||--o{ cart_items : "holds"
+    dishes ||--o{ cart_items : "is in"
+    users ||--o{ confirmations : "is shown"
+    confirmations ||--o| orders : "is spent on one"
+    orders ||--|{ order_items : "holds"
+    users ||--o{ shared_carts : "shares a cart by"
+    shared_carts ||--o{ friends : "lets in"
+    friends ||--o{ friend_dishes : "asked for"
+    users ||--o{ chat_messages : "talks in"
+
+    users {
+        string diet "veg, jain, eggetarian or nonveg"
+        json allergens
+        int budget "usual, can be empty"
+        string address
+        float lat_lng "for the delivery time"
+    }
+    dishes {
+        string id PK "D0001, as in the dataset"
+        int price
+        string veg_type
+        bool jain_friendly
+        json allergens
+        int spice_level "0 to 5"
+        int prep_minutes
+    }
+    carts {
+        string restaurant_id FK "one per cart"
+        int version "goes up on every change"
+    }
+    confirmations {
+        string id PK "from preview_order only"
+        int cart_version
+        int total
+        string address
+        int step "1, or 2 above 2,000 rupees"
+        datetime expires_at
+        datetime used_at
+    }
+    orders {
+        string id PK
+        string confirmation_id FK "unique"
+        int total
+        string address
+        datetime placed_at "the status comes from it"
+        datetime cancelled_at
+    }
+```
 
 - **Catalogue:** `restaurants`, `dishes`. Loaded from `data/` at startup, with the original ids.
 - **Accounts:** `users`, `api_tokens`. Only token hashes are stored.
-- **Ordering:** `carts`, `cart_items`, `confirmations`, `orders`, `order_items`. A cart has a version
-  number that goes up on every change. Orders copy the name and price of each dish.
+- **Ordering:** `carts`, `cart_items`, `confirmations`, `orders`, `order_items`. Every row belongs to
+  one user. The database itself refuses a second order for the same confirmation. Orders copy the
+  name and price of each dish, so old ones stay right when a menu changes.
 - **Sharing:** `shared_carts`, `friends`, `friend_dishes`. A friend's access is a token too, and only
   its hash is stored.
 - **Chat:** `chat_messages` with the cards that were shown, and `chats` with what Genie remembers.
@@ -308,7 +363,7 @@ their own phone, without an account. Only the owner can order.
 **Delivery time** is the slowest dish's `prep_minutes` plus travel: the straight-line distance times
 1.3, at 25 km/h. An address without an area counts as the city centre.
 
-## Choices and what they cost
+## Trade-offs
 
 | Choice | Why | Cost |
 | --- | --- | --- |
