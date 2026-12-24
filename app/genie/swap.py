@@ -40,6 +40,11 @@ async def swap(turn: Turn) -> bool:
     if asked:
         words = set(tokens(asked["old"])) - {"it", "that", "this", "one", "dish"}
         lines = [line for line in lines if words <= set(tokens(line["name"]))]
+    else:  # "something cheaper" is not about the plate of a friend
+        own = [
+            line for line in lines if line["quantity"] > turn.for_friends.get(line["dish_id"], 0)
+        ]
+        lines = own or lines
     if not lines or not (asked or (compared and not turn.wishes.dishes)):
         return False
     if "less spicy" in compared:
@@ -65,8 +70,7 @@ async def swap(turn: Turn) -> bool:
         return True
     turn.their_choice = True
     moves = best["restaurant_id"] != turn.cart["restaurant_id"]
-    await turn.take_out([old["dish_id"]])
-    await turn.add_all({best["dish_id"]: old["quantity"]})
+    await turn.exchange(old, best["dish_id"])
     was = now = ""
     if "cheaper" in compared:
         was, now = f" ({rupees(old['unit_price'])})", f" ({rupees(best['price'])})"

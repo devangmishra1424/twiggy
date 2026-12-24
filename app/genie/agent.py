@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from contextlib import suppress
 
 from app import db
-from app.core import cart, diet, hindi, menus, recommend, weather, wording
+from app.core import cart, diet, hindi, menus, recommend, together, weather, wording
 from app.core.match import similar_places
 from app.core.wishes import describe, tokens
 from app.genie import (
@@ -49,6 +49,7 @@ async def begin(user: User, said: str) -> Situation:
             usual=[
                 dish for dish, _ in (await recommend.taste_of(session, user)).dishes.most_common(3)
             ],
+            for_friends=await together.for_friends(session, user),
         )
         await memory.save(session, user, ChatLine(role="user", text=said))
     return now

@@ -100,8 +100,7 @@ async def resize(turn: Turn, size: str) -> bool:
     turn.their_choice = True
     for line in lines:
         if new := found.get(line["dish_id"]):
-            await turn.take_out([line["dish_id"]])
-            await turn.change_cart(new.id, line["quantity"])
+            await turn.exchange(line, new.id)
             was, now = rupees(line["unit_price"]), rupees(new.price)
             turn.say(f"I swapped {line['name']} ({was}) for {new.name} ({now}).")
     if not found:

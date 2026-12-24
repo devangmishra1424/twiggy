@@ -42,7 +42,7 @@ _PLACE = (  # "no one" is not number one
 )
 _UNIT = r"(?: (?:plates?|portions?|pieces?|servings?))?"
 _IT = r"(?:it|that|this|them|the quantity|quantity)"
-_MY = r"(?:(?:my|the|our|this|that|mera|mere|meri|last) )*"
+_MY = r"(?:(?:my|the|our|this|that|mera|mere|meri|last|group|shared) )*"
 _ORDER = rf"{_MY}(?:order|food|khana|delivery)"
 _CART = rf"{_MY}(?:cart|kart|basket|bag)"
 _NOW = (
@@ -71,6 +71,31 @@ _PLACE_THERE = r"(?:the |this |that |their )?(?:restaurant|place|kitchen)"
 _GET = r"(?:order|get|give|send|repeat|re ?order|have|i want|i will have|ill have)(?: me)?"
 _THING = r"(?: (?:thing|order|food|meal|dish|dishes))?"
 
+# Who else may add to the cart, and what they do there
+_FRIEND = (
+    r"(?:(?:my|the|our|some|other|all|both|a|few|couple|of|\d{1,2}|two|three|four|five|six|mere|"
+    r"apne|sab) )*"
+    r"(?:friends?|budd(?:y|ies)|(?:(?:room|flat|team|class|house) ?)?mates?|colleagues?|"
+    r"co ?workers?|team|family|cousins?|brothers?|sisters?|siblings|husband|wife|partner|"
+    r"(?:girl|boy)friend|parents|guests?|dost(?:o|on)?)"
+)
+_ALL = r"(?:everyone|everybody|all(?: of (?:us|them))?)"
+_OTHERS = rf"(?:{_FRIEND}|(?:the )?others?|{_ALL}|(?:some|any)(?:one|body)(?: else)?)"
+_MAY_I = (
+    r"(?:(?:can|could|may|shall|should) (?:i|we) |(?:i|we) (?:want|need|would like) to |"
+    r"(?:id|wed) like to |(?:i|we) wanna |lets |let (?:us|me) |how (?:do|can|could) (?:i|we) )"
+)
+_CHOOSE = r"(?:add|choose|pick|select|order|join|put|decide)"
+_WHAT_THEY_ADD = (
+    rf"(?: (?:in|something|anything|food|dishes|things|stuff|items|too|also|as well|here|"
+    rf"what (?:they|he|she) (?:wants?|likes?)|(?:for |by )?themselves|on their own|"
+    rf"their (?:own )?(?:food|dish(?:es)?|things|stuff|items|orders?|share|part)|"
+    rf"(?:to|into|in) (?:it|this|{_CART}|{_ORDER})|"
+    rf"(?:on|from|with) their (?:own )?(?:phones?|mobiles?|side|end)))*"
+)
+_LINK = r"(?:(?:a|an|the|my|our|that|this|cart|order|invite|invitation|sharing|share) )*link"
+_YET = r"(?: (?:so far|now|yet|already))*"
+
 _BEFORE = (
     r"(?:(?:hey|hi|hello|ok|okay|so|now|just|please|pls|plz|kindly|genie|can you|could you|"
     r"would you|bhai|yaar|actually|yes|yeah|haan|no|nahi|but|and|oh|wait|sorry|well|hmm|then|"
@@ -81,6 +106,64 @@ _AFTER = r"(?: (?:please|pls|plz|now|genie|bhai|yaar|instead|then|for me|thanks|
 # --- The sentences ---
 
 _SENTENCES = {
+    "share": [
+        rf"{_MAY_I}?share (?:it|this|{_CART}|{_ORDER}|{_LINK})(?: (?:with|to) {_OTHERS})?",
+        rf"{_MAY_I}?order (?:(?:food|something|it|this) )?(?:together(?: with {_OTHERS})?|"
+        rf"with {_FRIEND}|as a (?:group|team))",
+        rf"(?:(?:{_MAY_I}|i |we )?(?:start|make|create|begin|open|do|place|have|want|need|set up)"
+        r"(?: (?:me|us|it|this))? )?(?:a |the |one )?group (?:order|cart|ordering)"
+        rf"(?: with {_OTHERS})?",
+        rf"{_MAY_I}?(?:invite {_OTHERS}(?: to (?:{_CART}|{_ORDER}|it|this|join(?: (?:in|us|me))?|"
+        rf"add (?:food|something)))?|add {_FRIEND} to (?:{_CART}|{_ORDER}))",
+        rf"(?:{_MAY_I}?(?:i |we )?(?:send|give|get|make|create|text|whatsapp|generate|copy|have|"
+        rf"need|want|show|where is|wheres|whats|what is)(?: (?:me|us|them|{_OTHERS}))? )?{_LINK}"
+        rf"(?: (?:for|to|with) (?:them|us|me|it|this|{_OTHERS}|{_CART}|{_ORDER}|"
+        rf"share(?: (?:it )?with {_OTHERS})?))*",
+        rf"(?:(?:can|could|may|will|how (?:can|do|could|will)) {_OTHERS}|let (?:them|{_OTHERS})|"
+        rf"{_FRIEND} (?:wants?|would like|wanna|likes?)(?: to)?) (?:(?:also|all|each|even|too) )*"
+        rf"{_CHOOSE}{_WHAT_THEY_ADD}",
+        rf"{_CART} share (?:karo|kar do|kardo|kare|kar(?:na|ni) hai|kaise kare[n]?)|"
+        rf"link (?:bhejo|bhej do|do|de do|dedo|banao|bana do|chahiye)|{_FRIEND} (?:ke )?(?:saath|"
+        rf"sath) order (?:karo|karna hai|karte hain?|karenge|kare[n]?)|{_FRIEND} ko (?:bhi )?"
+        r"(?:invite (?:karo|kar do|karna hai)|link (?:bhejo|bhej do)|"
+        r"(?:add|choose|select) karne do)",
+    ],
+    "friends": [
+        rf"(?:what|which (?:dishes?|food|ones?)) (?:did|do|does|have|has|are|is) (?:{_FRIEND}|"
+        rf"{_ALL}|the others|each (?:one|person|of (?:us|them)))(?: (?:all|already|just|each))* "
+        r"(?:add(?:ed|ing)?|want(?:ed)?|chosen?|choose|choosing|chose|pick(?:ed|ing)?|"
+        r"order(?:ed|ing)?|select(?:ed)?|have|having|had|take|taking|taken|get|getting|eat|eating)"
+        rf"(?: (?:in|into|to) {_CART})?{_YET}",
+        rf"(?:show (?:me )?)?who(?: (?:all|else|has|is))? (?:wants?|gets?|has|ordered|added|having|"
+        rf"getting|takes?|taking|chose|chosen|picked|eats?|eating|took|asked for) (?:what|which"
+        rf"(?: one| dish)?){_YET}",
+        rf"who (?:added|ordered|wanted|wants|chose|picked|put|asked for|took) (?:this|that|it|"
+        rf"these|them|the [a-z ]+?)(?: (?:in|into|to) {_CART})?",
+        r"who(?:s| is) (?:this|that|it|the [a-z ]+?) for|for whom is (?:this|that|it|the [a-z ]+)|"
+        r"whose (?:dish |food |order )?is (?:this|that|it|the [a-z ]+)|what is for whom",
+        rf"(?:has|have|did|is|are) (?:{_FRIEND}|{_ALL}|(?:any|some)(?:one|body))(?: (?:all|already|"
+        r"yet|else))* (?:chosen?|chose|choosing|choose|picked|picking|added|adding|add|joined|"
+        rf"joining|join|done|finished|decided|decide|ready|in){_YET}{_WHAT_THEY_ADD}{_YET}",
+        rf"have they (?:all )?(?:chosen|joined|added|decided|picked){_WHAT_THEY_ADD}{_YET}",
+        rf"who(?: all| else)?(?: (?:has|have|is|are)|s)?(?: (?:already|all|still))* (?:joined|in|"
+        rf"choosing|done|adding|missing|not (?:done|ready|here)|with (?:me|us)){_YET}",
+        rf"how many(?: (?:{_FRIEND}|people|of (?:them|us)))?(?: (?:have|has|are|is))?"
+        rf"(?: (?:already|all))* (?:joined|done|choosing|adding){_YET}",
+        rf"{_SHOW}(?:what )?{_FRIEND}(?: (?:dish(?:es)?|food|choices?|picks?|orders?|want|chose|"
+        r"added|picked|have (?:chosen|added|picked)))?",
+        r"kis(?:ne|ko) (?:kya )+(?:liya|mangaya|chahiye|(?:add|order|choose|select) kiya)(?: hai)?|"
+        r"kaun kya (?:le raha hai|lega|kha raha hai|khayega)",
+    ],
+    "stop_sharing": [
+        rf"(?:stop|end|finish) sharing(?: (?:it|this|{_CART}|{_ORDER}|{_LINK}))?"
+        rf"(?: with {_OTHERS})?|unshare(?: (?:it|this|{_CART}))?",
+        rf"(?:close|end|disable|delete|remove|turn off|cancel|deactivate|kill) {_LINK}|"
+        r"(?:close|end|stop|finish) (?:the |my |our |this )?group (?:order|cart|ordering)",
+        rf"(?:no ?(?:body|one)(?: else)?|no more {_FRIEND}) (?:can|should|may|must) "
+        rf"{_CHOOSE}(?: (?:any ?more|more|else|now))*{_WHAT_THEY_ADD}|"
+        rf"dont let (?:them|{_OTHERS}) {_CHOOSE}(?: (?:any ?more|more|else|now))*{_WHAT_THEY_ADD}",
+        r"link band (?:karo|kar do|kardo)|share karna band (?:karo|kar do)",
+    ],
     "quantity": [
         rf"(?:make|change|set|keep) {_IT}(?: to)? {_NUMBER}{_UNIT}",
         rf"{_NUMBER}{_UNIT} (?:kar (?:do|dena|dijiye)|kardo)",
@@ -237,7 +320,11 @@ _SENTENCES = {
         rf"(?:go ahead and |lets |i want to |id like to |im ready to )?(?:(?:place|confirm|book|"
         rf"finish|complete|submit|finali[sz]e) (?:it|this|{_ORDER})|(?:order|buy) (?:it|this|now|"
         r"them|these|all of (?:it|this|them)|everything))",
-        r"go ahead and order|(?:im|i am|we are) (?:done|ready)(?: to order| ordering)?",
+        r"go ahead and order|(?:im|i am|we are|were) (?:all )?(?:done|ready)"
+        r"(?: to order| ordering)?",
+        rf"(?:{_FRIEND}|{_ALL}|they|everyones|everybodys|theyre)(?: (?:is|are|has|have|all|now))* "
+        rf"(?:done|ready|finished|chosen)(?: (?:choosing|adding|picking|their (?:food|dishes)))?"
+        rf"{_YET}",
         r"(?:thats|that is|that will be|thatll be) (?:it|all|everything)(?: (?:for (?:now|today|"
         r"me)|"
         r"i (?:want|need)))?|nothing else|bas(?: itna hi)?|(?:lets )?pay now|send it",

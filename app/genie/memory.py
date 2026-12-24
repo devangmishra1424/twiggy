@@ -13,16 +13,16 @@ from app.models import Chat, ChatMessage, User
 
 LONGEST_CHAT = 60  # messages shown after a reload
 A_WHILE_AGO = timedelta(hours=3)  # an order this old is no longer what they talk about
-_TOPICS = {"cart", "preview", "dishes", "meals", "question"}  # and an order
+_TOPICS = {"cart", "preview", "dishes", "meals", "question", "together"}  # and an order
 
 
 class Waiting(BaseModel):
     """What the next message answers. Any other message makes Genie forget it."""
 
-    # A yes places this order, adds these dishes, takes them out, lifts the price limit, or
-    # cancels an order (and puts its dishes back into the cart, if they are given).
+    # A yes places this order, adds these dishes, takes them out, lifts the price limit, cancels
+    # an order (and puts its dishes back into the cart, if they are given), or shares the cart.
     kind: Literal[
-        *("order", "add", "take_out", "over_limit", "cancel"),
+        *("order", "add", "take_out", "over_limit", "cancel", "share"),
         "quantity",  # "Two of what?"
         "allergen",  # "Do you want soy, or should I leave it out?"
         "choice",  # "Which one?", with these options
@@ -137,6 +137,7 @@ class Situation(NamedTuple):
     history: list[ChatLine]
     cart: dict
     usual: list[str]  # the dishes they order most
+    for_friends: dict[str, int]  # portions in the cart that friends have chosen, by dish id
 
 
 async def load(session: AsyncSession, user: User) -> tuple[Memory, list[ChatLine]]:

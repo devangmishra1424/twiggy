@@ -314,6 +314,16 @@ async def of_cart(session: AsyncSession, user: User) -> Together | None:
     return _for_owner(table) if table and table.is_shared else None
 
 
+async def for_friends(session: AsyncSession, user: User) -> dict[str, int]:
+    """How many portions of the dishes in the cart friends have chosen for themselves."""
+    shared, chosen = await _current(session, user), Counter()
+    if shared:
+        who = (await _lay(session, shared, user)).who
+        for friend in shared.friends:
+            chosen.update(who[friend.id])
+    return dict(chosen)
+
+
 def _for_owner(table: _Table) -> Together:
     return Together(
         version=table.version,

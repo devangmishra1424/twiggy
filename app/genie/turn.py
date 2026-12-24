@@ -52,7 +52,7 @@ class Wanted(NamedTuple):
 
 class Turn:
     def __init__(self, now: Situation, tools: Tools, said: str, emit: Emit):
-        self.user, self.memory, self.history, self.cart, self.usual = now
+        self.user, self.memory, self.history, self.cart, self.usual, self.for_friends = now
         self.tools, self.message = tools, said
         self.said = hindi.in_latin(said)
         self.waiting, self.memory.waiting = self.memory.waiting, None  # for this message
@@ -328,9 +328,10 @@ class Turn:
         )
 
     def ask_to_switch(self, what: str, dishes: dict[str, int]) -> None:
+        too = " Your friends' dishes go, too." if self.for_friends else ""
         self.ask(
             f"Your cart has food from {self.cart['restaurant_name']}, and an order comes from one "
-            f"restaurant. Shall I empty it and add {what}?",
+            f"restaurant.{too} Shall I empty it and add {what}?",
             ["Yes, switch", "No, keep my cart"],
             Waiting(kind="add", dishes=dishes, new_cart=True),
         )
@@ -367,6 +368,9 @@ class Turn:
         if self.memory.max_spice is not None:
             wanted.setdefault("max_spice_level", self.memory.max_spice)
         return self._that_they_can_have(await self.tools.call(tool, **wanted), skip)
+
+    def show_together(self, table: BaseModel) -> None:
+        self._emit("together", table.model_dump(mode="json"))
 
     def show_meals(self, meals: list[dict], **about) -> None:
         self.memory.plan.meals = meals
@@ -485,6 +489,14 @@ class Turn:
     async def take_out(self, dish_ids: Iterable[str]) -> None:
         for dish_id in list(dish_ids):
             await self.change_cart(dish_id, 0, "set")
+
+    async def exchange(self, line: dict, dish_id: str, quantity: int = 0) -> None:
+        """Puts another dish in the place of one in the cart. The same dish on a friend's plate
+        stays, unless it is all there is."""
+        theirs = self.for_friends.get(line["dish_id"], 0)
+        own = line["quantity"] - theirs or line["quantity"]
+        await self.change_cart(line["dish_id"], line["quantity"] - own, "set")
+        await self.add_all({dish_id: quantity or own})
 
     def in_cart(self, words: str) -> list[dict]:
         """The dishes in the cart that "the masala dosa" can mean."""

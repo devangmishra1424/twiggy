@@ -207,6 +207,12 @@ def _hints(turn: Turn) -> list[str]:
         hints.append(f"You have already answered them this, so don't repeat it: {turn.text}")
     if turn.withdrew:
         hints.append(f"So now find something else for this request: {turn.memory.last_request}")
+    if turn.for_friends:
+        chosen = [f"{n} x {menus.current().dish[d].name}" for d, n in turn.for_friends.items()]
+        hints.append(
+            f"Friends chose this for themselves: {speak.listed(chosen)}. Leave it in the cart, "
+            "unless the user asks to change it."
+        )
     return hints
 
 

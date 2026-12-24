@@ -9,7 +9,7 @@ from app.core.match import named_places
 from app.core.recommend import base_name, meal_now
 from app.core.views import rupees
 from app.core.wishes import JAIN_AVOIDS
-from app.genie import contents, listen, phrases, placed, portions, speak
+from app.genie import contents, listen, phrases, placed, portions, sharing, speak
 from app.genie.memory import Waiting
 from app.genie.phrases import Command
 from app.genie.swap import swap
@@ -21,7 +21,8 @@ _CHANGES = {"quantity", "more", "less", "times", "how_many", "size", "swap", "re
 _NEEDS_FOOD = {"more", "less", "times", "how_many", "size", "why", "place", "change"}
 _HELP = (
     "I find food that suits you, fill your cart, and order once you say yes. I can also plan a "
-    "meal for friends, tell you where your order is, and cancel it."
+    "meal for friends, or make a link so that they choose for themselves. And I tell you where "
+    "your order is, and cancel it."
 )
 
 
@@ -46,6 +47,8 @@ async def yes(turn: Turn, waiting: Waiting) -> bool:
                 await turn.add_all(waiting.dishes)
                 turn.go_on_with(waiting.words)
                 return False
+        case "share":
+            await share(turn)
     return True
 
 
@@ -65,6 +68,8 @@ def no(turn: Turn, waiting: Waiting) -> None:
             turn.say("Okay. Tell me what to take out, or say: find something cheaper.")
         case "cancel":
             turn.say("Okay, your order stays as it is.")
+        case "share":
+            turn.say("Okay, then it's just your cart.")
         case _:
             turn.memory.last_request = ""
             left = "I left your cart as it is" if turn.cart["items"] else "I didn't add it"
@@ -100,6 +105,15 @@ async def run(turn: Turn, command: Command) -> bool:
                 await turn.show_order()
         case "help":
             turn.say(_HELP)
+            await go_back(turn)
+
+        # Friends who add to the cart
+        case "share":
+            await share(turn)
+        case "friends":
+            await sharing.who_wants_what(turn)
+        case "stop_sharing":
+            await sharing.stop(turn)
             await go_back(turn)
 
         # Orders that are placed
@@ -157,6 +171,8 @@ async def run(turn: Turn, command: Command) -> bool:
             await ask_what(turn)
         case "empty":
             await turn.take_out(line["dish_id"] for line in lines)
+            if turn.for_friends:
+                turn.say("Your friends' dishes went, too. Say undo to get everything back.")
             await turn.finish()
         case "remove" if named := turn.in_cart(command.words):
             each = [turn.in_cart(dish) for dish in command.words.split(" and ")]
@@ -202,6 +218,11 @@ async def run(turn: Turn, command: Command) -> bool:
     return True
 
 
+async def share(turn: Turn) -> None:
+    if not await sharing.share(turn):
+        await ask_what(turn)
+
+
 async def go_back(turn: Turn) -> None:
     """After an answer in between, to what they were doing."""
     if turn.waits_for("add", "card") or (turn.waits_for("meal") and turn.memory.plan.meals):
@@ -224,14 +245,14 @@ async def _pick(turn: Turn, number: int) -> None:
     dish = shown[number - 1 if number > 0 else -1]
     count = turn.wanted().portions_of(dish["name"])
     old = [line for line in lines if line["dish_id"] in _replaced_by_a_pick(turn)]
-    if turn.only_an_idea:  # they choose for themselves
-        await turn.take_out(line["dish_id"] for line in lines)
-    elif old:
-        count = turn.wishes.people or old[0]["quantity"]
-        await turn.take_out([old[0]["dish_id"]])
+    if old and not turn.only_an_idea:
+        await turn.exchange(old[0], dish["dish_id"], turn.wishes.people or 0)
         turn.say(f"I took {old[0]['name']} out.")
+    else:
+        if turn.only_an_idea:  # they choose for themselves
+            await turn.take_out(line["dish_id"] for line in lines)
+        await turn.add_all({dish["dish_id"]: count})
     turn.their_choice = True
-    await turn.add_all({dish["dish_id"]: count})
     await turn.finish(show_order=True)
 
 

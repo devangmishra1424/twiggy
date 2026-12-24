@@ -38,11 +38,13 @@ _YES_TO = {
     "take_out": rf"take {_THAT} out|take out {_THAT}|remove {_THAT}|leave {_THAT} out",
     "over_limit": r"show (?:me )?(?:it|the order)(?: anyway)?",
     "cancel": rf"cancel(?: (?:{_THAT}|the order|my order))?",
+    "share": rf"share (?:{_THAT}|the cart|my cart)|make (?:one|it|a link)",
 }
 _NO_TO = {
     "add": r"keep my cart",  # and "no, something else" is a command
     "take_out": rf"keep {_THAT}",
     "cancel": rf"keep (?:{_THAT}|the order|my order)",
+    "share": r"(?:just|only) me",
 }
 # Words that change nothing around a yes or a no.
 _POLITE = r"please|pls|plz|it|this|the|my|order|now|actually|genie|bhai|yaar|sir|maam|hai"
