@@ -302,6 +302,8 @@ doesn't contain {} | should not contain {} | mustn't include {} | please don't a
 isn't made with {} | {} is not allowed | {} are off limits | {} is a problem for me
 skip the {} | minus {} | anything but {} | excluding {} | I hate {} | zero {} | none of the {}
 hold the {} | leave out {} | remove the {} | cut the {} | stay away from {} | steer clear of {}
+take out the {} | take the {} out | leave the {} out | drop the {} | get rid of the {}
+the {} has to go | take off any {} | omit the {} | {} hata do | {} ko nikal do
 I react badly to {} | I get a reaction from {} | {} makes me sick | {} gives me hives
 anaphylactic to {} | sensitive to {} | instead of {} | {} nahi | {} nahi chahiye | {} ke bina
 bina {} ke | {} mat dalna | mujhe {} se allergy hai

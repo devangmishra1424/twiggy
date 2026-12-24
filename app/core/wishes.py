@@ -172,7 +172,8 @@ _NO_BEFORE = (
     r"(?:swell|break out|itch|throw up|die|(?:get|fall|feel) (?:sick|ill|unwell))(?: up)? "
     r"(?:from|with|if i (?:eat|have|touch))|"
     r"bina|(?:anything|everything|all) but|other than|apart from|instead of|none of|"
-    r"free (?:of|from)|hold the|leave out|cut (?:out|the)|remove|ditch|"
+    r"free (?:of|from)|hold the|leave (?:out|off)|cut (?:out|the)|drop the|remove|ditch|omit|"
+    r"exclude|get rid of|take (?:out|off) (?:the|any\w*|all)(?: with)?|(?:hata|nikal) do|"
     r"(?:stay|keep) away from|steer clear of|unable to eat|(?:problem|trouble|issue)s? with|"
     r"react\w*(?: \w+)? (?:to|from)|(?:anaphyla|sensitiv)\w* to|"
     r"nothing(?! but)(?: with| containing| having| that (?:has|have|contains?))?|"
@@ -196,6 +197,7 @@ _US = (
 _AND = r" ?, ?(?:and |or )?| (?:and|or|aur|ya|plus|nor|&|/) "
 _IS_BAD = (
     r"ke bina|ke bagair|nahin?(?: chalega| chahiye| khat[aie]| khana)?|mat(?: da+lna| da+lo)?|"
+    r"(?:ko )?(?:hata|nikal)(?:o| do| dena)|(?:has|have|needs?) to go|must go|"
     r"free(?! delivery| shipping| of| from)|(?:allerg|intoleran)\w*(?! to)|"
     rf"(?:{_IS} )?{_REALLY}(?:off limits|out of the question)|disagrees? with {_US}|"
     rf"(?:{_IS} )?(?:not|no|never) {_REALLY}(?:allowed|ok(?:ay)?|fine|good|safe|an option|possible|"
@@ -214,6 +216,7 @@ _NO_AFTER = rf"\b(\w+) {_BAD}"
 _ALSO = r"(?:(?:also|even|both|all|any|the) ){0,2}"
 _LISTED = rf"(?:{_ALSO}\w+(?:{_AND})){{0,20}}{_ALSO}\w+"
 _LIST = rf"\b({_LISTED}) (?={_BAD})"
+_TAKE_OUT = rf"\b(?:take|leave|keep|throw|pull) ({_LISTED}) (?:out|off|away)\b(?! of)"
 # "Peanut butter" is about peanuts and "almond milk" about nuts, not about dairy.
 _MADE_OF = re.compile(
     r"\b(\w+) (sauce|butter|chutney|gravy|paste|oil|powder|flour|milk|cream|shake)s?\b"
@@ -366,6 +369,7 @@ class _Reader:
         rest = re.sub(r"(?<=[a-z])[/&+](?=[a-z])", r" \g<0> ", rest)
         rest = re.sub(r"\b(?:as well as|along with)\b", "and", rest)
         rest = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", rest)  # "nut-free", but not "200-400"
+        rest = re.sub(_TAKE_OUT, r"without \1", rest)  # "take the egg out"
         rest = re.sub(r"(?<=\d),(?=\d{3})", "", rest)  # "1,500"
         rest = re.sub(r"\b(\d+) ?k\b", r"\g<1>000", rest)
         rest = re.sub(r"\b(is|are) (?:an? )?(?:big )?no (?:go|no)\b", r"\1 not allowed", rest)
