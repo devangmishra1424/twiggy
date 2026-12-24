@@ -181,6 +181,31 @@ async def test_closing_the_link(shared):
     assert "There is no open link to your cart." in (await me.say("stop sharing")).text
 
 
+async def test_closing_a_link_that_nobody_used(shared):
+    me, _, _ = await shared()
+    closed = await me.say("close the link")
+    assert closed.text.startswith("The link is closed, so nobody else can add anything.\n")
+
+
+async def test_sharing_after_a_move_to_another_city(chat, http):
+    me = await chat()
+    await me.post("/api/cart", {"dish_id": "D9001"})
+    home = {"city": "Mumbai", "address": "1 Sea Road", "area": None}
+    assert (await http.patch("/api/me", json=home, headers=me.headers)).is_success
+    answer = await me.say("share my cart")
+    assert words(answer).startswith("Masala Street 1 is in Bengaluru, but the delivery address is")
+    assert answer.last("together") is None
+
+
+async def test_everyone_is_done_and_the_cart_is_empty(shared):
+    me, join, _ = await shared()
+    priya = await join()
+    await me.say("empty my cart")
+    await priya("PATCH", "/friend", {"is_done": True})
+    answer = await me.say("who wants what?")
+    assert answer.text == "Your friend is done." and answer.tools == []
+
+
 async def test_no_model_learns_names_or_the_link(shared, model):
     """A name is text from a stranger, and whoever has the link can change the cart."""
     me, join, answer = await shared()
