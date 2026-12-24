@@ -69,6 +69,7 @@ class Turn:
 
         self.text = ""
         self.replies: list[Reply] = []  # of the models, for the evals
+        self.no_model = False  # one was needed, and all were resting. Also for the evals.
         self.finished = False  # after a preview, a question or an order, nothing may follow
         self.found: dict[str, dict] = {}  # dish cards by id, from the searches for this message
         self.exact = True  # these are what they asked for, and not only the closest

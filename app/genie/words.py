@@ -52,11 +52,13 @@ async def translate(turn: Turn) -> bool:
 
 async def _answer(turn: Turn, task: str, words: str) -> str:
     question = [{"role": "system", "content": task}, {"role": "user", "content": words}]
+    chain = models.current()
     try:
-        reply = await models.current().ask(
+        reply = await chain.ask(
             lambda model: question, [], lambda: lambda text: None, _LONGEST_WAIT
         )
     except models.NoModel:
+        turn.no_model = not chain.awake()
         return ""
     turn.replies.append(reply)
     return reply.text

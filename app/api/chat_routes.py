@@ -120,6 +120,7 @@ async def _answer(now: agent.Situation, token: str, said: str, events: asyncio.Q
             {"name": r.model, "tokens_in": r.tokens_in, "tokens_out": r.tokens_out}
             for r in (turn.replies if turn else [])
         ],
+        "no_model": turn.no_model if turn else False,
     }
     try:
         await _keep(now, sent, done, turn.memory if turn else None)

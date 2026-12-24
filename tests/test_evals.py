@@ -5,8 +5,10 @@ import json
 from copy import deepcopy
 from pathlib import Path
 
+import httpx2
 import pytest
 
+from app.config import get_settings
 from evals import judge, person, run
 from evals.cases import OURS, SAMPLES
 from evals.judge import DISHES, INTENTS, PLACES, Case, Exchange, Talk, broken_rules, missing
@@ -252,6 +254,79 @@ def test_all_sample_requests_are_run():
 def test_how_the_simulated_person_replies(event, reply):
     answer = Exchange("hi", [event], seconds=0, cart={}, orders=[])
     assert person._reply_to(answer, conversation().case) == reply
+
+
+HELLO = 'data: {"choices": [{"delta": {"content": "Hello!"}}]}\n\ndata: [DONE]\n\n'
+
+
+@pytest.fixture
+def evals_with(monkeypatch, tmp_path, capsys):
+    """Runs the evals with these options, while every model gives this reply."""
+    client = httpx2.AsyncClient
+
+    def start(*options: str, reply=(200, HELLO), key="k") -> tuple[int, str, list[str]]:
+        asked = []
+
+        def answer(request):
+            asked.append(json.loads(request.content)["model"])
+            return httpx2.Response(reply[0], text=reply[1])
+
+        transport = httpx2.MockTransport(answer)
+        monkeypatch.setattr(httpx2, "AsyncClient", lambda **kw: client(transport=transport, **kw))
+        monkeypatch.setattr(get_settings(), "groq_api_key", key)
+        monkeypatch.setattr(run, "RESULTS", tmp_path)
+        monkeypatch.setattr("sys.argv", ["run", *options])
+        return run.main(), capsys.readouterr().out, asked
+
+    return start
+
+
+def test_no_results_in_the_name_of_a_model_that_never_answered(evals_with, tmp_path, caplog):
+    """The plain rules would take over, and "40 of 40" would stand in its row."""
+    code, output, asked = evals_with("groq:q", reply=(401, "Invalid API Key"))
+    assert code == 1 and asked == ["q"] and "q does not answer" in output
+    assert "conversations" not in output and not list(tmp_path.iterdir())
+    assert "401 Invalid API Key" in caplog.text
+    code, output, asked = evals_with("groq:q", key="")
+    assert code == 1 and not asked and "there is no key for it" in output
+    assert "conversations" not in output and not list(tmp_path.iterdir())
+
+
+def test_trying_the_keys(evals_with, tmp_path):
+    code, output, asked = evals_with("--keys")
+    assert code == 0 and asked == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+    assert output.count(" answers, ") == 2 and not list(tmp_path.iterdir())
+    code, output, asked = evals_with("--keys", reply=(429, "slow down"))
+    assert code == 1 and len(asked) == 2 and output.count("does not answer") == 2
+    assert evals_with("--keys", key="")[:2] == (1, "There is no key in .env\n")
+
+
+async def test_a_model_that_runs_out_ends_the_run(monkeypatch):
+    """What the plain rules do in its place must not count for it."""
+    asked = []
+
+    async def talk_through(http, case, pace) -> Talk:
+        asked.append(case.name)
+        talk = conversation()
+        talk.case = case
+        for exchange in talk.exchanges:
+            out = len(asked) in away and exchange is talk.exchanges[-1]
+            exchange.events.append({"type": "done", "models": [], "no_model": out})
+        return talk
+
+    monkeypatch.setattr(run, "talk_through", talk_through)
+    monkeypatch.setattr(run, "SECOND_TRY_AFTER", 0)
+    first, second, third, fourth = names = [case.name for case in SAMPLES[:4]]
+
+    async def count(needs_model: bool) -> list[str]:
+        asked.clear()
+        results = await run._talk_and_judge("http://app", SAMPLES[:4], None, needs_model)
+        return [r["case"] for r in results]
+
+    away = {2, 5, 6}  # a short break in the second conversation, and gone from the fourth on
+    assert await count(needs_model=True) == [first, second, third]
+    assert asked == [first, second, second, third, fourth, fourth]
+    assert await count(needs_model=False) == names and asked == names
 
 
 def test_the_table(monkeypatch, tmp_path):

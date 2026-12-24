@@ -60,7 +60,8 @@ class Chat:
         self.http, self.headers, self.pace = http, headers, pace
 
     async def say(self, message: str) -> Exchange:
-        await self.pace.wait()
+        if message != "yes":  # that one needs no model
+            await self.pace.wait()
         started = time.perf_counter()
         reply = await polite(
             self.http, "POST", "/api/chat", json={"message": message}, headers=self.headers
