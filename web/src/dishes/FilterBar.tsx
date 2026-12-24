@@ -1,7 +1,6 @@
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { useMe } from "../api/queries";
 import type { CatalogueDish, VegType } from "../api/types";
 import { count, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
@@ -59,11 +58,12 @@ interface Props {
   dishes: CatalogueDish[];
   /** How many are left. */
   left: number;
+  /** What someone usually spends, which is worth a button of its own. */
+  budget?: number | null;
   children?: ReactNode;
 }
 
-export function FilterBar({ dishes, left, children }: Props) {
-  const { data: me } = useMe();
+export function FilterBar({ dishes, left, budget, children }: Props) {
   const [address, changeAddress] = useAddress();
   const [isOpen, setOpen] = useState(false);
   const filters = readFilters(address);
@@ -71,7 +71,6 @@ export function FilterBar({ dishes, left, children }: Props) {
   const change = (next: (now: Filters) => Partial<Filters>) =>
     changeAddress((now) => withFilters(now, next(readFilters(now))));
 
-  const budget = me?.budget ?? 0;
   const prices = dishes.map((dish) => dish.price);
   const types = TYPES.filter(({ value }) => dishes.some((dish) => dish.veg_type === value));
 
@@ -87,7 +86,7 @@ export function FilterBar({ dishes, left, children }: Props) {
           value={readSort(address)}
           onChange={(sort) => changeAddress((now) => withFilters(now, { sort }))}
         />
-        {budget > 0 && (
+        {budget && (
           <Toggle
             on={filters.under === budget}
             onChange={() => change(({ under }) => ({ under: under === budget ? 0 : budget }))}

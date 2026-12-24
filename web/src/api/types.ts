@@ -150,6 +150,65 @@ export interface Cart {
   budget: number | null;
   over_budget_by: number;
   note: string | null;
+  /** Goes up with every change. */
+  version: number;
+}
+
+/** One of those who order together, and what is for them. */
+export interface Person {
+  name: string;
+  is_you: boolean;
+  is_done: boolean;
+  dishes: CartLine[];
+  total: number;
+}
+
+/** What the owner of a shared cart sees. */
+export interface Together {
+  version: number;
+  /** The end of the link. */
+  code: string;
+  is_open: boolean;
+  open_until: string;
+  /** The owner first, then the friends as they came. */
+  people: Person[];
+}
+
+/** What comes at every change to the cart. */
+export interface CartNow {
+  cart: Cart;
+  together: Together | null;
+}
+
+export type LinkState = "open" | "closed" | "ordered";
+
+/** What a link shows before someone has joined. */
+export interface Invitation {
+  host: string;
+  restaurant_name: string;
+  cuisine: string;
+  state: LinkState;
+  open_until: string;
+}
+
+/** What a friend sees. */
+export interface FriendView extends Invitation {
+  version: number;
+  restaurant_id: string;
+  name: string;
+  diet: Diet;
+  allergens: string[];
+  is_done: boolean;
+  people: Person[];
+  total: number;
+  order: OrderProgress | null;
+  /** What no longer fits after a change to the diet or the allergies. */
+  taken_out: string[];
+}
+
+export interface FriendMenu {
+  restaurant_id: string;
+  dishes: CatalogueDish[];
 }
 
 export interface Preview {
@@ -171,20 +230,24 @@ export interface Preview {
 export type OrderStatus =
   "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
 
-export interface Order {
-  order_id: string;
+/** How far an order is. Friends see this much of it. */
+export interface OrderProgress {
   status: OrderStatus;
   message: string;
-  restaurant_id: string;
   restaurant_name: string;
-  items: CartLine[];
-  total: number;
-  delivery_address: string;
   placed_at: string;
   eta_minutes: number;
   minutes_left: number;
-  can_cancel: boolean;
   timeline: { status: OrderStatus; at_minute: number; reached: boolean }[];
+}
+
+export interface Order extends OrderProgress {
+  order_id: string;
+  restaurant_id: string;
+  items: CartLine[];
+  total: number;
+  delivery_address: string;
+  can_cancel: boolean;
 }
 
 /** A cart that was filled from a past order. */

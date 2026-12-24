@@ -3,12 +3,12 @@
 import { Clock, Plus } from "lucide-react";
 import { Link } from "react-router";
 
-import { useCart } from "../api/queries";
+import { useCart, useTogether } from "../api/queries";
 import type { CardDish, Order, PlanChoice, PlannedDish, Preview } from "../api/types";
 import { DishArt } from "../art/DishArt";
 import { Leaf } from "../art/Leaf";
 import { Receipt } from "../cart/ReviewOrder";
-import { isWarning } from "../dishes/DishCard";
+import { isWarning } from "../dishes/DishFrame";
 import { DishLink } from "../dishes/DishLink";
 import { isOver, useLiveOrder } from "../orders/live";
 import { Road } from "../orders/Road";
@@ -162,25 +162,28 @@ const OnALeaf = ({ dishes }: { dishes: PlannedDish[] }) => (
 );
 
 /** The buttons only say yes or no for the person. The server reads the word and decides. */
-export const PreviewCard = ({ preview, canAnswer }: { preview: Preview; canAnswer: boolean }) => (
-  <div className="animate-rise rounded-2xl bg-white p-4 text-ink">
-    <Receipt preview={preview} />
-    <p className="mt-3 font-semibold">
-      {preview.is_second_check
-        ? "This is a big order, so I ask twice. Are you sure?"
-        : "Shall I place this order?"}
-    </p>
-    {canAnswer && (
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button look="main" className="flex-1" onClick={() => ask("Yes")}>
-          Yes, order for {rupees(preview.total)}
-        </Button>
-        <Button onClick={() => ask("Not now")}>Not now</Button>
-      </div>
-    )}
-    {canAnswer && !preview.is_second_check && <QuickChanges />}
-  </div>
-);
+export function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswer: boolean }) {
+  const together = useTogether();
+  return (
+    <div className="animate-rise rounded-2xl bg-white p-4 text-ink">
+      <Receipt preview={preview} people={canAnswer ? together?.people : undefined} />
+      <p className="mt-3 font-semibold">
+        {preview.is_second_check
+          ? "This is a big order, so I ask twice. Are you sure?"
+          : "Shall I place this order?"}
+      </p>
+      {canAnswer && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button look="main" className="flex-1" onClick={() => ask("Yes")}>
+            Yes, order for {rupees(preview.total)}
+          </Button>
+          <Button onClick={() => ask("Not now")}>Not now</Button>
+        </div>
+      )}
+      {canAnswer && !preview.is_second_check && <QuickChanges />}
+    </div>
+  );
+}
 
 /** What people most often want to change. Each button says it for them. */
 function QuickChanges() {

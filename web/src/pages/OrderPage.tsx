@@ -3,11 +3,12 @@ import { ArrowLeft, Check, MapPin } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, call } from "../api/client";
-import { queries, showCart, showOrder, useCart } from "../api/queries";
+import { queries, showCart, showOrder, useCart, usePeople } from "../api/queries";
 import type { Order, Refilled } from "../api/types";
 import { IN_TURN, useOrderAgain } from "../cart/change";
 import { isOver, useLiveOrder } from "../orders/live";
 import { Road } from "../orders/Road";
+import { Places } from "../together/Places";
 import { AskFirst } from "../ui/AskFirst";
 import { Button } from "../ui/Button";
 import { headline, rupees, stageOf, STATUS, when } from "../ui/format";
@@ -100,12 +101,30 @@ function Details({ order }: { order: Order }) {
           {isOver(order) && <Again order={order} />}
         </section>
       </div>
+      <WhoGetsWhat order={order} />
       {!isOver(order) && (
         <p className="mt-4 text-center text-sm text-muted">
           This page follows your order by itself. Twiggy is a demo, so its clock runs faster.
         </p>
       )}
     </>
+  );
+}
+
+/** Only of an order that friends had a part in. */
+function WhoGetsWhat({ order }: { order: Order }) {
+  const { data: people } = usePeople(order.order_id);
+  if (!people?.length) return null;
+  return (
+    <section
+      aria-labelledby="who-gets-what"
+      className="mt-4 overflow-hidden rounded-3xl bg-leaf-900 px-4 pt-6 pb-3 text-white shadow-card sm:px-7"
+    >
+      <h2 id="who-gets-what" className="mb-2 text-xl font-bold">
+        Who gets what
+      </h2>
+      <Places people={people} isOpen={false} />
+    </section>
   );
 }
 

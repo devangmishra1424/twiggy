@@ -78,21 +78,30 @@ test("a review waits for what was tapped just before it", async ({ logIn, page, 
   await expect(page.getByRole("dialog")).toHaveCount(1);
 });
 
-test("a cart that changed elsewhere needs a new look", async ({ logIn, page, expected }) => {
-  expected.push(/409/);
-  const user = await logIn();
-  const dish = await fillCart(user);
-  await page.goto("/cart");
-  await page.getByRole("button", { name: "Review order" }).first().click();
-  await expect(review(page)).toContainText(`1 x ${dish.name}`);
-  await user.post("/api/cart", { dish_id: dish.dish_id, quantity: 3, mode: "set" });
-  await review(page)
-    .getByRole("button", { name: /^Place order/ })
-    .click();
-  await expect(review(page).getByRole("alert")).toContainText("This is the order as it is now.");
-  await expect(review(page)).toContainText(`3 x ${dish.name}`);
-  expect(await user.orders()).toEqual([]);
-});
+for (const hears of [true, false])
+  test(`a cart that changed elsewhere needs a new look, ${hears ? "which comes by itself" : "also if the page didn't hear of it"}`, async ({
+    logIn,
+    page,
+    expected,
+  }) => {
+    expected.push(/409/, /ERR_FAILED/);
+    const user = await logIn();
+    const dish = await fillCart(user);
+    if (!hears) await page.route("/api/cart/live", (route) => route.abort());
+    await page.goto("/cart");
+    await page.getByRole("button", { name: "Review order" }).first().click();
+    await expect(review(page)).toContainText(`1 x ${dish.name}`);
+    await user.post("/api/cart", { dish_id: dish.dish_id, quantity: 3, mode: "set" });
+    if (!hears)
+      await review(page)
+        .getByRole("button", { name: /^Place order/ })
+        .click();
+    await expect(review(page).getByRole(hears ? "status" : "alert")).toContainText(
+      "This is the order as it is now.",
+    );
+    await expect(review(page)).toContainText(`3 x ${dish.name}`);
+    expect(await user.orders()).toEqual([]);
+  });
 
 test("without a connection it says so, and goes on when it is back", async ({
   logIn,
@@ -267,7 +276,7 @@ test("a connection that dies without a sign is noticed", async ({ logIn, page })
   await page.addInitScript(() => {
     const real = window.fetch;
     window.fetch = (input, init) => {
-      if (!String(input).endsWith("/live")) return real(input, init);
+      if (!/orders.*live$/.test(String(input))) return real(input, init);
       window.fetch = real;
       return Promise.resolve(new Response(new ReadableStream())); // open, and silent for ever
     };

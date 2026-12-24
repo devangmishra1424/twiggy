@@ -96,9 +96,8 @@ test("a login that is no longer valid leads to the start page, and says why", as
 }) => {
   expected.push(/401/);
   const user = await logIn();
-  await page.goto("/orders", { waitUntil: "networkidle" });
   await user.post("/api/auth/logout").catch(() => {}); // on another device, say
-  await page.reload();
+  await page.goto("/orders");
   await expect(page.getByRole("alert")).toContainText("log in again");
 });
 

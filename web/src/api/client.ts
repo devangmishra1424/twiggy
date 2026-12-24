@@ -21,16 +21,21 @@ export class ApiError extends Error {
   }
 }
 
+interface How {
+  signal?: AbortSignal;
+  /** Another token than that of the login, such as a friend's. Null for none at all. */
+  as?: string | null;
+}
+
 /** The reply as it is, also for the streams. */
 export async function send(
   method: string,
   path: string,
   body?: unknown,
-  signal: AbortSignal = AbortSignal.timeout(LONGEST_WAIT),
+  { signal = AbortSignal.timeout(LONGEST_WAIT), as = token.get() }: How = {},
 ): Promise<Response> {
-  const mine = token.get();
   const headers: Record<string, string> = {};
-  if (mine) headers.Authorization = `Bearer ${mine}`;
+  if (as) headers.Authorization = `Bearer ${as}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
   let reply: Response;
@@ -42,7 +47,7 @@ export async function send(
   if (reply.ok) return reply;
 
   const refusal = (await reply.json().catch(() => null))?.error;
-  if (reply.status === 401 && mine && mine === token.get()) {
+  if (reply.status === 401 && as && as === token.get()) {
     setToken(null, "Your login is no longer valid. Please log in again.");
   }
   throw new ApiError(
@@ -52,8 +57,8 @@ export async function send(
   );
 }
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const reply = await send(method, path, body);
+export async function call<T>(method: string, path: string, body?: unknown, how?: How): Promise<T> {
+  const reply = await send(method, path, body, how);
   return reply.status === 204 ? (undefined as T) : reply.json();
 }
 
@@ -66,6 +71,8 @@ async function inTime<T>(work: Promise<T>): Promise<T> {
   return Promise.race([work, silence]).finally(() => window.clearTimeout(timer));
 }
 
+const DATA = "data: "; // Everything else is only a sign that the connection still works.
+
 /** Server-sent events, one JSON object each. `EventSource` can't send our token, so by hand. */
 export async function* readEvents<T>(reply: Response): AsyncGenerator<T> {
   const reader = reply.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -76,7 +83,8 @@ export async function* readEvents<T>(reply: Response): AsyncGenerator<T> {
       if (done) return;
       const events = (waiting + value).split("\n\n");
       waiting = events.pop()!;
-      for (const event of events) yield JSON.parse(event.replace(/^data: /, ""));
+      for (const event of events)
+        if (event.startsWith(DATA)) yield JSON.parse(event.slice(DATA.length));
     }
   } finally {
     reader.cancel().catch(() => {}); // when nobody reads on

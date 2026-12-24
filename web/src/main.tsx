@@ -5,7 +5,7 @@ import "@fontsource-variable/baloo-2";
 import "./index.css";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 
@@ -32,9 +32,23 @@ const Inside = () => (token.use() ? <Shell /> : <Start />);
 const Door = ({ to: Form }: { to: typeof LogIn }) =>
   token.use() ? <Navigate to="/" replace /> : <Form />;
 
+/** Only for friends with a link, so nobody else has to load it. */
+const TogetherPage = lazy(async () => ({
+  default: (await import("./pages/TogetherPage")).TogetherPage,
+}));
+
 const router = createBrowserRouter([
   { path: "/login", element: <Door to={LogIn} />, errorElement: <Broken /> },
   { path: "/signup", element: <Door to={SignUp} />, errorElement: <Broken /> },
+  {
+    path: "/together/:code",
+    element: (
+      <Suspense>
+        <TogetherPage />
+      </Suspense>
+    ),
+    errorElement: <Broken />,
+  },
   {
     element: <Inside />,
     errorElement: <Broken />,

@@ -1,9 +1,9 @@
 import { Bike, ChefHat, House } from "lucide-react";
 
-import type { Order } from "../api/types";
+import type { OrderProgress } from "../api/types";
 
 /** The way from the kitchen to the door. The scooter only leaves when the food does. */
-export function Road({ order }: { order: Order }) {
+export function Road({ order }: { order: OrderProgress }) {
   const left = order.timeline.find((step) => step.status === "OUT_FOR_DELIVERY")?.at_minute ?? 0;
   const now = order.eta_minutes - order.minutes_left;
   const way = order.status === "DELIVERED" ? 1 : (now - left) / (order.eta_minutes - left);

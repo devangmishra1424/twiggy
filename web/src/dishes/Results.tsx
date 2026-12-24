@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { useMe } from "../api/queries";
 import type { CatalogueDish, DishMatches, Restaurant } from "../api/types";
 import { Button } from "../ui/Button";
 import { count, groupBy, kindOf } from "../ui/format";
@@ -31,6 +32,7 @@ interface ResultsProps {
 }
 
 export function Results({ dishes, restaurants, matches }: ResultsProps) {
+  const { data: me } = useMe();
   const [address, changeAddress] = useAddress();
   const filters = readFilters(address);
   const sort = readSort(address);
@@ -61,7 +63,7 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
           </DishGrid>
         )
       ) : (
-        <FilterBar dishes={found} left={shown.length}>
+        <FilterBar dishes={found} left={shown.length} budget={me?.budget}>
           <Toggle
             on={showsPlaces}
             onChange={(isOn) =>

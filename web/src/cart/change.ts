@@ -1,20 +1,15 @@
 /** Changing the cart. The number on the screen follows the finger, and the server has the last word. */
 
-import { useMutation, useMutationState } from "@tanstack/react-query";
+import { useMutation, type MutateOptions } from "@tanstack/react-query";
 
 import { ApiError, call } from "../api/client";
 import { queries, showCart, useCart } from "../api/queries";
 import type { Cart, Meal, Order, Refilled } from "../api/types";
 import { store } from "../store";
 import { sayProblem } from "../ui/notice";
+import { isOvertaken, tappedNow, useTapped, type Tap } from "./taps";
 
-export const MOST_PORTIONS = 50;
-
-interface Change {
-  dish_id: string;
-  quantity: number;
-  start_new_cart?: boolean;
-}
+type Change = Tap & { start_new_cart?: boolean };
 
 /** Set while someone has to decide whether the cart that they have can go. */
 export const deciding = store<{ question: string; yes: string; go: () => void } | null>(null);
@@ -22,7 +17,7 @@ export const deciding = store<{ question: string; yes: string; go: () => void } 
 /** Set while the last look before ordering is open. */
 export const reviewing = store<{ leftOut: string[] } | null>(null);
 
-const KEY = ["change-cart"];
+const KEY = "change-cart";
 
 /** What changes or reads the cart runs one after the other. So after five quick taps the last one
  * counts, and a review that is opened right after them shows it. */
@@ -30,11 +25,11 @@ export const IN_TURN = { id: "cart" };
 
 export function useCartChange() {
   const { mutate } = useMutation({
-    mutationKey: KEY,
+    mutationKey: [KEY],
     scope: IN_TURN,
     mutationFn: async (change: Change) => {
       const cart = queries.getQueryData<Cart>(["cart"]);
-      if (cart && isOutdated(change)) return cart;
+      if (cart && isOvertaken(KEY, change)) return cart;
       return call<Cart>("POST", "/api/cart", { ...change, mode: "set" });
     },
     onSuccess: showCart,
@@ -48,34 +43,20 @@ export function useCartChange() {
       else sayProblem(error);
     },
   });
-  return mutate;
+  return (change: Omit<Change, "seen">, then?: MutateOptions<Cart, Error, Change>) => {
+    const cart = queries.getQueryData<Cart>(["cart"]);
+    const seen = tappedNow(KEY, change.dish_id) ?? portionsOf(cart, change.dish_id);
+    mutate({ ...change, seen }, then);
+  };
 }
 
-/** The changes that the server has not answered yet, the oldest first. */
-const WAITING = { mutationKey: KEY, status: "pending" } as const;
-
-/** Whether the same dish was tapped again while this change waited for its turn. Each change sends
- * the whole number, so only the newest one matters. */
-function isOutdated(change: Change): boolean {
-  const waiting = queries.getMutationCache().findAll(WAITING);
-  const place = waiting.findIndex((mutation) => mutation.state.variables === change);
-  return waiting
-    .slice(place + 1)
-    .some((later) => (later.state.variables as Change).dish_id === change.dish_id);
-}
+const portionsOf = (cart: Cart | undefined, dishId: string) =>
+  cart?.items.find((line) => line.dish_id === dishId)?.quantity ?? 0;
 
 /** What was tapped last, or else what the server knows. */
 export function useQuantity(dishId: string): number {
   const { data: cart } = useCart();
-  const tapped = useMutationState({
-    filters: WAITING,
-    select: (mutation) => mutation.state.variables as Change,
-  });
-  return (
-    tapped.findLast((change) => change.dish_id === dishId)?.quantity ??
-    cart?.items.find((line) => line.dish_id === dishId)?.quantity ??
-    0
-  );
+  return useTapped(KEY, dishId) ?? portionsOf(cart, dishId);
 }
 
 /** Puts the dishes of a past order into the cart, and opens the last look at them. */

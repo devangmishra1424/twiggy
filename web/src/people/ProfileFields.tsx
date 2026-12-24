@@ -38,6 +38,15 @@ interface Props {
   onChange: (changed: Partial<ProfileForm>) => void;
 }
 
+export type Food = Pick<ProfileForm, "diet" | "allergens">;
+
+interface FoodProps {
+  form: Food;
+  onChange: (changed: Partial<Food>) => void;
+  /** What an allergy does. */
+  hint?: string;
+}
+
 export const HEADING = "mb-3 font-display text-xl font-bold";
 
 const PICTURES: Record<Diet, string> = {
@@ -47,7 +56,11 @@ const PICTURES: Record<Diet, string> = {
   nonveg: "Fish Fry",
 };
 
-export function FoodFields({ form, onChange }: Props) {
+export function FoodFields({
+  form,
+  onChange,
+  hint = "A dish with one of these can't be ordered, neither by you nor by Genie.",
+}: FoodProps) {
   const { data: meta } = useMeta();
   return (
     <>
@@ -76,9 +89,7 @@ export function FoodFields({ form, onChange }: Props) {
       </fieldset>
       <fieldset>
         <legend className={HEADING}>Any allergies?</legend>
-        <p className="-mt-2 mb-3 text-muted">
-          A dish with one of these can't be ordered, neither by you nor by Genie.
-        </p>
+        <p className="-mt-2 mb-3 text-muted">{hint}</p>
         <div className="flex flex-wrap gap-2">
           {meta?.allergens.map((allergen) => (
             <Toggle

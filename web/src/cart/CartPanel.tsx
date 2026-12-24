@@ -1,10 +1,13 @@
-import { Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Plus, ShoppingBag, Trash2, UsersRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 
-import { useCart } from "../api/queries";
-import type { Cart, CartLine } from "../api/types";
+import { useCart, useTogether } from "../api/queries";
+import type { Cart, CartLine, Person } from "../api/types";
 import { DishLink } from "../dishes/DishLink";
+import { ForWhom } from "../together/ForWhom";
+import { useShare } from "../together/share";
+import { Strip } from "../together/Strip";
 import { Button } from "../ui/Button";
 import { count, listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
@@ -20,6 +23,8 @@ interface Props {
 /** The same cart that Genie and every MCP client work on. */
 export function CartPanel({ isAside = false }: Props) {
   const { data: cart, error, refetch } = useCart();
+  const together = useTogether();
+  const share = useShare();
   const change = useCartChange();
   const [emptied, setEmptied] = useState<CartLine[]>([]);
   if (emptied.length > 0 && cart?.items.length) setEmptied([]); // there is something new in it
@@ -50,19 +55,26 @@ export function CartPanel({ isAside = false }: Props) {
           <div className="loading m-4 h-6" />
         )
       ) : cart.items.length === 0 ? (
-        <p className="flex items-center gap-3 px-5 py-4 text-muted">
-          <ShoppingBag className="size-5 text-leaf-600" aria-hidden />
-          Your cart is empty.
-          {emptied.length > 0 && (
-            <button
-              type="button"
-              onClick={undo}
-              className="-my-2 ml-auto rounded-full px-3 py-2 font-semibold text-leaf-700 underline underline-offset-2 hover:bg-leaf-100"
-            >
-              Undo
-            </button>
+        <>
+          <p className="flex items-center gap-3 px-5 py-4 text-muted">
+            <ShoppingBag className="size-5 text-leaf-600" aria-hidden />
+            Your cart is empty.
+            {emptied.length > 0 && (
+              <button
+                type="button"
+                onClick={undo}
+                className="-my-2 ml-auto rounded-full px-3 py-2 font-semibold text-leaf-700 underline underline-offset-2 hover:bg-leaf-100"
+              >
+                Undo
+              </button>
+            )}
+          </p>
+          {together && (
+            <div className="-mt-3 mb-3 flex flex-col">
+              <Strip together={together} />
+            </div>
           )}
-        </p>
+        </>
       ) : (
         <>
           <header className="flex items-start gap-3 pt-3 pr-3 pl-5">
@@ -85,6 +97,17 @@ export function CartPanel({ isAside = false }: Props) {
                   <Plus className="size-3.5" aria-hidden />
                   Add more
                 </Link>
+                {!together && (
+                  <button
+                    type="button"
+                    aria-disabled={share.isPending}
+                    onClick={() => share.isPending || share.mutate(undefined)}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-leaf-700 hover:underline aria-disabled:opacity-60"
+                  >
+                    <UsersRound className="size-3.5" aria-hidden />
+                    Order together
+                  </button>
+                )}
               </p>
             </div>
             <button
@@ -97,7 +120,8 @@ export function CartPanel({ isAside = false }: Props) {
               <Trash2 className="size-4" aria-hidden />
             </button>
           </header>
-          <Lines cart={cart} />
+          {together && <Strip together={together} />}
+          <Lines cart={cart} people={together?.people} />
           <Total cart={cart} />
         </>
       )}
@@ -105,7 +129,7 @@ export function CartPanel({ isAside = false }: Props) {
   );
 }
 
-const Lines = ({ cart }: { cart: Cart }) => (
+const Lines = ({ cart, people }: { cart: Cart; people?: Person[] }) => (
   <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5 [@container(height<31rem)]:hidden">
     {cart.items.map((line) => (
       <li key={line.dish_id} className="flex items-center gap-3 py-2">
@@ -114,6 +138,7 @@ const Lines = ({ cart }: { cart: Cart }) => (
           <DishLink id={line.dish_id} className="font-semibold underline-offset-2 hover:underline">
             {line.name}
           </DishLink>
+          <ForWhom dishId={line.dish_id} people={people} />
           <p className="text-sm text-muted tabular-nums">{rupees(line.line_total)}</p>
         </div>
         <AddToCart dish={line} size="small" />

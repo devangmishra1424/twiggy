@@ -96,16 +96,24 @@ export const test = base.extend<Fixtures>({
   expected: async ({}, use) => use([]),
   staysWhole: [
     async ({ page, expected }, use) => {
-      const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+      const check = watch(page, expected);
       await use();
-      expect(errors.filter((error) => !expected.some((one) => one.test(error)))).toEqual([]);
-      // If anything sticks out, a phone makes the whole page wider, and its dialogs too.
-      if (page.url() === "about:blank") return;
-      const { width } = page.viewportSize()!;
-      expect(await page.evaluate(() => window.innerWidth), "width of the page").toBe(width);
+      await check();
     },
     { auto: true },
   ],
 });
+
+/** Returns what to do at the end: to see that the page had no errors and still fits the screen. */
+export function watch(page: Page, expected: RegExp[]) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  return async () => {
+    expect(errors.filter((error) => !expected.some((one) => one.test(error)))).toEqual([]);
+    // If anything sticks out, a phone makes the whole page wider, and its dialogs too.
+    if (!(await page.locator("#root").count())) return; // the test never opened the app
+    const { width } = page.viewportSize()!;
+    expect(await page.evaluate(() => window.innerWidth), "width of the page").toBe(width);
+  };
+}

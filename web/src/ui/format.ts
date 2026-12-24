@@ -1,6 +1,6 @@
 /** How things are written on every screen. */
 
-import type { CartLine, Diet, Order, OrderStatus } from "../api/types";
+import type { CartLine, Diet, OrderProgress, OrderStatus } from "../api/types";
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
@@ -49,13 +49,14 @@ export const inWords = (lines: CartLine[]) =>
 export const kindOf = (dish: string) => dish.replace(/ \(.*\)$/, "");
 
 /** How long it still takes, for the top of a page. */
-export function headline({ status, minutes_left }: Order): string {
+export function headline({ status, minutes_left }: OrderProgress): string {
   if (status === "DELIVERED") return "Enjoy your meal!";
   if (status === "CANCELLED") return "This order was cancelled";
   return minutes_left > 0 ? `About ${count(minutes_left, "minute")} to go` : "Any moment now";
 }
 
-export function stageOf({ status, restaurant_name: place }: Order): string {
+/** Friends follow an order that goes to someone else. */
+export function stageOf({ status, restaurant_name: place }: OrderProgress, to = "you"): string {
   switch (status) {
     case "PLACED":
       return `Sent to ${place}`;
@@ -64,7 +65,7 @@ export function stageOf({ status, restaurant_name: place }: Order): string {
     case "PREPARING":
       return `${place} is cooking`;
     case "OUT_FOR_DELIVERY":
-      return "On its way to you";
+      return `On its way to ${to}`;
     case "DELIVERED":
       return `Delivered from ${place}`;
     case "CANCELLED":
@@ -89,10 +90,14 @@ const inIndia = (date: Date, parts: Intl.DateTimeFormatOptions) =>
 
 export const hourNow = () => Number(inIndia(new Date(), { hour: "numeric", hourCycle: "h23" }));
 
+/** "7:42 pm" */
+export const timeOf = (moment: string) =>
+  inIndia(new Date(moment), { hour: "numeric", minute: "2-digit" });
+
 /** "Today, 7:42 pm" or "21 Dec, 7:42 pm" */
 export function when(moment: string): string {
   const [date, now] = [new Date(moment), new Date()];
   const isToday = inIndia(date, { dateStyle: "short" }) === inIndia(now, { dateStyle: "short" });
   const day = isToday ? "Today" : inIndia(date, { day: "numeric", month: "short" });
-  return `${day}, ${inIndia(date, { hour: "numeric", minute: "2-digit" })}`;
+  return `${day}, ${timeOf(moment)}`;
 }

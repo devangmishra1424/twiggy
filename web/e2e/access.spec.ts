@@ -1,16 +1,9 @@
 /** For everyone: with a screen reader, without a mouse, and on a small screen. */
 
-import AxeBuilder from "@axe-core/playwright";
-import type { Page, Response } from "@playwright/test";
+import type { Response } from "@playwright/test";
 
+import { findings } from "./findings";
 import { expect, test } from "./user";
-
-/** What the axe rules find: contrast, names of buttons and fields, headings, landmarks and more. */
-async function findings(page: Page) {
-  await page.waitForTimeout(400); // until everything has faded in
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  return violations.map(({ id, nodes }) => [id, ...nodes.map((node) => node.html)].join("\n"));
-}
 
 const INSIDE = {
   "/": "Explore",

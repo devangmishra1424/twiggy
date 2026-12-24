@@ -36,7 +36,7 @@ export function Dialog({ title, onClose, children, actions, tint, picture, head 
       className={`w-full animate-rise overflow-hidden rounded-3xl bg-white shadow-lift max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none ${tint ? "max-w-2xl" : "max-w-lg"}`}
     >
       <div className="flex max-h-[88dvh] flex-col">
-        <header
+        <div
           className={`relative flex items-start justify-between gap-4 overflow-hidden px-5 pt-5 pb-4 sm:px-7 sm:pt-7 ${tint ?? ""}`}
         >
           {picture}
@@ -52,7 +52,7 @@ export function Dialog({ title, onClose, children, actions, tint, picture, head 
           >
             <X aria-hidden />
           </button>
-        </header>
+        </div>
         <div className={`overflow-y-auto px-5 pb-5 sm:px-7 ${tint ? "pt-5" : ""}`}>{children}</div>
         {actions && (
           <div className="z-10 flex flex-col gap-3 px-5 pb-5 shadow-[0_-0.5rem_0.5rem_white] sm:flex-row sm:px-7 sm:pb-7">

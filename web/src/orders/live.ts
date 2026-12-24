@@ -3,13 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { call, readEvents, send } from "../api/client";
+import { call } from "../api/client";
+import { follow } from "../api/live";
 import { queries, show, showOrder } from "../api/queries";
-import type { Order } from "../api/types";
+import type { Order, OrderProgress } from "../api/types";
 
-const AGAIN_AFTER = 3000;
-
-export const isOver = (order: Order) => ["DELIVERED", "CANCELLED"].includes(order.status);
+export const isOver = (order: OrderProgress) => ["DELIVERED", "CANCELLED"].includes(order.status);
 
 export function useLiveOrder(id: string) {
   const result = useQuery({
@@ -17,30 +16,30 @@ export function useLiveOrder(id: string) {
     queryFn: () => call<Order>("GET", `/api/orders/${id}`),
   });
   const isMoving = result.data ? !isOver(result.data) : false;
-
-  useEffect(() => {
-    if (!isMoving) return;
-    const stop = new AbortController();
-    void follow(id, stop.signal);
-    return () => stop.abort();
-  }, [id, isMoving]);
-
+  useEffect(() => (isMoving ? watch(id) : undefined), [id, isMoving]);
   return result;
 }
 
-async function follow(id: string, stop: AbortSignal) {
-  while (!stop.aborted) {
-    try {
-      const reply = await send("GET", `/api/orders/${id}/live`, undefined, stop);
-      for await (const order of readEvents<Order>(reply)) {
-        const before = queries.getQueryData<Order>(["order", id]);
-        if (order.status === before?.status) show(["order", id], order);
-        else showOrder(order); // the list of orders shows the status, too
-        if (isOver(order)) return;
-      }
-    } catch {
-      // The connection broke, or the server restarted. Another try costs nothing.
-    }
-    await new Promise((resolve) => setTimeout(resolve, AGAIN_AFTER));
-  }
+const watched = new Map<string, { places: number; stop: () => void }>();
+
+/** The same order can stand on a page and in the chat. One connection is enough for both. */
+function watch(id: string): () => void {
+  const one = watched.get(id) ?? {
+    places: 0,
+    stop: follow<Order>(`/api/orders/${id}/live`, { take: (order) => take(id, order) }),
+  };
+  one.places += 1;
+  watched.set(id, one);
+  return () => {
+    one.places -= 1;
+    if (one.places) return;
+    one.stop();
+    watched.delete(id);
+  };
+}
+
+function take(id: string, order: Order) {
+  const before = queries.getQueryData<Order>(["order", id]);
+  if (order.status === before?.status) show(["order", id], order);
+  else showOrder(order); // the list of orders shows the status, too
 }

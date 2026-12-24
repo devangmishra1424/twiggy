@@ -22,12 +22,17 @@ export const say = (text: string) => show({ text, isProblem: false });
 export const sayProblem = (problem: Error) => show({ text: problem.message, isProblem: true });
 export const sayNothing = () => show(null);
 
+/** Something that others did. It must not hide why something of one's own didn't work. */
+export function mention(text: string) {
+  if (text && !shown.get()?.isProblem) say(text);
+}
+
 export function Notices() {
   const notice = shown.use();
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-36 z-50 flex justify-center px-4 lg:bottom-8"
+      className="pointer-events-none fixed inset-x-0 bottom-36 z-50 flex justify-center px-4 lg:bottom-8 [body:has([data-bar])_&]:bottom-24"
     >
       {notice && (
         <div

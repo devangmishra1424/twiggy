@@ -93,8 +93,8 @@ test("a dish from another restaurant asks before it empties the cart", async ({
   await add.click();
   await page.getByRole("button", { name: "Empty it and add this" }).click();
   await expect(user.card(second).getByRole("status")).toHaveText("1");
-  const now = await user.cart();
-  expect(now.items.map((line) => line.dish_id)).toEqual([second.dish_id]);
+  const inCart = async () => (await user.cart()).items.map((line) => line.dish_id);
+  await expect.poll(inCart).toEqual([second.dish_id]);
 });
 
 test("many quick taps end at the right number", async ({ logIn, page }) => {

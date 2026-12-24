@@ -47,7 +47,8 @@ export async function ask(message: string): Promise<boolean> {
   let isTaken = false;
   try {
     before ??= await fromServer();
-    const reply = await send("POST", "/api/chat", { message }, AbortSignal.timeout(LONGEST_ANSWER));
+    const signal = AbortSignal.timeout(LONGEST_ANSWER);
+    const reply = await send("POST", "/api/chat", { message }, { signal });
     isTaken = true;
     for await (const event of readEvents<ChatEvent>(reply)) {
       if (token.get() !== mine) return true; // logged out, and maybe in again as someone else

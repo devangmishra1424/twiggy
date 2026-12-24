@@ -7,6 +7,7 @@ import { leave, queries, show, useMe } from "../api/queries";
 import type { Profile } from "../api/types";
 import { FoodFields, formOf, PlaceFields, sent, type ProfileForm } from "../people/ProfileFields";
 import { Button } from "../ui/Button";
+import { copy, COPY_BY_HAND } from "../ui/copy";
 import { Field, INPUT } from "../ui/Field";
 import { say } from "../ui/notice";
 import { Loading, Problem } from "../ui/States";
@@ -134,14 +135,9 @@ function Copyable({ label, text }: { label: string; text: string }) {
   const [isCopied, setCopied] = useState(false);
   const box = useRef<HTMLPreElement>(null);
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      window.getSelection()?.selectAllChildren(box.current!);
-      say("Your browser doesn't allow this. The text is selected now, so you can copy it.");
-    }
+  async function take() {
+    if (await copy(text, box.current!)) setCopied(true);
+    else say(COPY_BY_HAND);
   }
 
   return (
@@ -154,7 +150,7 @@ function Copyable({ label, text }: { label: string; text: string }) {
         <button
           type="button"
           aria-label={`${isCopied ? "Copied" : "Copy"}: ${label}`}
-          onClick={copy}
+          onClick={take}
           className="rounded-xl p-2 hover:bg-white/10"
         >
           {isCopied ? (

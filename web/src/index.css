@@ -96,7 +96,7 @@
 
   dialog {
     margin: auto;
-    color: inherit;
+    color: var(--color-ink); /* also where it is opened from something dark */
   }
 
   button:not(:disabled),

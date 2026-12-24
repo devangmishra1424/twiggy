@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { Check, Clock, MapPin, TriangleAlert } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { ApiError, call } from "../api/client";
-import { queries, showOrder } from "../api/queries";
-import type { PlacedOrder, Preview } from "../api/types";
+import { queries, showOrder, useCart, useTogether } from "../api/queries";
+import type { CartLine, Person, PlacedOrder, Preview } from "../api/types";
+import { ForWhom } from "../together/ForWhom";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { listed, rupees } from "../ui/format";
@@ -15,6 +16,13 @@ import { IN_TURN } from "./change";
 
 /** The same id can be sent again. */
 const canRepeat = (error: Error) => !(error instanceof ApiError) || error.isTemporary;
+
+/** Whether both have the same portions of the same dishes. */
+const isSame = (one: CartLine[], other: CartLine[]) =>
+  one.length === other.length &&
+  one.every((line) =>
+    other.some((dish) => dish.dish_id === line.dish_id && dish.quantity === line.quantity),
+  );
 
 interface Props {
   /** What a past order had, and this one can't have. */
@@ -57,6 +65,23 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
 
   const shown = preview.data;
   const isBusy = place.isPending || preview.isPending;
+
+  // A friend can add something at this very moment. The server would refuse the old order, but
+  // nobody should have to press the button to learn that. One new look for each new cart, unless it
+  // is only empty because the order was placed and the reply has not arrived.
+  const mayBePlaced = place.isSuccess || (place.error && canRepeat(place.error));
+  const { data: cart } = useCart();
+  const together = useTogether();
+  const [isChanged, setChanged] = useState(false);
+  const lookedAt = useRef(0);
+  const isOld = cart && shown && !isBusy && !mayBePlaced && !isSame(shown.items, cart.items);
+  useEffect(() => {
+    if (!isOld || lookedAt.current === cart.version) return;
+    lookedAt.current = cart.version;
+    setChanged(true);
+    look();
+  }, [isOld, cart, look]);
+
   return (
     <Dialog
       title={shown?.is_second_check ? "Are you sure?" : "Your order"}
@@ -94,6 +119,11 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
                 : "This is the order as it is now."}
             </p>
           )}
+          {isChanged && !place.error && (
+            <p role="status" className="mb-4 rounded-xl bg-leaf-100 px-4 py-3">
+              Your cart has just changed. This is the order as it is now.
+            </p>
+          )}
           {leftOut.length > 0 && (
             <p className="mb-4 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
               Not like last time: {leftOut.join(" ")}
@@ -105,7 +135,7 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
               This is a big order, so we ask twice. Nothing is ordered yet.
             </p>
           )}
-          <Receipt preview={shown} onLeave={onClose} />
+          <Receipt preview={shown} people={together?.people} onLeave={onClose} />
         </>
       )}
     </Dialog>
@@ -114,11 +144,13 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
 
 interface ReceiptProps {
   preview: Preview;
+  /** Only while the cart is shared. */
+  people?: Person[];
   onLeave?: () => void;
 }
 
 /** What will be ordered. Genie shows the same. */
-export const Receipt = ({ preview, onLeave }: ReceiptProps) => (
+export const Receipt = ({ preview, people, onLeave }: ReceiptProps) => (
   <div>
     <p className="mb-2 font-semibold">{preview.restaurant_name}</p>
     <ul className="space-y-1.5">
@@ -127,6 +159,7 @@ export const Receipt = ({ preview, onLeave }: ReceiptProps) => (
           <VegMark type={line.veg_type} className="mt-1 size-3.5" />
           <span className="flex-1 leading-snug">
             {line.quantity} x {line.name}
+            <ForWhom dishId={line.dish_id} people={people} />
           </span>
           <span className="tabular-nums">{rupees(line.line_total)}</span>
         </li>
