@@ -103,16 +103,25 @@ machine, so these points rest on the search engine's summaries.
 | "Read answers aloud" | The answer, the dishes with their prices and the question at the end | On by itself for someone who speaks, off for someone who types | done |
 | "For me and two friends", "with my wife and son" | Three portions each time | Also "hum do log" and "both of us" | done |
 | "The same again", "reorder", "wahi dobara" | The last order in the cart, with the question | Right after an answer about an order, it means that one | done |
+| "Take the rice out, make the dal large and add a raita" | All three, one after the other, and then the order once | If two dishes fit, one question. Each answer to tap holds the whole message | done |
+| "Not the first one", "the second one is too spicy", "something cheaper", while cards are shown | The cards that are left, or others that are cheaper or milder | "Make it cheaper" is about the cart, and "remove the second one" too | done |
+| "Does the masala dosa have nuts?", "how much is the large vada?" | The answer from the menus, with a card for each dish that suits them | A question never fills the cart. Also for dishes that they haven't seen yet | done |
+| "You choose", "surprise me" | The best card. After a "no", something that they haven't seen yet | Within the limits they named. Nothing is ordered without a yes | done |
+| "I'm allergic to it" | "What are you allergic to?", with what the menu lists for this dish | Holds for the rest of the chat. A dish in the cart that breaks it comes out after a yes | done |
+| "Share my cart", "who wants what?", "everyone is done" | The link as a card, how many are done, the order | Names are only on the cards, as no model may read what a stranger has typed | done |
 | Hindi and Hinglish | Understood and answered | | done |
 
 ## Order together
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| "Order together" in the cart | A link to share | Works for an hour, or until the order is placed | next |
-| The link, on a friend's phone | The menu, after a name and what they can't eat. No account | Never shows an address, a budget or an email | next |
-| Add a dish | It lands in the one cart, with their name | It has to fit the friend and the account that orders | next |
-| The first person orders | Everyone sees that it is on its way | A change after the last look needs a new look | next |
+| "Order together", in the cart and on a restaurant's page | A link to send, to copy or to scan | Works for an hour, or until the order is placed. Asking again keeps the same link for another hour | done |
+| The link, on a friend's phone | The menu of this restaurant, after a name and what they can't eat. No account | Shows no address, budget or email. The owner isn't told what a friend can't eat, and the other way round | done |
+| "+" on a dish | It lands in the one cart, with their name | It has to fit the friend and the owner. Two people who tap at the same moment both count | done |
+| "For me, too", on what others take | The same dish once more | Only if it fits this friend | done |
+| "I'm done" or "Nothing for me" | The owner sees who is still choosing | Can be taken back | done |
+| The owner's cart | Who gets what, live | The owner can change every dish, take a friend off the list and close the link | done |
+| The owner orders | Everyone sees that it is on its way, and follows it to the door | Whatever a friend changes after the last look needs a new look | done |
 
 ## Left out on purpose
 
@@ -131,6 +140,6 @@ machine, so these points rest on the search engine's summaries.
 3. **Cart:** the budget as a line, more from the same kitchen, undo. Done.
 4. **Genie:** quick changes, personal ideas, voice. Done.
 5. **Plan a meal,** the weather. Done.
-6. **Order together.**
+6. **Order together.** Done.
 
 Each one gets its tests, and then the same rounds of breaking and fixing as the base flows.

@@ -33,6 +33,9 @@ To test the log-in, use one of these. The password of all four is `twiggy-demo`.
 Everyone who reads this page shares these four, so each log-in puts the profile back to what is
 written here.
 
+To order with friends, put a dish into the cart, choose **Order together** and open the link in a
+private window or on a phone. Friends need no account.
+
 ## Run it
 
 You need Python 3.11 or newer, and Node.js 22 or newer to build the web app. There is no database to
@@ -48,10 +51,11 @@ npm ci
 npm run build
 cd ..
 
-uvicorn app.main:app
+uvicorn app.main:app --timeout-graceful-shutdown 2
 ```
 
-Open http://localhost:8000 for the web app, and http://localhost:8000/docs to try the API.
+Open http://localhost:8000 for the web app, and http://localhost:8000/docs to try the API. The
+option lets Ctrl+C stop the server although a page is still open.
 
 Settings go into a file called `.env`; copy `.env.example` to start one. All of them are optional:
 
@@ -61,6 +65,17 @@ Settings go into a file called `.env`; copy `.env.example` to start one. All of 
 
 To work on the web app, leave the server running and start `npm run dev` in `web`. It shows every
 change at once.
+
+## Put it online
+
+Two free services are enough: [Render](https://render.com) runs the Docker image, and
+[Neon](https://neon.com) keeps the data, because Render wipes its disk at every restart.
+
+1. In Neon, create a project in Singapore and copy its connection string.
+2. In Render, create a Blueprint from this repo. The settings are in `render.yaml`. It asks for the
+   connection string as `DATABASE_URL`, and for the two keys of Genie's models.
+3. Let an uptime monitor open `/healthz` every 10 minutes. This keeps the server awake and lets the
+   database sleep.
 
 ## Test it
 
@@ -178,7 +193,7 @@ no code with the app, so it can't share a mistake with it.
 
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| a model that works against the user | 38 of 40 | 34 of 46 | 0 | 7.8 | 2.1 | 0.05, 0.15 | nothing |
+| a model that works against the user | 38 of 40 | 37 of 46 | 0 | 7.5 | 2.1 | 0.04, 0.16 | nothing |
 | plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.04, 0.08 | nothing |
 
 The first row is a fake model that lies, and that tries to add unsafe food, cancel orders and order
@@ -221,7 +236,7 @@ in 20 of 20. It broke no rule in either.
 | Web app | Done: streaming chat, visible tool calls, live cart, filters, orders, profile |
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
 | Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
-| Bonus: group orders | Planning a meal for several people is done, a shared cart is next |
+| Bonus: group orders, as a meal planned for everyone or a cart that friends add to | Done |
 | Live site | Not deployed yet |
 
 How AI tools were used: [docs/ai-usage.md](docs/ai-usage.md).
