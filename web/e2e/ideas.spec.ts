@@ -58,6 +58,26 @@ test("no ideas for what this person can't have", async ({ logIn, page }) => {
   await expect(ideas).toContainText("Ask Genie");
 });
 
+test("a mild day has its weather and a search too", async ({ logIn, page }) => {
+  await logIn();
+  await page.route("**/api/ideas", (route) =>
+    route.fulfill({
+      json: {
+        weather: { kind: null, says: "It's 26° in Bengaluru" },
+        searches: ["Street food for this weather"],
+        messages: ["Surprise me"],
+      },
+    }),
+  );
+  await page.goto("/");
+  const food = page.getByRole("main");
+  await expect(food.getByText("It's 26° in Bengaluru")).toBeVisible();
+  await expect(food.getByRole("link", { name: "Weather data from MET Norway" })).toBeVisible();
+  await food.getByRole("button", { name: "Street food for this weather" }).click();
+  await expect(page.getByText("I understood: street food")).toBeVisible();
+  await expect(page.getByRole("article").first()).toContainText(/Bhel|Dabeli|Pav|Puri|Roll|Vada/);
+});
+
 test("searches for the weather", async ({ logIn, page }) => {
   await logIn({ diet: "veg" });
   const forTheRain = "Hot and crispy for the rain";

@@ -96,7 +96,8 @@ async def test_one_request_for_each_city_and_nothing_about_anyone(service):
         (hour("fog"), None, "It's 26° in Bengaluru"),
         (hour(degrees=33, feels=34), "heat", "It's 33° in Bengaluru"),
         (hour(degrees=33, feels=33.9), None, "It's 33° in Bengaluru"),
-        (hour(degrees=19.2, feels=18), "cold", "It's 19° in Bengaluru"),
+        (hour(degrees=21.2, feels=20), "cold", "It's 21° in Bengaluru"),
+        (hour(degrees=21.2, feels=20.1), None, "It's 21° in Bengaluru"),
         (hour("snow", -0.4, -3), "cold", "It's 0° in Bengaluru"),
     ],
 )
@@ -274,7 +275,7 @@ async def test_without_such_weather_everything_stays(new_user, run, outside, mon
     outside(None, 26)
     dishes, _, note = await names(run, user, "something for this weather")
     assert dishes == every
-    assert note.startswith("It's 26° in Bengaluru, says MET Norway. Any food will do.")
+    assert note.startswith("It's 26° in Bengaluru, says MET Norway. That goes with any food.")
 
 
 async def test_what_they_name_counts_more(new_user, run):

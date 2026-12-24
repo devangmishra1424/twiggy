@@ -1,6 +1,6 @@
 /** Searches that suit the weather, the hour and this person. */
 
-import { CloudRain, Sun, ThermometerSnowflake } from "lucide-react";
+import { CloudRain, Sun, Thermometer, ThermometerSnowflake } from "lucide-react";
 
 import { useIdeas } from "../api/queries";
 
@@ -10,10 +10,10 @@ export function TryThis({ search }: { search: (words: string) => void }) {
   const { data: ideas } = useIdeas();
   if (!ideas) return null;
   const outside = ideas.weather;
-  const Icon = outside && ICONS[outside.kind];
+  const Icon = outside?.kind ? ICONS[outside.kind] : Thermometer;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 pl-5 text-sm text-muted">
-      {Icon ? (
+      {outside ? (
         <p className="py-1 text-ink max-sm:w-full">
           <Icon className="mr-1.5 inline size-4.5 align-text-bottom text-leaf-600" aria-hidden />
           {outside.says}

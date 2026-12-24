@@ -18,6 +18,7 @@ _FOR_THE_WEATHER = {
     "rain": ["Hot and crispy for the rain", "Something hot for the rain"],
     "heat": ["Something cool for this heat"],
     "cold": ["Something warm for this cold"],
+    None: ["Street food for this weather", "Biryani for this weather"],  # a mild day
 }
 _FOR_THE_HOUR = {
     "breakfast": ["A light breakfast"],
@@ -35,12 +36,12 @@ _SEARCHES = 4
 
 
 class Outside(BaseModel):
-    kind: moods.Weather
+    kind: moods.Weather | None  # null on a mild day
     says: str  # "It's raining in Pune, 21°"
 
 
 class Ideas(BaseModel):
-    weather: Outside | None  # only if there is food for it
+    weather: Outside | None  # null if nobody knows
     searches: list[str]  # for the search box
     messages: list[str]  # for Genie
 
@@ -53,13 +54,13 @@ async def ideas(session: AsyncSession, user: User) -> Ideas:
 
     taste = await recommend.taste_of(session, user)
     outside = weather.now_in(user.city)
-    for_the_weather = good(_FOR_THE_WEATHER.get(taste.weather, []))
+    for_the_weather = good(_FOR_THE_WEATHER[outside.kind]) if outside else []
     for_the_hour = good(_FOR_THE_HOUR[taste.meal])
     under = min(_SPICY_UNDER, user.budget or _SPICY_UNDER)
     spicy = good([f"Spicy under {rupees(under)}"])
     now = [*for_the_weather, *for_the_hour, *spicy]
     return Ideas(
-        weather=Outside(kind=outside.kind, says=str(outside)) if for_the_weather else None,
+        weather=Outside(kind=outside.kind, says=str(outside)) if outside else None,
         searches=now + good(_AT_ANY_TIME, _SEARCHES - len(now)),
         messages=[
             *["My usual"] * bool(taste.dishes),

@@ -113,7 +113,8 @@ export interface Meals {
 
 /** What suits the weather, the hour and this person. */
 export interface Ideas {
-  weather: { kind: "rain" | "heat" | "cold"; says: string } | null;
+  /** The kind is null on a mild day. */
+  weather: { kind: "rain" | "heat" | "cold" | null; says: string } | null;
   searches: string[];
   /** For Genie. */
   messages: string[];

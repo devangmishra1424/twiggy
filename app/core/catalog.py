@@ -343,6 +343,7 @@ async def finds_something(session: AsyncSession, user: User) -> Callable[[str], 
 
     def finds(query: str) -> bool:
         wishes = understand(query)
+        _look_outside(wishes, user.city)
         fits = [
             o
             for o in about(options, wishes)
@@ -438,7 +439,7 @@ def _look_outside(w: Wishes, city: str) -> str | None:
     w.weather = outside.kind if outside else None
     if not outside:
         return f"The weather in {city} is not known right now."
-    return outside.and_who_says_so + ("" if outside.kind else " Any food will do.")
+    return outside.and_who_says_so + ("" if outside.kind else " That goes with any food.")
 
 
 def _only_veg(w: Wishes) -> None:

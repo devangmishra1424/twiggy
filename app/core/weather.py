@@ -30,8 +30,8 @@ READ_AGAIN = timedelta(hours=3)
 LOOK_AGAIN = timedelta(minutes=10)  # for a city whose forecast is old or missing
 TOO_OLD = timedelta(hours=24)
 _SERVICE = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
-# In °C, as it feels. Below 18 the south of India takes out its sweaters.
-_HOT, _COLD = 34, 18
+# In °C, as it feels. At 20 much of India takes out its sweaters.
+_HOT, _COLD = 34, 20
 _NOT_AS_EXPECTED = (ValueError, TypeError, LookupError, AttributeError, OverflowError)
 
 
