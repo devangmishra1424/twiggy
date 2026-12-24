@@ -1,6 +1,7 @@
 # Checklist
 
 The challenge's Round 2 brief, point by point: what it asks for, where we have it, and what proves it.
+Compared with the full text of the challenge's page and its rules on 24 December.
 
 - **brief** is `python -m evals.brief`. It goes through the points on a running app as a grader would,
   with nothing but HTTP, an MCP client and the dataset. We broke the app in nine ways to test it, and
@@ -14,11 +15,11 @@ CI runs all of them on every push.
 
 | Point | What is missing |
 | --- | --- |
-| Live site that works in a private window until 31 January | The first deploy. Everything for it is in `render.yaml` and the [README](../README.md#put-it-online) |
+| Live site that works in a private window until 31 January | A first version is online, but its database is emptied at each restart. It still needs Postgres, the two keys and the code from `main` |
 | Evals with the real models | Two keys, and two runs. The table in the README then gets their rows, with their cost |
 | Claude Desktop or Cursor | The brief asks for one real client, and MCP Inspector works. One of these two should be tried on the live address |
 | Voice, sharing and Safari on real phones | Tested in Chromium only, with a stand-in for the microphone |
-| Public repo, and the three-line summary | Both on the day we submit |
+| Public repo, and the three-line summary: what it does, how it is built, what comes next | Both on the day we submit |
 
 ## The contract with the automated tests
 
@@ -121,6 +122,9 @@ understand usual variants such as `id` or `qty`.
 | Rule | How we keep it |
 | --- | --- |
 | A new repo, begun after 21 December | The first commit is from 22 December |
-| The history is read | Small commits, each with its reason. Nothing is squashed |
+| The history is read, and commits are spread over the days | Small commits on each day, each with its reason. Nothing is squashed |
+| No secrets in the repo or its history | None in any version of any file, looked through on 24 December |
 | Any AI tool is allowed, and its use is told | [AI usage log](../README.md#ai-usage-log), and every commit names Claude where it took part |
 | No copied or shared code | Everything was written in this repo. The repo is private until we submit |
+| What was submitted can't be changed | Both links are opened in a private window first |
+| The challenge's page says 27 December, its rules say 26 December | We submit by the 26th |

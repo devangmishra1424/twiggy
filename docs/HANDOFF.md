@@ -21,21 +21,24 @@ Windows, and 124 browser tests pass on a wide screen and on a phone. In the eval
 solve all 86 conversations, and a model that works against the user breaks no rule. `python -m
 evals.brief` goes through 29 points of the challenge's brief on the running app, and all of them hold.
 
-**Not done:** a run with Gemini and Groq, the first deploy, and everything that needs a real phone. The
-plan is in [PLAN.md](PLAN.md).
+**Online for a first look:** https://twiggy-ddhz.onrender.com, the Render service `twiggy`. It runs this
+branch with a throwaway SQLite file, so every push to this branch and every restart empties it.
+
+**Not done:** a run with Gemini and Groq, a lasting database for the live site, and everything that
+needs a real phone. The plan is in [PLAN.md](PLAN.md).
 
 ## Next for Antigravity
 
-**First the challenge's page.** [CHECKLIST.md](CHECKLIST.md) was written from a summary of it. Copy the
-full text of the Round 2 page, its FAQs and the rules page, word for word, and give it to Devang (not
-into the repo). Devang decides after that when the rest starts:
+[CHECKLIST.md](CHECKLIST.md) is compared with the full text of the challenge's page now. Devang decides
+when the rest starts:
 
 1. `main` has this branch up to `f9e4ffe`. Merge the commits after it the same way, with a merge
    commit. If your local `twiggy.db` comes from an older version of this branch, delete it. The server
    makes a new one.
-2. Create a Neon project in Singapore. In Render, create a Blueprint from this repo (`render.yaml`).
-   Set `DATABASE_URL`, `GEMINI_API_KEY` and `GROQ_API_KEY` there. Check that no other free service
-   shares the 750 monthly hours.
+2. Create a Neon project in Singapore. In the Render service `twiggy`, set `DATABASE_URL`,
+   `GEMINI_API_KEY` and `GROQ_API_KEY` under Environment, and the branch to `main` under Settings. Don't
+   create a Blueprint, because that would be a second service with another address. All free services
+   of an account share 750 hours a month, so check that no other one is busy.
 3. Add an uptime monitor on `/healthz`, every 10 minutes.
 4. Put the same two keys into the local `.env`. Write down the real free limits that both consoles
    show (requests a minute, requests a day, tokens), because other websites disagree.
