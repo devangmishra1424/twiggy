@@ -25,8 +25,8 @@ evals.brief` goes through 29 points of the challenge's brief on the running app,
 Neon database and both keys. It runs this branch, so every push here restarts it, and a fix can be tried
 at once. A commit with `[skip deploy]` in its message changes nothing there.
 
-**Not done:** the evals with all the real models, an order from a real assistant, the weather on the
-live site, and everything that needs a real phone. The plan is in [PLAN.md](PLAN.md).
+**Not done:** the evals with Groq, an order from a real assistant, the weather on the live site, and
+everything that needs a real phone. The plan is in [PLAN.md](PLAN.md).
 
 ## The setup, on 24 December
 
@@ -37,7 +37,7 @@ live site, and everything that needs a real phone. The plan is in [PLAN.md](PLAN
 | Free limits in the consoles | Each Gemini model: 15 requests a minute, 500 a day, 250,000 tokens a minute. Each Groq model: 10 a minute, 100 a day, 8,000 tokens a minute, 200,000 a day |
 | Render | The address of the database and both keys are set |
 | Uptime monitor | UptimeRobot looks at `/healthz` every 10 minutes |
-| Evals with Gemini | Running on the build machine |
+| Evals with Gemini | 40 of 40 sample requests, 44 of 46 of our own, no rule broken, about ₹0.12 a task at paid prices. The two misses are in the [README](../README.md#what-the-evals-caught) |
 | Evals with Groq | |
 | A real assistant | |
 

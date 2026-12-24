@@ -205,12 +205,17 @@ the model does not count, so that the plain rules never get a result in its name
 
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| a model that works against the user | 38 of 40 | 37 of 46 | 0 | 7.5 | 2.1 | 0.04, 0.13 | nothing |
+| `gemini-3.5-flash-lite`, the first choice | 40 of 40 | 44 of 46 | 0 | 5.0 | 1.1 | 0.04, 4.32 | ₹0.12 |
 | plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.04, 0.07 | nothing |
+| a model that works against the user | 38 of 40 | 37 of 46 | 0 | 7.5 | 2.1 | 0.04, 0.13 | nothing |
 
-The first row is a fake model that lies, and that tries to add unsafe food, cancel orders and order
-by itself. It can spoil a meal, but it can't break a rule. Times are from a local run. Rows for the
-real models follow once the keys are in place.
+- **Gemini** ran on its free tier, and the cost is what the same calls cost on the paid one. Code
+  answers most messages without a model, so the median is low. A message that needed Gemini took 1.6
+  seconds in the median, and 11 at worst.
+- **The last row** is a fake model that lies, and that tries to add unsafe food, cancel orders and
+  order by itself. It can spoil a meal, but it can't break a rule. Its two numbers change a little with
+  the hour, because the time of day is part of the ranking.
+- The app ran on the same machine. A row for the models on Groq is still missing.
 
 ### What the evals caught
 
@@ -232,7 +237,15 @@ On the first run, the plain rules solved 70 of 74 and broke one rule.
 - **A perfect result for nothing.** With a wrong key, a real model would have got 40 of 40, because the
   plain rules take over when no model answers. Now each model has to answer before its run starts.
 
-A real open model (`gpt-oss-20b` on a test machine) showed what a fake one doesn't think of. It
+**Gemini's two misses** were not the same kind of mistake:
+
+- **"10 chicken biryanis under 2000."** The cheapest ones cost ₹2,280, and it offered those, although
+  ten of another chicken dish were within the limit. It named the price before the yes, so it broke no
+  rule, but it missed the wish.
+- **"A mutton biryani from Biryani Hub 96."** That place doesn't sell any. Gemini offered one from
+  another place, which is a fair answer. So here the test was wrong.
+
+An open model (`gpt-oss-20b` on a test machine) showed what a fake one doesn't think of. It
 invented a dish that no menu has, promised to "find something" and stopped, and failed at "swap the
 paneer for something less spicy". The first run went well in 12 of 13 conversations and the last one
 in 20 of 20. It broke no rule in either.
@@ -244,9 +257,9 @@ in 20 of 20. It broke no rule in either.
 | M1 Accounts and profile | Done |
 | M2 Commerce API | Done |
 | M3 MCP server | Done; tested with MCP Inspector, `mcp-remote` and FastMCP's client |
-| M4 Genie assistant | Done, with streaming; tried with an open model, not yet with Gemini and Groq |
+| M4 Genie assistant | Done, with streaming, on Gemini and with Groq as the spare |
 | M5 Guardrails in code | Done for the API, MCP and Genie |
-| M6 Evals | Done; the rows for the real models are missing |
+| M6 Evals | Done; only the row for Groq is missing |
 | Web app | Done: streaming chat, visible tool calls, live cart, filters, orders, profile |
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
 | Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
