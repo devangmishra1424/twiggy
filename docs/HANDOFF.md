@@ -31,22 +31,27 @@ needs a real phone. The plan is in [PLAN.md](PLAN.md).
 
 ## Next for Antigravity
 
-[CHECKLIST.md](CHECKLIST.md) is compared with the full text of the challenge's page now. Devang decides
-when the rest starts:
+[CHECKLIST.md](CHECKLIST.md) is compared with the full text of the challenge's page. What is left is
+setup. Devang signs in and pastes the three secret values, so none of them gets into git or a chat.
 
-1. `main` has this branch up to `f9e4ffe`. Merge the commits after it the same way, with a merge
-   commit. If your local `twiggy.db` comes from an older version of this branch, delete it. The server
-   makes a new one.
-2. Create a Neon project in Singapore. In the Render service `twiggy`, set `DATABASE_URL`,
-   `GEMINI_API_KEY` and `GROQ_API_KEY` under Environment, and the branch to `main` under Settings. Don't
-   create a Blueprint, because that would be a second service with another address. All free services
-   of an account share 750 hours a month, so check that no other one is busy.
-3. Add an uptime monitor on `/healthz`, every 10 minutes.
-4. Put the same two keys into the local `.env`. Write down the real free limits that both consoles
-   show (requests a minute, requests a day, tokens), because other websites disagree.
-5. Run the evals with real models, one at a time. Start with the 40 sample requests, because a full
-   run may need more than a day's quota. `--per-minute` is the number of model calls that the plan
-   allows in a minute:
+1. **Database.** In Neon, create a project in Singapore, and copy its connection string: the part that
+   starts with `postgresql://`.
+2. **Keys.** Create a free key for Gemini and one for Groq. Write down the real free limits that both
+   consoles show (requests a minute, requests a day, tokens), because other websites disagree.
+3. **Render.** In the service `twiggy`, under Environment, replace `DATABASE_URL` and add
+   `GEMINI_API_KEY` and `GROQ_API_KEY`. Choose "Save, rebuild, and deploy". Don't create a Blueprint,
+   because that would be a second service with another address. All free services of an account share
+   750 hours a month, so check that no other one is busy.
+4. **Check.** `/healthz` shows `{"status":"ok"}`, Render's log names Genie's models, and an order with
+   Genie works. After that, Claude runs `python -m evals.brief --url` on the live address.
+5. **Uptime monitor** on `/healthz`, every 10 minutes. Free Render services fall asleep without visitors.
+6. **Local `.env`.** Put the two keys there as well, and leave `DATABASE_URL` empty. If the local
+   `twiggy.db` comes from an older version of this branch, delete it. The server makes a new one.
+7. **Merge.** `main` has this branch up to `ef4dac9`. Merge the commits after it the same way, with a
+   merge commit.
+8. **Evals with the real models,** one at a time. Start with the 40 sample requests, because a full run
+   may need more than a day's quota. `--per-minute` is the number of model calls that the plan allows in
+   a minute:
 
    ```bash
    python -m evals.run gemini:gemini-3.5-flash-lite --sample --per-minute 10
@@ -55,27 +60,19 @@ when the rest starts:
 
    Commit the new files in `evals/results/`, even if the numbers are bad. They hold every
    conversation, so that is where the next fixes come from.
-6. Run `python -m evals.brief --url https://the-address`. Every point has to say "ok". It makes about
-   50 test users and a few orders.
-7. On the live address, connect MCP Inspector and one of Cursor or Claude Desktop with the settings
-   in the README. Place one order, and note anything that differs from local. Also send one chat
-   message with the README's `curl -N`: the answer has to arrive bit by bit, not all at once.
-8. Open the site on a real phone, best an iPhone too, because Safari is not tested yet. Order
-   something with Genie and follow it. Speak to Genie with the microphone, and let it read its answer
-   aloud.
-9. Share a cart, and open the link on a second phone. Both should see each other's changes at once.
-10. Check the weather source, which gave the first version on Render no answer. The reply should have
-    all three values under `current`. After the next deploy, look for "No weather" in Render's log. When
-    it works, the line under the search box names the weather.
+9. **A real assistant.** Connect MCP Inspector, Cursor or Claude Desktop to the live address with the
+   settings in the README. Place one order, and note anything that differs from local.
 
-    ```bash
-    curl "https://api.open-meteo.com/v1/forecast?latitude=12.97&longitude=77.59&current=temperature_2m,apparent_temperature,weather_code"
-    ```
+The service on Render follows this branch, so that a fix can be tried at once. After the last merge,
+change its branch to `main` under Settings.
 
 ## Next for Claude
 
-1. Fix what the runs with real models and the live site show.
-2. Practise the walkthrough with Devang.
+1. Weather and voice. Devang wants both to work on the live site, and we talk about them first. The
+   weather needs a look at Render's log ("No weather: ..."), and the voice a try on a real phone,
+   Android and iPhone.
+2. Fix what the runs with real models show.
+3. Practise the walkthrough with Devang.
 
 ## Good to know
 
