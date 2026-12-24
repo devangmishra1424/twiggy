@@ -90,9 +90,9 @@ const inIndia = (date: Date, parts: Intl.DateTimeFormatOptions) =>
 
 export const hourNow = () => Number(inIndia(new Date(), { hour: "numeric", hourCycle: "h23" }));
 
-/** "7:42 pm" */
+/** "7:42 pm", which never breaks into two lines */
 export const timeOf = (moment: string) =>
-  inIndia(new Date(moment), { hour: "numeric", minute: "2-digit" });
+  inIndia(new Date(moment), { hour: "numeric", minute: "2-digit" }).replace(/\s/, "\u00a0");
 
 /** "Today, 7:42 pm" or "21 Dec, 7:42 pm" */
 export function when(moment: string): string {

@@ -66,7 +66,7 @@ const PlanAMeal = () => (
     to="/plan"
     className="group relative mb-6 flex items-center gap-4 overflow-hidden rounded-3xl bg-leaf-800 py-4 pr-4 pl-5 text-white shadow-card transition hover:shadow-lift sm:pl-6"
   >
-    <Leaf className="absolute top-1/2 right-0 w-96 max-w-none translate-x-3/5 -translate-y-1/2 -rotate-12 sm:translate-x-1/4" />
+    <Leaf className="absolute top-1/2 right-0 w-96 max-w-none translate-x-2/3 -translate-y-1/2 -rotate-12 sm:translate-x-1/4" />
     <span className="relative min-w-0 flex-1 leading-snug">
       <strong className="block font-display text-xl">Eating together?</strong>
       Plan a meal with something for everyone, within one budget.
@@ -76,7 +76,7 @@ const PlanAMeal = () => (
         <DishArt
           key={name}
           name={name}
-          className={`w-16 transition group-hover:rotate-6 sm:w-20 ${i ? "-ml-6 sm:-ml-3" : ""} ${i === 2 ? "max-sm:hidden" : ""}`}
+          className={`w-14 transition group-hover:rotate-6 sm:w-20 ${i ? "-ml-6 sm:-ml-3" : ""} ${i === 2 ? "max-sm:hidden" : ""}`}
         />
       ))}
     </span>
