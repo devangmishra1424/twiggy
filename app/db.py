@@ -39,9 +39,9 @@ def postgres_options(raw: str) -> tuple[URL, dict]:
     connect_args: dict = {}
     if sslmode and sslmode != "disable":
         connect_args["ssl"] = sslmode
-    if url.host and "-pooler" in url.host:
-        # Neon's pooled host shares server connections between clients, so prepared
-        # statements must not be cached or reuse a name.
+    if url.host and "pooler." in url.host:
+        # The pooled address of Neon, or of Supabase, shares server connections between clients,
+        # so prepared statements must not be cached or reuse a name.
         query["prepared_statement_cache_size"] = "0"
         connect_args["statement_cache_size"] = 0
         connect_args["prepared_statement_name_func"] = lambda: f"__asyncpg_{uuid4()}__"
@@ -52,7 +52,7 @@ def make_engine(raw_url: str) -> AsyncEngine:
     if not raw_url:
         if get_settings().render:
             # A SQLite file there would lose every account and order at the next restart.
-            raise RuntimeError("DATABASE_URL is not set. Add the Neon connection string.")
+            raise RuntimeError("DATABASE_URL is not set. Add the address of the Postgres database.")
         raw_url = f"sqlite+aiosqlite:///{(ROOT / 'twiggy.db').as_posix()}"
     if raw_url.startswith("sqlite"):
         return _sqlite_engine(raw_url)

@@ -24,9 +24,16 @@ def test_neon_url_is_made_usable():
     assert connect_args == {"ssl": "require"}
 
 
-def test_pooled_neon_url_does_not_reuse_prepared_statements():
+@pytest.mark.parametrize(
+    "address",
+    [
+        f"ep-cool-pooler.ap-southeast-1.aws.neon.tech/{NEON}",
+        "aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
+    ],
+)
+def test_pooled_url_does_not_reuse_prepared_statements(address):
     """Pooled connections are shared between clients, so named statements would collide."""
-    url, connect_args = postgres_options(f"postgres://me:x@ep-cool-pooler.neon.tech/{NEON}")
+    url, connect_args = postgres_options(f"postgres://me:x@{address}")
     assert url.query["prepared_statement_cache_size"] == "0"
     assert connect_args["statement_cache_size"] == 0
     make_name = connect_args["prepared_statement_name_func"]
