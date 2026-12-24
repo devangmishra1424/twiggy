@@ -16,6 +16,7 @@ MENU = {
     "North Indian": ("Chole Bhature", "Butter Chicken"),
     "Desserts": ("Rasmalai",),
     "Healthy": ("Millet Khichdi",),
+    "Street Food": ("Pani Puri",),
 }
 WORDS = {w for cuisine, names in MENU.items() for name in names for w in food_words(name, cuisine)}
 
@@ -83,6 +84,10 @@ def test_the_sample_requests(text, wishes):
         ("rated 4.5 or higher", {"min_rating": 4.5}),
         ("4 stars and above", {"min_rating": 4}),
         ("best rated south indian", {"dishes": ["south indian"], "sort_by": "rating"}),
+        ("Street Food", {"dishes": ["street food"]}),
+        ("some street foods under 200", {"dishes": ["street food"], "max_price": 200}),
+        ("no street_food", {"avoid_words": ["street food"]}),
+        ("street 21, food is on the way", {}),
         ("cheapest dosa", {"dishes": ["dosa"], "sort_by": "price"}),
         ("the tastiest dosa", {"dishes": ["dosa"], "sort_by": "rating"}),
         ("3 dosas at 100 each", {"dishes": ["dosa"], "portions": {"dosa": 3}, "max_price": 100}),

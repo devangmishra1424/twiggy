@@ -264,8 +264,10 @@ async def filters(app: App) -> None:
             return [dish for place in places.values() for dish in place["matching_dishes"]]
 
         assert {*await found()} == open_here
-        cuisine = {id_ for id_ in open_here if PLACES[id_]["cuisine"] == "North Indian"}
-        assert {*await found(cuisine="North Indian")} == cuisine
+        for cuisine in {PLACES[id_]["cuisine"] for id_ in open_here}:
+            these = {id_ for id_ in open_here if PLACES[id_]["cuisine"] == cuisine}
+            assert {*await found(cuisine=cuisine)} == these, cuisine
+            assert {*await found(query=cuisine)} == these, cuisine
         well_rated = {id_ for id_ in open_here if PLACES[id_]["rating"] >= 4.2}
         assert {*await found(min_rating=4.2)} == well_rated
         cheap = {d["restaurant_id"] for d in DISHES.values() if d["price"] <= 150} & open_here

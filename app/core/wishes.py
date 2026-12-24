@@ -373,7 +373,8 @@ def is_a_kitchen(words: str) -> bool:
 def food_words(name: str, cuisine: str) -> frozenset[str]:
     """Every word a dish answers to: its name, its cuisine, and what people say for them."""
     also = " ".join(_DISH_WORDS.get(word, "") for word in tokens(name))
-    return frozenset(tokens(f"{name} {cuisine} {_CUISINE_WORDS.get(cuisine, '')} {also}"))
+    words = tokens(f"{name} {cuisine} {_CUISINE_WORDS.get(cuisine, '')} {also}")
+    return frozenset([*words, cuisine.lower()])
 
 
 def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
@@ -429,7 +430,7 @@ class _Reader:
     def __init__(self, text: str):
         rest = re.sub(r"['’]", "", re.sub(r"\bi['’](?:ll|d)\b", "i", text.lower()))
         rest = re.sub(r"<=?", " under ", re.sub(r">=?", " above ", rest))
-        rest = re.sub(r"[()\[\]{}\"“”:*]", " ", rest).replace(";", ",")
+        rest = re.sub(r"[()\[\]{}\"“”:*_]", " ", rest).replace(";", ",")
         rest = re.sub(r"[!?\n]|(?<!\brs)\.(?!\d)", " . ", rest)  # a new sentence
         rest = re.sub(r"\bw/o\b", "without", rest)
         rest = _ZERO.sub(r"\1zero ", rest)
@@ -812,8 +813,8 @@ def _look_back(text: str, wishes: Wishes, empty_no: bool, made_of: set[str]) -> 
 
 
 def _words(text: str) -> Iterator[tuple[str, str]]:
-    """Each word with the one that follows it."""
-    words = re.findall(r"\d+[./]\d+|[a-z0-9]+|[.,&/+]", text) + ["."]
+    """Each word with the one that follows it. "Street food" is one, as no half names any food."""
+    words = re.findall(r"\bstreet foods?\b|\d+[./]\d+|[a-z0-9]+|[.,&/+]", text) + ["."]
     return zip(words, words[1:], strict=False)
 
 
