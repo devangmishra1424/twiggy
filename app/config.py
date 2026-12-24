@@ -9,7 +9,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
+    # A key pasted into Render's form may bring a space or a line break along.
+    model_config = SettingsConfigDict(
+        env_file=ROOT / ".env", extra="ignore", str_strip_whitespace=True
+    )
 
     # Empty means a local SQLite file, so the project runs with no setup.
     # In production this is the Neon Postgres connection string.
