@@ -18,6 +18,7 @@ from app.api import account_routes, chat_routes, ordering_routes, together_route
 from app.core import weather
 from app.core.errors import RuleError, explain_bad_input
 from app.core.wording import for_person
+from app.genie import ears
 from app.mcp_server.server import mcp_app
 from app.seed import prepare_database
 
@@ -59,18 +60,19 @@ class LimitBody:
     """
 
     MAX_BYTES = 64 * 1024
+    MAX_BYTES_OF = {"/api/chat/speech": ears.MOST_BYTES}
 
     def __init__(self, app: ASGIApp):
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        size = 0
+        size, most = 0, self.MAX_BYTES_OF.get(scope.get("path"), self.MAX_BYTES)
 
         async def counted() -> Message:
             nonlocal size
             message = await receive()
             size += len(message.get("body", b""))
-            if size > self.MAX_BYTES:
+            if size > most:
                 raise HTTPException(413, "This request is too large.")
             return message
 

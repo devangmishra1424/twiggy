@@ -36,11 +36,13 @@ export async function send(
 ): Promise<Response> {
   const headers: Record<string, string> = {};
   if (as) headers.Authorization = `Bearer ${as}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isRecording = body instanceof Blob;
+  if (body !== undefined) headers["Content-Type"] = isRecording ? body.type : "application/json";
+  const sent = isRecording ? body : JSON.stringify(body);
 
   let reply: Response;
   try {
-    reply = await fetch(path, { method, headers, body: JSON.stringify(body), signal });
+    reply = await fetch(path, { method, headers, body: sent, signal });
   } catch {
     throw new ApiError("NO_CONNECTION", "I can't reach Twiggy. Check your connection.");
   }

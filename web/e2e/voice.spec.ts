@@ -152,6 +152,31 @@ test("why it didn't hear anything", async ({ logIn, page }) => {
   await expect(page.getByRole("button", { name: "Close this message" })).toHaveCount(0);
 });
 
+test("if the browser's own service fails, the server does it", async ({ logIn, page }) => {
+  await page.route("**/api/meta", async (route) => {
+    const reply = await route.fetch();
+    await route.fulfill({ json: { ...(await reply.json()), can_hear: true } });
+  });
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () =>
+      new AudioContext().createMediaStreamDestination().stream;
+  });
+  await logIn();
+  await page.goto("/genie");
+  const recorder = page.getByText("Your recording goes to Groq");
+  await microphone(page).click();
+  await endWith(page); // They said nothing, which is no reason.
+  await microphone(page).click();
+  await expect(recorder).toHaveCount(0);
+  await endWith(page, "service-not-allowed");
+  // Never on its own: the first words are lost, and "don't order" would become "order".
+  await expect(page.getByText("Tap the microphone to try again")).toBeVisible();
+  await expect(recorder).toHaveCount(0);
+  await microphone(page).click();
+  await expect(recorder).toBeVisible();
+  expect(await language(page)).toBeUndefined();
+});
+
 test("half a sentence can be completed by hand", async ({ logIn, page }) => {
   await logIn();
   await page.goto("/genie");

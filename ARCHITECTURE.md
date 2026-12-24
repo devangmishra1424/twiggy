@@ -159,9 +159,14 @@ folder next to it.
   If the connection breaks, the app fetches the finished answer from the server.
 - **No invented facts.** The dataset has no photos, so we drew all 46 dishes. A drawing never shows an
   allergen that its dish doesn't list.
-- **Voice belongs to the browser.** Chrome sends what it hears to Google and Safari to Apple, and we
-  only get the words. Firefox can't do it, so there is no microphone there. A spoken "yes" is read by
-  the same code as a typed one.
+- **Voice belongs to the browser where it can.** Chrome sends what it hears to Google and Safari to
+  Apple, and we only get the words. That is quick, and the words appear while they are spoken. For
+  Firefox, or when the browser's own service fails, the page records what is said, and
+  `genie/ears.py` has it written down by Whisper on Groq. We keep neither the recording nor the words
+  in the log.
+- **A spoken "yes" is read by the same code as a typed one.** Whisper sometimes makes words out of a
+  noise. So the page sends nothing if nobody spoke, the server drops what is probably a noise, and
+  words that Whisper is not sure of wait in the text field until the person sends them.
 
 **What makes it hold up**
 

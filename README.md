@@ -64,6 +64,9 @@ Settings go into a file called `.env`; copy `.env.example` to start one. All of 
 - `DATABASE_URL`: a Postgres database.
 - `GEMINI_API_KEY` and `GROQ_API_KEY`: free keys for Genie's language models. Without one, Genie
   works by plain rules. `python -m evals.run --keys` asks each model one question, to try its key.
+  The key of Groq also turns speech into words, for browsers that can't do it themselves.
+- `APP_URL`: the address where people open the app. The weather service wants to know which site is
+  asking, so without it there is no weather. Render fills it in by itself.
 
 To work on the web app, leave the server running and start `npm run dev` in `web`. It shows every
 change at once.

@@ -112,7 +112,7 @@ understand usual variants such as `id` or `qty`.
 
 | The brief names | Where | Proof |
 | --- | --- | --- |
-| Voice, in and out | `web/src/genie` | `voice.spec.ts` |
+| Voice, in and out | `web/src/genie`, `genie/ears.py` | `voice.spec.ts`, `recorder.spec.ts`, `test_genie_ears.py` |
 | Hinglish | `core/wishes.py`, `core/hindi.py`, also in Hindi script | brief, evals, `test_wishes.py` |
 | Shared group orders | `core/together.py`, `core/plan.py` | brief, `test_together.py`, `together.spec.ts`, `friends.spec.ts` |
 | Ideas by time and weather | `core/ideas.py`, `core/weather.py` | brief, `test_weather.py`, `ideas.spec.ts` |

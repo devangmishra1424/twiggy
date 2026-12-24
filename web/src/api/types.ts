@@ -28,6 +28,8 @@ export interface Meta {
   diets: Diet[];
   allergens: string[];
   people: Persona[];
+  /** The server can turn recordings into words. */
+  can_hear: boolean;
 }
 
 export interface Session {

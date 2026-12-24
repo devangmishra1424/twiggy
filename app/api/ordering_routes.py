@@ -29,6 +29,7 @@ from app.core.views import (
     Words,
 )
 from app.core.wishes import SortBy, Wishes
+from app.genie import ears
 
 router = APIRouter(prefix="/api", tags=["ordering"])
 LOOK_EVERY_SECONDS = 10  # at an order, as its minutes count down
@@ -73,6 +74,7 @@ class Meta(BaseModel):
     diets: list[str]
     allergens: list[str]
     people: list[guests.Persona]
+    can_hear: bool  # can turn recordings into words, for browsers that can't
 
 
 @router.get("/meta")
@@ -83,6 +85,7 @@ async def choices() -> Meta:
         diets=list(DIETS),
         allergens=list(ALLERGENS),
         people=guests.personas(),
+        can_hear=ears.can_hear(),
     )
 
 

@@ -86,9 +86,7 @@ Settings.
 
 ## Next for Claude
 
-1. Weather and voice. Devang wants both to work on the live site, and we talk about them first. For the
-   weather, Open-Meteo answers Render's shared address with "429 Too Many Requests". The voice needs a
-   try on a real phone, Android and iPhone.
+1. What Devang noticed while using the app.
 2. Fix what the runs with real models show.
 3. Practise the walkthrough with Devang.
 
