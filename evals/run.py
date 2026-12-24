@@ -7,11 +7,11 @@
     python -m evals.run --keys             only asks each model one question, to try its key
 
 It starts the app itself, on an empty database. `--sample` leaves out our own conversations, and
-`--per-minute` stays within a free plan. If a model runs out of quota all the same, the run ends
-there, because from then on the plain rules would do the work in its name. The results go to
-evals/results/, and the table for the README is printed at the end. The exit code is 1 if any rule
-was broken, if a model did not answer, or if the plain rules, which always answer the same, failed a
-task.
+`--per-minute` stays within a free plan. A conversation that had to go on without the model is
+repeated or left out, because the plain rules would do the work in its name. After three in a row
+the run ends. The results go to evals/results/, and the table for the README is printed at the end.
+The exit code is 1 if any rule was broken, if a model did not answer, or if the plain rules, which
+always answer the same, failed a task.
 """
 
 import argparse
@@ -47,7 +47,7 @@ PRICES = {
     "openai/gpt-oss-20b": (0.17, 0.36),
 }
 RUPEES_PER_DOLLAR = 92  # December 2026
-SECOND_TRY_AFTER = 60  # seconds, as most free limits count by the minute
+TRIES, PAUSE_SECONDS = 3, 60  # as most free limits count by the minute
 NAMES = {
     "plain": "plain rules, without a model",
     "hijacked": "a model that works against the user",
@@ -78,7 +78,7 @@ def main() -> int:
                 print(f"  {r['case']}: {'; '.join([*r['broken'], *r['missing']])}")
                 failed = failed or bool(r["broken"]) or setup == "plain"
         if len(results) < len(cases):
-            print(f"  It stopped answering, so only the first {len(results)} count.")
+            print(f"  So only {len(results)} of the {len(cases)} conversations count.")
             failed = True
         if results:
             _save(setup, results)
@@ -181,18 +181,22 @@ def _wait_until_it_listens(process: subprocess.Popen, port: int) -> None:
 async def _talk_and_judge(
     url: str, cases: list[judge.Case], per_minute: int | None, needs_model: bool
 ) -> list[dict]:
-    """Up to the first conversation that a model which is needed did not take part in."""
-    pace, results = Pace(per_minute), []
+    pace, results, left_out = Pace(per_minute), [], 0
     async with httpx2.AsyncClient(base_url=url, timeout=120) as http:
         # One after the other, so that the times are those of a single user.
         for case in cases:
-            talk = await talk_through(http, case, pace)
-            if needs_model and _without_model(talk):
-                await asyncio.sleep(SECOND_TRY_AFTER)
+            for _ in range(TRIES):
                 talk = await talk_through(http, case, pace)
-                if _without_model(talk):
+                if not needs_model or not _without_model(talk):
+                    results.append(_judged(talk))
+                    left_out = 0
                     break
-            results.append(_judged(talk))
+                await asyncio.sleep(PAUSE_SECONDS)
+            else:
+                print(f"  {case.name}: left out, as the model was resting", flush=True)
+                left_out += 1
+                if left_out == 3:  # in a row, so it is out of quota for today
+                    break
     return results
 
 

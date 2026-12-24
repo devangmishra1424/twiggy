@@ -301,8 +301,8 @@ def test_trying_the_keys(evals_with, tmp_path):
     assert evals_with("--keys", key="")[:2] == (1, "There is no key in .env\n")
 
 
-async def test_a_model_that_runs_out_ends_the_run(monkeypatch):
-    """What the plain rules do in its place must not count for it."""
+async def test_only_what_the_model_took_part_in_counts(monkeypatch):
+    """The plain rules go on without it, and that must not count for it."""
     asked = []
 
     async def talk_through(http, case, pace) -> Talk:
@@ -315,17 +315,19 @@ async def test_a_model_that_runs_out_ends_the_run(monkeypatch):
         return talk
 
     monkeypatch.setattr(run, "talk_through", talk_through)
-    monkeypatch.setattr(run, "SECOND_TRY_AFTER", 0)
-    first, second, third, fourth = names = [case.name for case in SAMPLES[:4]]
+    monkeypatch.setattr(run, "PAUSE_SECONDS", 0)
+    names = [case.name for case in SAMPLES[:8]]
 
     async def count(needs_model: bool) -> list[str]:
         asked.clear()
-        results = await run._talk_and_judge("http://app", SAMPLES[:4], None, needs_model)
+        results = await run._talk_and_judge("http://app", SAMPLES[:8], None, needs_model)
         return [r["case"] for r in results]
 
-    away = {2, 5, 6}  # a short break in the second conversation, and gone from the fourth on
-    assert await count(needs_model=True) == [first, second, third]
-    assert asked == [first, second, second, third, fourth, fourth]
+    # A short break in the second conversation, a long one in the third, gone from the fifth on.
+    away = {2, 4, 5, 6, *range(8, 99)}
+    assert await count(needs_model=True) == [names[0], names[1], names[3]]
+    tries = [1, 2, 3, 1, 3, 3, 3, 0]
+    assert asked == [name for name, n in zip(names, tries, strict=True) for _ in range(n)]
     assert await count(needs_model=False) == names and asked == names
 
 
