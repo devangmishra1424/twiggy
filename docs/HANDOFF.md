@@ -22,7 +22,9 @@ solve all 86 conversations, and a model that works against the user breaks no ru
 evals.brief` goes through 29 points of the challenge's brief on the running app, and all of them hold.
 
 **Online for a first look:** https://twiggy-ddhz.onrender.com, the Render service `twiggy`. It runs this
-branch with a throwaway SQLite file, so every push to this branch and every restart empties it.
+branch with a throwaway SQLite file, so every push to this branch and every restart empties it. A
+commit with `[skip deploy]` in its message changes nothing there. `python -m evals.brief --url` found
+all 27 points in order. Only the weather is missing.
 
 **Not done:** a run with Gemini and Groq, a lasting database for the live site, and everything that
 needs a real phone. The plan is in [PLAN.md](PLAN.md).
@@ -62,8 +64,9 @@ when the rest starts:
    something with Genie and follow it. Speak to Genie with the microphone, and let it read its answer
    aloud.
 9. Share a cart, and open the link on a second phone. Both should see each other's changes at once.
-10. Check the weather source, which the build machine could not reach. The reply should have all three
-    values under `current`. On the live site, the line under the search box then names the weather.
+10. Check the weather source, which gave the first version on Render no answer. The reply should have
+    all three values under `current`. After the next deploy, look for "No weather" in Render's log. When
+    it works, the line under the search box names the weather.
 
     ```bash
     curl "https://api.open-meteo.com/v1/forecast?latitude=12.97&longitude=77.59&current=temperature_2m,apparent_temperature,weather_code"

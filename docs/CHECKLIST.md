@@ -15,7 +15,8 @@ CI runs all of them on every push.
 
 | Point | What is missing |
 | --- | --- |
-| Live site that works in a private window until 31 January | A first version is online, but its database is emptied at each restart. It still needs Postgres, the two keys and the code from `main` |
+| Live site that works in a private window until 31 January | A first version is online, and all 27 points hold there that **brief** can check from outside. But its database is emptied at each restart. It still needs Postgres, the two keys and the code from `main` |
+| Ideas by weather on the live site | They go by the hour there, because the server got no answer from Open-Meteo. From the next deploy on, the log says why |
 | Evals with the real models | Two keys, and two runs. The table in the README then gets their rows, with their cost |
 | Claude Desktop or Cursor | The brief asks for one real client, and MCP Inspector works. One of these two should be tried on the live address |
 | Voice, sharing and Safari on real phones | Tested in Chromium only, with a stand-in for the microphone |
