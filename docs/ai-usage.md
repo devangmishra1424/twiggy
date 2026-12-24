@@ -85,3 +85,8 @@ Every commit made with Claude names it as author or co-author.
   would have led to a wrong fix.
 - The weather worked in every test and never on the live site. The log there told why: Open-Meteo
   counts requests by address, and free servers on Render share theirs. It comes from MET Norway now.
+- A suggestion for mild days showed that "street food" found every restaurant, in the search box, in
+  Genie and over MCP. The check of the brief had only tried North Indian. Now it tries every cuisine.
+- Whisper on Groq was tried on the live site with nine kinds of noise. Out of a chirp it made "Subtitles
+  by the Amara.org community", and was sure of it. So a noise can't become a "yes" only if several
+  things agree: how loud it was, what Whisper says about noise, and how sure it is of the words.

@@ -416,8 +416,8 @@ and says yes, but only to an order it can see. The results are in the [README](R
 
 ## How it was tested
 
-- **About 2,500 tests of the server** run on SQLite, on Postgres and on Windows.
-- **124 tests in a real browser**, on a wide screen and on a phone, with the real server and dataset
+- **About 2,600 tests of the server** run on SQLite, on Postgres and on Windows.
+- **133 tests in a real browser**, on a wide screen and on a phone, with the real server and dataset
   behind them. They order by hand and through Genie, and force what can go wrong: a lost reply, no
   connection, quick taps, a second tab. Safeguards of the web app were taken out one at a time. Five
   of the first 32 were missed, and each has a test now.

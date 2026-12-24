@@ -16,8 +16,8 @@ Shared notes for the people and agents working on this repo. Update this file wh
 
 **Done:** M1 to M6 on the server, the web app, and all six extras of [FEATURES.md](FEATURES.md): order
 again and change an order, the window of a dish, the budget line, voice, meals for several people,
-the weather, and a cart that friends add to. About 2,500 server tests pass on SQLite, Postgres and
-Windows, and 124 browser tests pass on a wide screen and on a phone. In the evals, the plain rules
+the weather, and a cart that friends add to. About 2,600 server tests pass on SQLite, Postgres and
+Windows, and 133 browser tests pass on a wide screen and on a phone. In the evals, the plain rules
 solve all 86 conversations, and a model that works against the user breaks no rule. `python -m
 evals.brief` goes through 29 points of the challenge's brief on the running app, and all of them hold.
 
