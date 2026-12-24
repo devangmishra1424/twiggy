@@ -32,8 +32,8 @@ test("filters and sorting work together and survive the back button", async ({ l
   const user = await logIn();
   await page.goto("/");
   const fits = await user.dishes((dish) => dish.eta_minutes <= 30 && dish.rating >= 4);
-  await page.getByRole("button", { name: "In 30 min" }).click();
-  await page.getByRole("button", { name: "Rated 4+" }).click();
+  await page.getByRole("button", { name: "In 30 min", exact: true }).click();
+  await page.getByRole("button", { name: "Rated 4+", exact: true }).click();
   await page.getByLabel("Sort by").selectOption("Cheapest");
   const main = page.getByRole("main");
   await expect(main).toContainText(`${fits.length} dishes that you can have`);
