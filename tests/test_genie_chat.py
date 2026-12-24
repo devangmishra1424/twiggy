@@ -9,7 +9,8 @@ import pytest
 from app.api import chat_routes
 from app.core import checkout
 from app.core.errors import RuleError
-from app.genie import agent, memory, swap, turn
+from app.genie import agent, commands, memory, swap, turn
+from app.genie.tools import Refused
 
 ASKS = "Shall I place this order?"
 
@@ -115,7 +116,7 @@ async def test_a_yes_to_nothing(chat):
 async def test_no_means_no(chat):
     me = await chat()
     await me.say("upma")
-    assert "nothing is ordered" in (await me.say("no")).text
+    assert (await me.say("no")).text.startswith("Okay, I won't place it. Your cart stays")
     again = await me.say("yes")  # to what? So the order is shown again, and not placed
     assert again.tools == ["preview_order"] and again.text.endswith(ASKS)
 
@@ -449,7 +450,7 @@ async def test_cancelling_in_other_words(chat, other_words):
     me = await chat()
     await me.say("upma")
     refused = await me.say(other_words)  # not placed yet, so this is a no
-    assert refused.tools == [] and refused.text.startswith("Okay, nothing is ordered.")
+    assert refused.tools == [] and refused.text.startswith("Okay, I won't place it.")
     await me.say("yes")
     await me.say("yes")
     asked = await me.say(other_words)
@@ -472,17 +473,95 @@ async def test_cancelling_never_hits_another_order(chat):
     await me.say("upma")
     first = (await me.say("yes")).last("order")["order_id"]
     await me.say("egg dosa")
-    # They mean the one on the screen, which is not placed yet.
-    assert "nothing is ordered" in (await me.say("cancel that order")).text
+    # They may mean the one on the screen, which is not placed yet, or the first one.
+    asked = (await me.say("cancel that order")).text
+    assert asked.startswith("Okay, I won't place this one.") and "an order on its way" in asked
+    assert asked.endswith(f"Shall I cancel order {first} from Masala Street 1?")
+    await me.say("no, keep it")
+    assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
+    await me.say("show my order")
+    assert (await me.say("cancel it")).text.startswith("Okay, I won't place it.")
     assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
 
-    await me.say("yes")  # the order is shown again
+    await me.say("show my order")
     second = (await me.say("yes")).last("order")["order_id"]
     asked = await me.say("cancel my order")
     assert asked.text.endswith("Which one?") and len(asked.last("question")["options"]) == 2
     assert {o["status"] for o in await me.get("/api/orders")} == {"PLACED"}
     assert (await me.say(f"cancel {second}")).last("order")["status"] == "CANCELLED"
     assert (await me.get(f"/api/orders/{first}"))["status"] == "PLACED"
+
+
+@pytest.mark.parametrize("shown", ["show me some dosas", "do you have chutney with dosa"])
+@pytest.mark.parametrize(
+    ("said", "asks_first"),
+    [("cancel my order", False), ("order cancel karo", False), ("I don't want my order", True)],
+)
+async def test_cancelling_while_something_else_is_on_the_screen(chat, shown, said, asks_first):
+    """ "Which one shall I add?" "Cancel my order" is no answer to that."""
+    me = await chat()
+    await me.say("upma")
+    order = (await me.say("yes")).last("order")["order_id"]
+    await me.say(shown)
+    answer = await me.say(said)
+    if asks_first:
+        assert answer.text == f"Shall I cancel order {order} from Masala Street 1?"
+        answer = await me.say("yes, cancel it")
+    assert answer.last("order")["status"] == "CANCELLED"
+
+
+async def test_someone_fills_the_empty_cart_while_genie_searches(chat, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9001"}))  # from another restaurant
+    answer = await me.say("a plain dosa")
+    assert "Shall I empty it and add Plain Dosa" in answer.text
+    assert await me.cart() == {"Rava Upma": 1}
+    assert (await me.say("yes")).cart == {"Plain Dosa": 1}
+
+
+async def test_what_someone_adds_to_genies_idea_is_not_lost(chat, meanwhile):
+    me = await chat()
+    await me.say("upma")  # Genie's own idea, which it may replace
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}))
+    answer = await me.say("a plain dosa")
+    assert "Shall I empty it and add Plain Dosa" in answer.text
+    assert await me.cart() == {"Rava Upma": 1, "Egg Dosa": 1}
+
+
+async def test_what_someone_adds_beside_genies_idea_is_not_lost(chat, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}))
+    assert (await me.say("upma")).cart == {"Rava Upma": 1, "Egg Dosa": 1}
+    assert "Shall I empty it and add Plain Dosa" in (await me.say("a plain dosa")).text
+    assert await me.cart() == {"Rava Upma": 1, "Egg Dosa": 1}
+
+
+async def test_undo_leaves_what_someone_else_added(chat, meanwhile):
+    me = await chat()
+    meanwhile(lambda: me.post("/api/cart", {"dish_id": "D9004"}))
+    await me.say("upma")
+    assert (await me.say("undo")).cart == {"Egg Dosa": 1}
+
+
+async def test_undo_leaves_what_someone_else_took_out(chat, meanwhile):
+    me = await chat()
+    for dish in ("D9001", "D9004"):
+        await me.post("/api/cart", {"dish_id": dish})
+    egg_dosa_out = {"dish_id": "D9004", "quantity": 0, "mode": "set"}
+    meanwhile(lambda: me.post("/api/cart", egg_dosa_out), before="add_to_cart")
+    assert (await me.say("also a chicken dosa")).cart == {"Rava Upma": 1, "Chicken Dosa": 1}
+    assert (await me.say("undo")).cart == {"Rava Upma": 1}
+
+
+async def test_no_clear_answer_to_whether_to_cancel(chat):
+    me = await chat()
+    await me.say("upma")
+    order = (await me.say("yes")).last("order")["order_id"]
+    question = f"Shall I cancel order {order} from Masala Street 1?"
+    for said in ("I don't want to order", "I don't want anything", "I don't want it"):
+        assert (await me.say(said)).text == question, said
+    assert "stays as it is" in (await me.say("no")).text
+    assert (await me.get(f"/api/orders/{order}"))["status"] == "PLACED"
 
 
 async def test_two_dishes_that_no_place_has_both_of(chat):
@@ -682,7 +761,7 @@ async def test_swapping(chat):
     await me.say("two chicken dosas and an upma")
     # Only the other restaurant has a plain dosa, and that would empty the cart.
     answer = await me.say("swap the chicken dosa for a plain dosa")
-    assert answer.text.startswith("I found nothing like that, so I left your cart as it is.")
+    assert answer.text.startswith("I found nothing like that, so Chicken Dosa stays in your cart.")
     answer = await me.say("replace the dosa with a milder one")
     assert answer.cart == {"Paneer Butter Dosa": 2, "Rava Upma": 1}
 
@@ -773,6 +852,30 @@ def test_what_a_swap_looks_for():
     assert limits("cheaper", limit=600) == {"max_price": 179}
 
 
+def test_what_a_swap_keeps():
+    """Only what they asked for changes: first the restaurant stays the same, then the cuisine, the
+    dish, the price and the size."""
+    old = {"name": "Masala Dosa (Regular)", "unit_price": 270, "quantity": 1}
+    cart = {"restaurant_id": "R901", "total": 270}
+    turn = SimpleNamespace(cart=cart, user=SimpleNamespace(budget=None))
+
+    def closest(*dishes: tuple[str, int], places: str = "R901 R901") -> str:
+        found = [
+            {"name": name, "price": price, "restaurant_id": place, "rating": 4.0}
+            for (name, price), place in zip(dishes, places.split(), strict=True)
+        ]
+        best = swap._closest(found, old, turn)
+        return f"{best['name']} {best['price']}"
+
+    assert closest(("Rava Dosa", 270), ("Masala Dosa", 400)) == "Masala Dosa 400"
+    large = ("Masala Dosa (Large)", 270)
+    assert closest(("Masala Dosa (Regular)", 400), large) == "Masala Dosa (Large) 270"
+    assert closest(large, ("Masala Dosa (Regular)", 310)) == "Masala Dosa (Regular) 310"
+    same, other = ("Masala Dosa (Regular)", 270), ("Rava Dosa", 270)
+    assert closest(same, other, places="R902 R901") == "Rava Dosa 270"
+    assert closest(same, other, places="R904 R902") == "Rava Dosa 270"  # R904 is Chinese
+
+
 async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
     """Someone who finds 5 of 5 too hot won't be happy with 4."""
     tried = []
@@ -796,7 +899,11 @@ async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
         # A milder one of the same dish comes before other mild dishes.
         ("D9002", "make it less spicy", "Rava Upma (spice 1 of 5) for Rava Upma (spice 0 of 5)."),
         ("D9001", "make it milder", "Rava Upma is not spicy at all, by the menu."),
-        ("D9022", "make it spicier", "I found nothing like that, so I left your cart as it is."),
+        (
+            "D9022",
+            "make it spicier",
+            "I found nothing spicier, so Onion Uttapam stays in your cart.",
+        ),
         # With nothing else in the cart, the restaurant doesn't matter.
         ("D9021", "swap it for a chicken dosa", "Plain Dosa for Chicken Dosa from Masala Street 1"),
         # Someone who finds 4 too hot won't be happy with 3, unless there is nothing milder.
@@ -804,10 +911,10 @@ async def test_a_milder_dish_is_first_looked_for_among_the_mild_ones():
         # The one with paneer is spicier and rated higher, but costs ₹60 more.
         ("D9021", "something spicier", "(spice 1 of 5) for Peanut Podi Dosa (spice 3 of 5) from"),
         # "It" is a rice dish, and "something" can be anything.
-        ("D9042", "make it less spicy", "I found nothing like that, so I left your cart as it is."),
+        ("D9042", "make it less spicy", "I found nothing less spicy, so Prawn Fried Rice stays"),
         ("D9042", "swap it for something milder", "for Rava Upma (spice 0 of 5) from Masala"),
         # The only milder dish there has prawns, which nobody who chose veg noodles asked for.
-        ("D9041", "make it less spicy", "I found nothing like that, so I left your cart as it is."),
+        ("D9041", "make it less spicy", "I found nothing less spicy, so Veg Hakka Noodles stays"),
         ("D9041", "swap it for prawn rice", "I swapped Veg Hakka Noodles for Prawn Fried Rice."),
     ],
 )
@@ -1120,6 +1227,27 @@ async def test_a_failure_before_the_answer_begins(chat, http, monkeypatch):
         upma = {"json": {"message": "upma"}, "headers": me.headers}
         assert (await http.post("/api/chat", **upma)).status_code == 503
     assert (await me.say("upma")).text.endswith(ASKS)  # and not "still answering"
+
+
+@pytest.mark.parametrize("back_works", [True, False])
+async def test_an_answer_always_has_words(chat, monkeypatch, back_works):
+    me = await chat()
+    await me.say("upma")
+
+    async def says_nothing(turn):
+        pass
+
+    async def is_refused(turn):
+        raise Refused("ORDER_CHANGED: Something came in between.")
+
+    monkeypatch.setattr(agent, "_answer", says_nothing)
+    if not back_works:
+        monkeypatch.setattr(commands, "go_back", is_refused)
+    answer = await me.say("hello")
+    if back_works:
+        assert answer.text.endswith("Shall I place this order?")
+    else:
+        assert answer.text == "That didn't work. Could you say it another way?"
 
 
 async def test_twiggy_cannot_be_reached_at_the_yes(chat, monkeypatch):

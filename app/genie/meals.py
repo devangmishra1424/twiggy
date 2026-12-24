@@ -45,7 +45,7 @@ async def choose(turn: Turn, command: Command | None) -> bool:
     if not (turn.planning and plan.meals):
         return False
     said, asked_now = turn.said.lower(), turn.waits_for("meal")
-    match command and not command.words and command.kind:
+    match command and not (command.words or command.lines) and command.kind:
         case "pick" if command.number > len(plan.meals):
             turn.which_meal(f"I only showed {len(plan.meals)}.")
         case "pick":

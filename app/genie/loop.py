@@ -34,6 +34,8 @@ async def run(turn: Turn) -> bool:
     chain = models.current()
     if not chain.awake():
         return False
+    turn.hand_over()
+    order_before = turn.order  # such as one that code has just cancelled, to order it anew
     offered = await tools.for_the_model()
     steps = await _look_it_up(turn)
     start = prompt.messages(
@@ -95,10 +97,10 @@ async def run(turn: Turn) -> bool:
         if insists:
             break
         steps.append(Step(reply, [], wrong))
-    if turn.order:
+    if turn.order and turn.order is not order_before:
         turn.say(turn.order["message"])
         return True
-    return turn.cart_changed  # then only the preview is missing, and code can do that
+    return turn.model_changed_cart  # then only the preview is missing, and code can do that
 
 
 async def _run_calls(reply: models.Reply, text: speak.ModelText, turn: Turn) -> list[str]:
@@ -177,7 +179,7 @@ def _finish(
     """`goes_on` if tool calls came with the text. Then a question can wait until they are done."""
     facts = speak.Facts(
         order_status=turn.order and turn.order["status"],
-        cart_changed=turn.cart_changed,
+        cart_changed=turn.model_changed_cart,
         in_cart=turn.cart["items"],
         on_screen=turn.memory.in_view,
         may_change=goes_on,
@@ -197,7 +199,11 @@ def _hints(turn: Turn) -> list[str]:
         )
     if turn.waits_for("quantity"):
         hints.append(f"They want {turn.waiting.quantity} portions of what they name now.")
-    if turn.only_looks:
+    if listen.asks_about_food(turn.said):
+        hints.append(
+            "They only ask. Answer from what the tools and the lists say, and add nothing."
+        )
+    elif turn.only_looks:
         hints.append("They only want to look. Add nothing. Say which one you would pick, and why.")
     if not turn.may_ask:
         hints.append("You asked them last time, so act now and don't ask again.")

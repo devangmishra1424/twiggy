@@ -181,6 +181,31 @@ async def test_closing_the_link(shared):
     assert "There is no open link to your cart." in (await me.say("stop sharing")).text
 
 
+async def test_closing_a_link_that_nobody_used(shared):
+    me, _, _ = await shared()
+    closed = await me.say("close the link")
+    assert closed.text.startswith("The link is closed, so nobody else can add anything.\n")
+
+
+async def test_sharing_after_a_move_to_another_city(chat, http):
+    me = await chat()
+    await me.post("/api/cart", {"dish_id": "D9001"})
+    home = {"city": "Mumbai", "address": "1 Sea Road", "area": None}
+    assert (await http.patch("/api/me", json=home, headers=me.headers)).is_success
+    answer = await me.say("share my cart")
+    assert words(answer).startswith("Masala Street 1 is in Bengaluru, but the delivery address is")
+    assert answer.last("together") is None
+
+
+async def test_everyone_is_done_and_the_cart_is_empty(shared):
+    me, join, _ = await shared()
+    priya = await join()
+    await me.say("empty my cart")
+    await priya("PATCH", "/friend", {"is_done": True})
+    answer = await me.say("who wants what?")
+    assert answer.text == "Your friend is done." and answer.tools == []
+
+
 async def test_no_model_learns_names_or_the_link(shared, model):
     """A name is text from a stranger, and whoever has the link can change the cart."""
     me, join, answer = await shared()
@@ -248,6 +273,15 @@ async def test_emptying_the_cart_can_be_undone_with_the_names(shared):
     assert who(await priya("GET", "/friend")) == {"Eval": {"D9001": 1}, "Priya": {"D9002": 2}}
 
 
+@pytest.mark.parametrize("text", ["remove both of them", "remove all the dishes"])
+async def test_taking_out_every_dish_empties_the_cart(shared, text):
+    me, join, _ = await shared()
+    priya = await join()
+    await priya.take("D9002")
+    emptied = await me.say(text)
+    assert "Your friends' dishes went, too. Say undo" in emptied.text and emptied.cart == {}
+
+
 async def test_another_restaurant_asks_before_friends_lose_their_food(shared):
     me, join, _ = await shared()
     priya = await join()
@@ -265,3 +299,12 @@ async def test_a_shared_cart_is_no_longer_just_an_idea(chat):
     asked = await me.say("onion uttapam")
     assert "Shall I empty it" in words(asked)
     assert [line["name"] for line in (await me.get("/api/cart"))["items"]] == ["Rava Upma"]
+
+
+async def test_a_friend_adds_something_while_genie_searches(shared, meanwhile):
+    me, join, _ = await shared()
+    friend = await join()
+    meanwhile(lambda: friend.take("D9002"))
+    asked = await me.say("a plain dosa")
+    assert "Your friends' dishes go, too. Shall I empty it" in words(asked)
+    assert len((await me.get("/api/cart"))["items"]) == 2

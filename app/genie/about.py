@@ -8,6 +8,7 @@ import re
 from typing import NamedTuple
 
 from app.core import places, weather
+from app.genie import steps
 from app.genie.speak import listed
 from app.genie.turn import Turn
 
@@ -32,6 +33,7 @@ _PLACES = "|".join(name.lower() for city, areas in places.AREAS.items() for name
 _CLOCK = r"\d{1,2}(?:[:.]\d\d)? ?(?:am|pm|a\.m|p\.m|oclock|baje)\b"
 _DAY = r"(?:day after )?tomorrow\b(?: (?:morning|afternoon|evening|night|noon))?"
 _IT = r"(?: (?:it|this|that|them|the food|my food|my order|the order|the meal))?"
+_FOOD = r"(?:my |the |our )?(?:food|order|meal|dish)"
 _NOTE = (
     r"(?:a |the |my |some |any |this )?(?:special |cooking |delivery )?(?:notes?|instructions?)\b"
 )
@@ -139,8 +141,12 @@ _FACTS = (
         _TROUBLE,
     ),
     _fact(
-        r"(?:my |the |our )?(?:food|order|meal|dish) (?:was|came|arrived|is|has) (?:\w+ )?(?:cold|"
-        r"stale|bad|wrong|spoil(?:t|ed)|burnt|raw|missing|incomplete|terrible|awful|horrible)\b|"
+        rf"(?:{_FOOD} (?:was|were|came|arrived|is|are|has|tastes?|tasted)|"
+        r"it (?:was|came|arrived|tasted)) (?:\w+ )?(?:cold|stale|bad|wrong|spoil(?:t|ed)|burnt|"
+        r"raw|missing|incomplete|terrible|awful|horrible)\b|"
+        r"(?:they|you|he|she|the (?:restaurant|kitchen|rider|driver)) (?:forgot|missed|left out|"
+        r"(?:didnt|did not) (?:send|bring|give|pack|include|deliver))(?: (?:me|us))?"
+        rf"(?: to (?:send|bring|give|pack|include|add))? (?:{_FOOD}|something|one|it)\b|"
         r"(?:i |we )?(?:got|received|was sent) (?:the |a |an )?(?:wrong|other|incomplete) (?:order|"
         r"food|dish|item|meal)\b|(?:an? |the )?(?:item|dish|something) (?:is|was) missing\b",
         f"I'm sorry about that. {_TROUBLE}",
@@ -188,7 +194,9 @@ def tell(turn: Turn) -> bool:
     """Says what they should know, and goes on with the rest of the message. False if there was
     nothing to say."""
     answers, rest = read(turn.said)
-    if not answers:
+    if not answers:  # "the dal was cold", right after they have ordered it
+        answers, rest = read(steps.about_the_order(turn, "my food"))
+    if not answers or (rest and "my food" in rest):
         return False
     address, city = turn.user.address, turn.user.city
     if city.lower() not in address.lower():

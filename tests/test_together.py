@@ -538,6 +538,13 @@ async def test_a_link_leads_to_the_cart_wherever_it_goes(table):
     assert who(await priya.take("D9022"))["Priya"] == {"D9022": 1}
 
 
+async def test_no_link_to_food_that_can_no_longer_be_ordered(owner):
+    asha = await owner()
+    await asha.add("D9001")
+    await asha("PATCH", "/me", {"city": "Mumbai", "address": "1 Sea Road", "area": None})
+    await asha("POST", "/together", {}, fails="OUT_OF_AREA")
+
+
 async def test_sharing_an_empty_cart(http, owner, friend, run):
     asha = await owner()
     message = await asha("POST", "/together", {}, fails="EMPTY_CART")

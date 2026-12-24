@@ -12,19 +12,27 @@ Shared notes for the people and agents working on this repo. Update this file wh
 - Whoever did the work is named in the commit. Commits made with Claude carry a `Co-Authored-By`
   line.
 
-## State on 23 December
+## State on 24 December
 
-**Done:** M1 to M6 on the server (accounts, API, MCP, Genie with streaming, the guardrails, the
-evals) and the web app with every base flow. 1,503 server tests pass on SQLite, Postgres and Windows,
-and 58 browser tests pass on a wide screen and on a phone. In the evals, the plain rules solve all 76
-conversations, and a model that works against the user breaks no rule.
+**Done:** M1 to M6 on the server, the web app, and all six extras of [FEATURES.md](FEATURES.md): order
+again and change an order, the window of a dish, the budget line, voice, meals for several people,
+the weather, and a cart that friends add to. About 2,500 server tests pass on SQLite, Postgres and
+Windows, and 124 browser tests pass on a wide screen and on a phone. In the evals, the plain rules
+solve all 86 conversations, and a model that works against the user breaks no rule. `python -m
+evals.brief` goes through 29 points of the challenge's brief on the running app, and all of them hold.
 
-**Not done:** a run with Gemini and Groq, the first deploy, the extras. The plan is in
-[PLAN.md](PLAN.md).
+**Not done:** a run with Gemini and Groq, the first deploy, and everything that needs a real phone. The
+plan is in [PLAN.md](PLAN.md).
 
 ## Next for Antigravity
 
-1. Merge this branch into `main` with a merge commit, once Devang agrees.
+**First the challenge's page.** [CHECKLIST.md](CHECKLIST.md) was written from a summary of it. Copy the
+full text of the Round 2 page, its FAQs and the rules page, word for word, and give it to Devang (not
+into the repo). Devang decides after that when the rest starts:
+
+1. `main` has this branch up to `f9e4ffe`. Merge the commits after it the same way, with a merge
+   commit. If your local `twiggy.db` comes from an older version of this branch, delete it. The server
+   makes a new one.
 2. Create a Neon project in Singapore. In Render, create a Blueprint from this repo (`render.yaml`).
    Set `DATABASE_URL`, `GEMINI_API_KEY` and `GROQ_API_KEY` there. Check that no other free service
    shares the 750 monthly hours.
@@ -42,22 +50,36 @@ conversations, and a model that works against the user breaks no rule.
 
    Commit the new files in `evals/results/`, even if the numbers are bad. They hold every
    conversation, so that is where the next fixes come from.
-6. On the live address, connect MCP Inspector and one of Cursor or Claude Desktop with the settings
+6. Run `python -m evals.brief --url https://the-address`. Every point has to say "ok". It makes about
+   50 test users and a few orders.
+7. On the live address, connect MCP Inspector and one of Cursor or Claude Desktop with the settings
    in the README. Place one order, and note anything that differs from local. Also send one chat
    message with the README's `curl -N`: the answer has to arrive bit by bit, not all at once.
-7. Open the site on a real phone, best an iPhone too, because Safari is not tested yet. Order
-   something with Genie and follow it.
+8. Open the site on a real phone, best an iPhone too, because Safari is not tested yet. Order
+   something with Genie and follow it. Speak to Genie with the microphone, and let it read its answer
+   aloud.
+9. Share a cart, and open the link on a second phone. Both should see each other's changes at once.
+10. Check the weather source, which the build machine could not reach. The reply should have all three
+    values under `current`. On the live site, the line under the search box then names the weather.
+
+    ```bash
+    curl "https://api.open-meteo.com/v1/forecast?latitude=12.97&longitude=77.59&current=temperature_2m,apparent_temperature,weather_code"
+    ```
 
 ## Next for Claude
 
-1. Fix what the runs with real models show.
-2. The extras in [PLAN.md](PLAN.md).
+1. Fix what the runs with real models and the live site show.
+2. Practise the walkthrough with Devang.
 
 ## Good to know
 
 - The web app needs Node 22 or newer. After each pull, run `npm ci && npm run build` in `web`. The
   Python server then sends out the new files. Docker and Render do this by themselves.
 - To change a menu, edit `data/` and restart. The server keeps menus in memory.
+- A shared cart tells its open pages about changes from the memory of the one server process. Don't
+  start a second one (`--workers 2`), or those pages will be late.
+- Any Postgres works as the database. We take Neon, because it wakes up by itself. Supabase pauses a
+  free project after a quiet week, and our `/healthz` doesn't touch the database.
 - There are no migrations. New tables appear by themselves, but a changed column needs a manual step
   or an empty database.
 - `GENIE_MODELS` changes the order of the models without a new version. An empty value means plain

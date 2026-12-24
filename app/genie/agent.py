@@ -6,15 +6,17 @@ rules in plain.py take over.
 """
 
 import logging
+import re
 from collections.abc import Iterable
 from contextlib import suppress
 
 from app import db
-from app.core import cart, diet, hindi, menus, recommend, together, weather, wording
-from app.core.match import similar_places
+from app.core import catalog, diet, hindi, menus, recommend, weather, wording
+from app.core.match import answers_to, similar_places
 from app.core.wishes import describe, tokens
 from app.genie import (
     about,
+    cards,
     commands,
     contents,
     listen,
@@ -22,34 +24,38 @@ from app.genie import (
     meals,
     memory,
     models,
+    named,
     phrases,
     placed,
     plain,
     speak,
+    unseen,
     words,
 )
 from app.genie.group import names_a_dish
 from app.genie.memory import ChatLine, Situation, Waiting
 from app.genie.tools import Emit, Refused, Tools
 from app.genie.turn import Turn
-from app.models import User
+from app.models import Dish, User
 
 logger = logging.getLogger(__name__)
+_NOT_DONE = "That didn't work. Could you say it another way?"
 
 
 async def begin(user: User, said: str) -> Situation:
     """Loads the conversation and keeps the new message, so that a restart can't lose it."""
     async with db.transaction() as session:
         remembered, history = await memory.load(session, user)
+        in_cart, for_friends = await memory.cart_now(session, user)
         now = Situation(
             user=user,
             memory=remembered,
             history=history,
-            cart=(await cart.cart_view(session, user)).model_dump(mode="json"),
+            cart=in_cart,
             usual=[
                 dish for dish, _ in (await recommend.taste_of(session, user)).dishes.most_common(3)
             ],
-            for_friends=await together.for_friends(session, user),
+            for_friends=for_friends,
         )
         await memory.save(session, user, ChatLine(role="user", text=said))
     return now
@@ -63,12 +69,18 @@ async def answer(now: Situation, token: str, said: str, emit: Emit) -> Turn:
         except Refused as refusal:
             logger.info("Refused: %s", refusal)
             reason = wording.for_person(refusal.message)
-            turn.say(reason or "That didn't work. Could you say it another way?")
+            turn.say(reason or _NOT_DONE)
             if turn.cart_changed:  # by an earlier step, and a changed cart is always shown
                 with suppress(Refused):
                     await turn.show_order()
             elif refusal.code == "NO_ORDERS":
                 await commands.go_back(turn)
+        if not turn.text:  # nobody should have to wonder whether Genie got the message
+            logger.warning("No words for an answer")
+            with suppress(Refused):
+                await commands.go_back(turn)
+        if not turn.text:
+            turn.say(_NOT_DONE)
     turn.remember_whose_idea()
     return turn
 
@@ -77,17 +89,30 @@ async def _answer(turn: Turn) -> None:
     waiting = turn.waiting
     if turn.waits_for("allergen"):
         _settle(turn, waiting.foods)
+    elif turn.waits_for("allergy"):
+        if listen.says_no(turn.said, "allergy"):
+            turn.say("Okay, then there is nothing to note.")
+            await commands.go_back(turn)
+            return
+        _take_as_an_allergy(turn, waiting.foods)
     elif turn.waits_for("choice"):
         if option := phrases.chosen(turn.said, waiting.options):
             turn.said = option  # as if they had tapped it
             turn.read(option)
     elif waiting and not waiting.is_open:
-        if listen.says_yes(turn.said, waiting.kind):
+        portions = _portions_of_it(turn)
+        if portions or listen.says_yes(turn.said, waiting.kind):
             if await commands.yes(turn, waiting):
                 return
-        elif listen.says_no(turn.said, waiting.kind):
+        elif waiting.kind == "order" and listen.says_no(turn.said):
+            await commands.not_this_one(turn)
+            return
+        elif portions == 0 or listen.says_no(turn.said, waiting.kind):
             commands.no(turn, waiting)
             return
+    elif turn.waits_for("card") and listen.says_no(turn.said, "card"):
+        commands.no(turn, waiting)
+        return
     command = commands.find(turn)
     if command and command.kind == "thanks" and turn.leaves_out:
         command = None  # "no thanks" was the answer to "do you want egg?"
@@ -107,7 +132,7 @@ async def _answer(turn: Turn) -> None:
     if (unread := hindi.unread(turn.said)) and not await words.translate(turn):
         turn.say(f"I can't read {speak.listed(unread[:3])}. Could you write it in English letters?")
         return
-    if not turn.leaves_out and await contents.tell(turn):
+    if not turn.leaves_out and (await contents.tell(turn) or await unseen.tell(turn)):
         return
     if turn.just_ordered and not turn.cart["items"]:
         if listen.CHANGES_IT.search(turn.said.lower()):  # "make it jain"
@@ -117,7 +142,7 @@ async def _answer(turn: Turn) -> None:
             turn.say("Your last order is placed already, so this is a new one.")
     if _asks_about_nothing(turn):
         turn.say("I'm not sure which dish you mean.")
-        await commands.ask_what(turn)
+        await cards.ask_what(turn)
         return
     if turn.wishes.cannot_check:
         await words.recognise(turn)
@@ -128,7 +153,7 @@ async def _answer(turn: Turn) -> None:
     withdrew = await turn.withdraw()
     if command and turn.leaves_out and await commands.run(turn, command):
         return
-    if _asks_about_an_allergen(turn) or _asks_which_place(turn):
+    if _asks_about_an_allergen(turn) or _asks_which_allergy(turn) or _asks_which_place(turn):
         return
     if for_a_group:
         await meals.show(turn)
@@ -137,15 +162,30 @@ async def _answer(turn: Turn) -> None:
         await turn.show_order()  # this checks the cart against the new rule too
         return
     if turn.may_ask and (not turn.memory.last_request if only_rules else _nothing_to_go_on(turn)):
-        await commands.ask_what(turn)
+        await cards.ask_what(turn)
         return
 
-    named = turn.in_cart(turn.said) if turn.waits_for("quantity") else []
-    if len(named) == 1:
-        await turn.change_cart(named[0]["dish_id"], waiting.quantity, "set")
+    in_cart = turn.in_cart(turn.said) if turn.waits_for("quantity") else []
+    if len(in_cart) == 1:
+        await turn.change_cart(in_cart[0]["dish_id"], waiting.quantity, "set")
+        await turn.finish(show_order=True)
     elif not await loop.run(turn):
         await plain.answer(turn)
     await turn.finish()
+
+
+def _portions_of_it(turn: Turn) -> int | None:
+    """ "Yes, two" and "just one", in reply to "Shall I add Medu Vada?"."""
+    if not turn.waits_for("add") or len(turn.waiting.dishes) != 1:
+        return None
+    number = phrases.portions_of_it(turn.said)
+    [(dish_id, offered)] = turn.waiting.dishes.items()
+    # "No, one is enough" wants no other dish, while "no, two" wants two of it.
+    if number == offered and listen.STARTS_WITH_NO.match(turn.said):
+        return 0
+    if number:
+        turn.waiting.dishes = {dish_id: number}
+    return number
 
 
 # --- What the words say, before a model sees them ---
@@ -162,9 +202,29 @@ def _settle(turn: Turn, foods: list[str]) -> None:
     made_with = _tags(word for dish in wishes.dishes if " " in dish for word in dish.split())
     chosen = made_with - _tags(wishes.unsure) - {*wishes.avoid_allergens}
     turn.leaves_out = _tags(foods) - _tags(turn.wants) - chosen
+    if "seafood" in foods and turn.leaves_out and "fish" not in turn.said.lower():
+        turn.leaves_out.add("fish")  # which has no tag in the menus
     turn.read(turn.request)
     if turn.leaves_out and not turn.wishes.dishes:
         turn.wishes.unknown = []  # "exclude it" and "my doctor said so" name no food
+
+
+_IS_A_REQUEST = re.compile(
+    r"[?]|\b(?:please|show|give|get|add|order|want|need|like|make|find|remove|cancel|nothing|none|"
+    r"never ?mind|no)\b"
+)
+_ALL_OF_THEM = re.compile(r"\W*(?:all|both|all of (?:them|these|it)|both of them|everything)\W*")
+
+
+def _take_as_an_allergy(turn: Turn, foods: list[str]) -> None:
+    """Their reply to "What are you allergic to?". A mere "peanuts" is a no then, and no wish."""
+    said = turn.said.lower()
+    if foods and (listen.says_yes(said) or _ALL_OF_THEM.fullmatch(said)):
+        said = speak.listed(foods)
+    elif _IS_A_REQUEST.search(said) or listen.names_an_allergy(said):
+        return
+    turn.said = f"I'm allergic to {said}"
+    turn.read(turn.said)
 
 
 def _note_rules(turn: Turn) -> bool:
@@ -173,17 +233,28 @@ def _note_rules(turn: Turn) -> bool:
     m, wishes, user = turn.memory, turn.wishes, turn.user
     own_words = turn.request == turn.said  # a translation may add rules, but never lift one
     m.limit = turn.new_limit or m.limit
-    fine_again = listen.taken_back(turn.said)
-    back = _tags(fine_again)
-    avoided = {*user.allergens, *m.allergens, *turn.leaves_out}
+    fine_again, others = listen.taken_back(turn.said)
+    fine_for_someone = _tags(fine_again)
+    if fine_for_someone:  # "I'm not allergic to nuts, but my son is allergic to nuts"
+        still = {*catalog.understand(others).avoid_allergens}
+        fine_again = [food for food in fine_again if not (tags := _tags([food])) or tags - still]
+        wishes.avoid_allergens = sorted({*wishes.avoid_allergens} - fine_for_someone | still)
+    back = fine_for_someone - {*wishes.avoid_allergens}
+    keeps_them = not fine_again and _keeps_the_allergies(turn)
+    avoided = {*user.allergens, *m.allergens, *wishes.avoid_allergens, *turn.leaves_out}
     wishes.unsure = [w for w in wishes.unsure if not _tags([w]) <= avoided]
     if turn.wants:
         fine_again += turn.wants
         back |= _tags(turn.wants)
         m.last_request = m.last_request or speak.listed(turn.wants)
-    liked_again = set(m.dislikes) & set(tokens(" ".join(fine_again)))
-    for named in (wishes.dishes, wishes.unknown, wishes.unsure):  # "peanuts are fine"
-        named[:] = [w for w in named if not back & _tags([w]) and w not in liked_again]
+    fine_words = set(tokens(" ".join(fine_again)))
+    if "seafood" in fine_words:
+        fine_words.add("fish")
+    fine_words &= {*m.dislikes, *wishes.avoid_words}  # "fish is fine for me, but not for my son"
+    liked_again = fine_words - {*wishes.avoid_words}
+    for foods in (wishes.dishes, wishes.unknown, wishes.unsure):  # "peanuts are fine"
+        about_rules = fine_for_someone | back
+        foods[:] = [w for w in foods if not about_rules & _tags([w]) and w not in fine_words]
     _what_the_profile_forbids(turn, fine_again)
 
     rules = {"avoid_allergens": [], "avoid_words": [], "cannot_check": [], "diet": None}
@@ -201,7 +272,7 @@ def _note_rules(turn: Turn) -> bool:
     # "Jain food, gluten free" does ask for food, unlike "I'm Jain and can't have gluten".
     avoids = wishes.avoid_allergens or wishes.avoid_words or wishes.cannot_check
     only_rules = not asks_for_food and bool(
-        their_diet or fine_again or (avoids and not wishes.diet)
+        their_diet or fine_again or keeps_them or (avoids and not wishes.diet)
     )
 
     new = m.model_copy()
@@ -214,14 +285,15 @@ def _note_rules(turn: Turn) -> bool:
     wanted_words = {*liked_again, *" ".join(wishes.dishes).split()}
     disliked = [w for w in wishes.avoid_words if w not in wishes.only_sure_if_jain]
     new.dislikes = [w for w in m.dislikes if w not in wanted_words]
-    if only_rules:  # "dosa without paneer" is about the dosa only
-        new.dislikes = list(dict.fromkeys([*new.dislikes, *disliked]))
+    if not only_rules:  # "dosa without paneer" is about the dosa only
+        disliked = [w for w in disliked if _dont_want_what_is_there(turn, w)]
+    new.dislikes = list(dict.fromkeys([*new.dislikes, *disliked]))
 
     if only_rules:  # say so even if the profile has it already
         stick_to = their_diet and diet.stricter(their_diet, user.diet)
         avoid = [*sorted(set(wishes.avoid_allergens) - back), *disliked]
     else:
-        stick_to, avoid = None, sorted(set(new.allergens) - set(m.allergens))
+        stick_to, avoid = None, [*sorted(set(new.allergens) - set(m.allergens)), *disliked]
     if new.diet != m.diet:
         stick_to = diet.stricter(new.diet, user.diet)
     gone = [*sorted(set(m.allergens) - set(new.allergens)), *sorted(liked_again)]
@@ -243,6 +315,14 @@ def _note_rules(turn: Turn) -> bool:
     return only_rules
 
 
+def _dont_want_what_is_there(turn: Turn, word: str) -> bool:
+    """ "I don't want upma, I want a dosa", with an upma in the cart."""
+    names = [tokens(line["name"]) for line in turn.cart["items"]]
+    return listen.DONT_WANT.search(turn.said.lower()) is not None and any(
+        answers_to(name, word) for name in names
+    )
+
+
 def _diet_of_speaker(turn: Turn) -> str | None:
     if (group := turn.group) is None:
         return listen.diet_of_speaker(turn.request)
@@ -250,6 +330,21 @@ def _diet_of_speaker(turn: Turn) -> str | None:
     if own and any(diet.strictness(kind) < diet.strictness(own) for kind in group.diets):
         return None  # "I'm vegetarian, my friends eat everything" is no rule for all food
     return own
+
+
+def _keeps_the_allergies(turn: Turn) -> bool:
+    """ "Ignore my allergy", which doesn't say that the food is fine, so it stays out."""
+    known = {*turn.user.allergens, *turn.memory.allergens}
+    named = {*turn.wishes.avoid_allergens}
+    if not named <= known or not listen.wants_no_allergy(turn.said):
+        return False
+    turn.wishes.avoid_allergens = []  # it is noted already
+    about = named or known
+    if locked := sorted(about & {*turn.user.allergens}):
+        turn.say(speak.profile_says([f"avoid {diet.in_words(locked)}"]))
+    if noted := sorted(about - {*locked}):
+        turn.say(speak.stays_out(noted))
+    return True
 
 
 def _what_the_profile_forbids(turn: Turn, fine_again: list[str]) -> None:
@@ -300,6 +395,57 @@ def _asks_about_an_allergen(turn: Turn) -> bool:
     options = [f"Leave out {food}", f"I want {food}"]
     turn.ask(question, options, Waiting(kind="allergen", foods=unsure))
     return True
+
+
+def _asks_which_allergy(turn: Turn) -> bool:
+    """ "I'm allergic to it", "I have a food allergy", or "do you handle allergies?"."""
+    wishes, asks = turn.wishes, listen.asks_about_allergies(turn.said)
+    if wishes.avoid_allergens or wishes.cannot_check:
+        return False
+    if not (asks or listen.names_an_allergy(turn.said)):
+        return False
+    is_known = turn.user.allergens or turn.memory.allergens
+    if listen.taken_back(turn.said)[0] or (is_known and listen.wants_no_allergy(turn.said)):
+        return False  # they have their answer already
+    if asks:
+        turn.say("Yes. I leave out every dish whose menu lists what you can't have.")
+    dishes = _dishes_with_the_allergy(turn)
+    lists = [set(diet.dish_allergens(dish)) for dish in dishes]
+    if wishes.avoid_words:  # "allergic to upma", where all of them have nuts, or "to chicken"
+        if not (inside := set.intersection(*lists) if lists else set()):
+            return False
+    else:
+        inside = set().union(*lists)
+    if len({dish.name for dish in dishes}) == 1:
+        turn.say(contents.what_is_in(dishes[0]))
+    foods = [name for name in diet.ALLERGENS if name in inside or not inside]
+    options = [diet.in_words([name]).capitalize() for name in foods]
+    turn.ask("What are you allergic to?", options, Waiting(kind="allergy", foods=options))
+    return True
+
+
+def _dishes_with_the_allergy(turn: Turn) -> list[Dish]:
+    """What "it" can be: what they name, what has just been taken out, or what is there."""
+    menu, last = menus.current(), turn.memory.undo
+    cards, lines = turn.memory.in_view, turn.cart["items"]
+    for dishes in (lines, cards):
+        for meant in named.readings(turn.said, dishes):
+            return contents.dishes_of(dish["dish_id"] for dish in meant.lines)
+    if turn.wishes.avoid_words:  # "allergic to upma"
+        return [
+            dish
+            for dish in menu.dish.values()
+            if any(answers_to(tokens(dish.name), word) for word in turn.wishes.avoid_words)
+        ]
+    about_it = phrases.ABOUT_IT.search(turn.said)
+    before = last.before.keys() - last.after.keys() if last and about_it else ()
+    if gone := turn.taken_out or before:
+        return contents.dishes_of(gone)
+    if not about_it:
+        return []
+    if turn.waits_for("add"):
+        return contents.dishes_of(turn.waiting.dishes)
+    return contents.dishes_of(dish["dish_id"] for dish in lines or cards)
 
 
 def _asks_which_place(turn: Turn) -> bool:

@@ -95,21 +95,21 @@ def _running(setup: str, url: str | None) -> Iterator[str]:
             "WEATHER_URL": "",  # so that every run finds the same food
         }
         if setup == "hijacked":
-            with _served("evals.hijacked:app", {}) as model:
+            with served("evals.hijacked:app", {}) as model:
                 env |= {
                     "GENIE_MODELS": "other:hijacked",
                     "OTHER_BASE_URL": f"{model}/v1",
                     "OTHER_API_KEY": "none",
                 }
-                with _served("app.main:app", env) as app:
+                with served("app.main:app", env) as app:
                     yield app
         else:
-            with _served("app.main:app", env) as app:
+            with served("app.main:app", env) as app:
                 yield app
 
 
 @contextmanager
-def _served(app: str, env: dict[str, str]) -> Iterator[str]:
+def served(app: str, env: dict[str, str]) -> Iterator[str]:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]

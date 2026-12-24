@@ -96,7 +96,8 @@ export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
           const isWhereWeLeftIt = Math.abs(at.scrollTop - place.current) < 2;
           follows.current = isWhereWeLeftIt || (isAtEnd && !hasChoice);
         }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-color:var(--color-leaf-700)_transparent]"
+        // Without "overflow-anchor: none" the browser sometimes moves it as well.
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [overflow-anchor:none] [scrollbar-color:var(--color-leaf-700)_transparent]"
       >
         <div ref={lines} className="space-y-5">
           {error && !chat && <Problem error={error} onRetry={refetch} />}

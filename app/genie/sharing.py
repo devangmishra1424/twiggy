@@ -5,7 +5,7 @@ text from a stranger.
 """
 
 from app import db
-from app.core import together
+from app.core import together, wording
 from app.core.errors import RuleError
 from app.core.together import Together
 from app.genie.memory import Waiting
@@ -13,17 +13,17 @@ from app.genie.turn import Turn
 
 
 async def share(turn: Turn) -> bool:
-    """False if there is nothing in the cart, and so no menu that friends could choose from."""
+    """False if there is no menu that friends could choose from."""
     try:
         async with db.transaction() as session:
             table = await together.share(session, turn.user)
     except RuleError as refusal:
-        if refusal.code != "EMPTY_CART":
-            raise
-        turn.say(
+        add_a_dish = (
             "An order comes from one restaurant, so add a first dish. Then your friends can choose "
             "from the same menu."
         )
+        no_order_from_there = wording.for_person(refusal.message) or refusal.message
+        turn.say(add_a_dish if refusal.code == "EMPTY_CART" else no_order_from_there)
         return False
     turn.memory.suggested = {}  # friends come to this restaurant, so it's no longer just an idea
     turn.show_together(table)

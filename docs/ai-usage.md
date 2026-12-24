@@ -18,6 +18,8 @@ Every commit made with Claude names it as author or co-author.
 | 23 Dec | `place_order` hands out the second confirmation id for a large order | The brief says ids come from `preview_order`. An assistant that previewed again would also have gone round in circles. |
 | 23 Dec | Ask twice for every order over the user's budget | The brief says above ₹2,000. For anything less, one yes to a preview that names the overrun is enough. |
 | 23 Dec | Take an unsafe dish out again after a model added it | It is checked before it goes in, so it is never in the cart, not even for a moment. |
+| 23 Dec | Build the web app with all of its features in one go | Devang set another order: first the base flows, then make them foolproof, and only then the extras. |
+| 24 Dec | A tap on "+" in a shared cart sends the new number | Two people who tapped at the same moment lost a portion. Now the server also learns which number was on the screen, and counts both. |
 
 ## What testing caught
 
@@ -40,7 +42,7 @@ Every commit made with Claude names it as author or co-author.
   safe?" without keeping the allergy. Reading the code again caught it before the commit.
 - The evals found one broken rule and three missed wishes on their first run. Reading them also showed
   two mistakes in their own judge. The [README](../README.md#what-the-evals-caught) has the list.
-- To check the tests themselves, we broke more than 280 rules one at a time. Close to 90 went
+- To check the tests themselves, we broke more than 800 rules one at a time. About 180 went
   unnoticed at first, such as a price change between preview and order. Each now has a test. Writing
   one of them showed that a model's translation of "I am eggetarian" could loosen a vegetarian's
   diet.
@@ -50,3 +52,24 @@ Every commit made with Claude names it as author or co-author.
   the old amount. The preview now waits for the change.
 - The same test of the tests in the web app: five of 32 safeguards could be taken out unnoticed. One
   test was named "a late reply does not undo what was tapped", and no reply was late in it.
+- An owner and several friends did random things to one shared cart at the same time. Everybody saw the
+  same cart in the end, but "remove the last one" made Genie crash when no dish was on the screen. A
+  repeat found more: a dish that a friend added while Genie was thinking counted as Genie's own idea,
+  so its next idea could throw it away without a question.
+- "Yes" to "Would you like the last one again?" was not understood. The question had buttons, and all
+  tests used them.
+- "Nobody here eats non-veg" was read as a wish for non-veg food.
+- With dishes on the screen, "cancel my order" only closed the dishes, and an order that was on its way
+  went on. A small change to what counts as a no had caused it. The tests in the browser found it.
+- Going through the brief on the running app showed two gaps that no test had: this log was missing in
+  the README, and MCP clients that look for a log-in under `/.well-known` got a web page.
+- To check the newest tests, their rules were broken one at a time as well. Writing one of the missing
+  tests showed that "just the vada", as the reply to "5 of what?", took everything else out of the
+  cart.
+- "Remove the upma and add a vada", said right after ordering, cancelled the order and forgot the
+  vada when no model answered. Whole conversations tried by hand showed it.
+- The same way of testing showed that "yes, but only one", as the reply to "Shall I add Medu Vada?",
+  changed the dosa that was in the cart already. And "make it 0" left one portion.
+- Without a model, "how much is the large upma?" put an upma in the cart. A question now only gets an
+  answer. And "remove the large upma" took out the large vada, as it was the only large dish there.
+- Right after "I'm allergic to seafood", Genie offered a button "Seafood".

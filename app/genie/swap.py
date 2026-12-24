@@ -5,6 +5,7 @@ words.
 """
 
 import re
+from collections.abc import Sequence
 
 from app.core import catalog, menus
 from app.core.recommend import base_name
@@ -20,10 +21,13 @@ OLD_AND_NEW = re.compile(
 _COMPARED = {
     "less spicy": (
         r"\b(?:less spicy|milder|not (?:so|as|that|too) spicy|too (?:spicy|hot)|"
-        r"kam (?:teekha|spicy))\b"
+        r"kam (?:teekh[aei]|tikha|spicy|mirchi?))\b"
     ),
-    "spicier": r"\b(?:spicier|more spicy|hotter|(?:zyada|aur) (?:teekha|spicy))\b",
-    "cheaper": r"\b(?:cheaper|less expensive|too (?:expensive|costly|pricey)|sasta)\b",
+    "spicier": r"\b(?:spicier|more spicy|hotter|(?:zyada|aur) (?:teekh[aei]|tikha|spicy))\b",
+    "cheaper": (
+        r"\b(?:cheaper|less expensive|too (?:expensive|costly|pricey)|sast[aei]|"
+        r"(?:bahut|zyada|kaafi) m[ae]h[ae]?ng[aei])\b"
+    ),
 }
 _ANYTHING = re.compile(r"\b(?:some|any)(?:thing| other)\b")
 
@@ -33,19 +37,20 @@ def compares(said: str) -> set[str]:
     return {name for name, pattern in _COMPARED.items() if re.search(pattern, said)}
 
 
-async def swap(turn: Turn) -> bool:
-    """False if the message is about something else."""
+async def swap(turn: Turn, named: Sequence[dict] = ()) -> bool:
+    """False if the message is about something else. `named` are the dishes that make room, if it
+    says which."""
     said, lines = turn.said.lower(), turn.cart["items"]
     asked, compared = OLD_AND_NEW.search(said), compares(said)
-    if asked:
-        words = set(tokens(asked["old"])) - {"it", "that", "this", "one", "dish"}
-        lines = [line for line in lines if words <= set(tokens(line["name"]))]
-    else:  # "something cheaper" is not about the plate of a friend
+    if not named and not asked:  # "something cheaper" is not about the plate of a friend
         own = [
             line for line in lines if line["quantity"] > turn.for_friends.get(line["dish_id"], 0)
         ]
         lines = own or lines
-    if not lines or not (asked or (compared and not turn.wishes.dishes)):
+    elif not named and set(tokens(asked["old"])) - {"it", "that", "this", "one", "dish"}:
+        lines = turn.in_cart(asked["old"])
+    lines = list(named) or lines
+    if not lines or not (named or asked or (compared and not turn.wishes.dishes)):
         return False
     if "less spicy" in compared:
         spicy = [line for line in lines if line["spice_level"] > 1]
@@ -65,7 +70,8 @@ async def swap(turn: Turn) -> bool:
     new = re.sub("|".join(_COMPARED.values()), "", asked["new"] if asked else "")
     best = await _find_another(turn, old, new, compared)
     if best is None:
-        turn.say("I found nothing like that, so I left your cart as it is.")
+        different = " and ".join(sorted(compared)) or "like that"
+        turn.say(f"I found nothing {different}, so {old['name']} stays in your cart.")
         await turn.show_order()
         return True
     turn.their_choice = True
@@ -150,8 +156,9 @@ def _limits(turn: Turn, old: dict, compared: set[str]) -> dict[str, int]:
 
 
 def _closest(dishes: list[dict], old: dict, turn: Turn) -> dict:
-    here, like = turn.cart["restaurant_id"], set(tokens(old["name"]))
+    here = turn.cart["restaurant_id"]
     cuisine = menus.current().restaurant(here).cuisine
+    kind, name = set(tokens(base_name(old["name"]))), set(tokens(old["name"]))
     others = turn.cart["total"] - old["unit_price"] * old["quantity"]
     budget = turn.user.budget or float("inf")
     if all(dish["restaurant_id"] == here for dish in dishes):  # a search ranks them itself
@@ -159,12 +166,14 @@ def _closest(dishes: list[dict], old: dict, turn: Turn) -> dict:
 
     def how_far(dish: dict) -> tuple:
         """Only what they asked for should change, and the rest as little as possible."""
+        words = set(tokens(dish["name"]))
         return (
             others + dish["price"] * old["quantity"] > budget,
             dish["restaurant_id"] != here,
             menus.current().restaurant(dish["restaurant_id"]).cuisine != cuisine,
-            -len(like & set(tokens(dish["name"]))),
+            -len(kind & words),
             max(0, dish["price"] - old["unit_price"]) // 50,  # a few rupees more don't matter
+            -len(name & words),  # the same size, if there is one
         )
 
     return min(dishes, key=how_far)

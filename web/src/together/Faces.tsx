@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 
 import type { Person } from "../api/types";
 
-const MOST = 4;
+const MOST = 3; // there is not much room on a phone
 
 /** The first letter of a name, and a tick once someone has chosen everything they want. */
 export const Face = ({ person }: { person: Person }) => (

@@ -267,15 +267,16 @@ async def share(session: AsyncSession, user: User, restaurant_id: str | None = N
     """
     cart = await lock_cart(session, user)
     shared = await _current(session, user)
+    where = cart.restaurant_id
     if not await load_items(session, user):
-        if restaurant_id is None and shared is None:
-            raise RuleError(
-                "EMPTY_CART",
-                "The cart is empty. Add a dish first, so that friends see the right menu.",
-            )
-        place = await get_restaurant(session, restaurant_id or shared.restaurant_id)
-        check_place(user, place)
-        cart.restaurant_id = place.id
+        where = restaurant_id or (shared and shared.restaurant_id)
+    if where is None:
+        raise RuleError(
+            "EMPTY_CART",
+            "The cart is empty. Add a dish first, so that friends see the right menu.",
+        )
+    check_place(user, await get_restaurant(session, where))
+    cart.restaurant_id = where
     if shared is None:
         code = secrets.token_urlsafe(16)
         shared = SharedCart(code=code, user_id=user.id, version=0, friends=[])

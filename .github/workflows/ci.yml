@@ -55,6 +55,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - run: python -m evals.brief # the points of the challenge's brief, seen from outside
+        working-directory: .
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run e2e
 

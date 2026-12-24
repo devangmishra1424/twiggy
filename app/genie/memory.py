@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import clock
+from app.core import cart, clock, together
 from app.models import Chat, ChatMessage, User
 
 LONGEST_CHAT = 60  # messages shown after a reload
@@ -20,11 +20,13 @@ class Waiting(BaseModel):
     """What the next message answers. Any other message makes Genie forget it."""
 
     # A yes places this order, adds these dishes, takes them out, lifts the price limit, cancels
-    # an order (and puts its dishes back into the cart, if they are given), or shares the cart.
+    # an order (and puts its dishes back into the cart, if they are given), shares the cart, or
+    # takes the last order again.
     kind: Literal[
-        *("order", "add", "take_out", "over_limit", "cancel", "share"),
+        *("order", "add", "take_out", "over_limit", "cancel", "share", "again"),
         "quantity",  # "Two of what?"
         "allergen",  # "Do you want soy, or should I leave it out?"
+        "allergy",  # "What are you allergic to?"
         "choice",  # "Which one?", with these options
         "card",  # "Which one shall I add?", about the cards on the screen
         "meal",  # "Which one shall I take?", about the meals on the screen
@@ -36,14 +38,14 @@ class Waiting(BaseModel):
     order_id: str = ""
     quantity: int = 0
     meal: int = 0  # the number of the one that a yes takes
-    foods: list[str] = []
+    foods: list[str] = []  # these allergens, or for "Two of what?" these dishes
     options: list[str] = []
     words: str = ""  # what they asked for, to do it after the yes
 
     @property
     def is_open(self) -> bool:
         """A question that a plain yes does not answer."""
-        return self.kind in ("quantity", "choice", "card", "meal", "people")
+        return self.kind in ("quantity", "allergy", "choice", "card", "meal", "people")
 
 
 class Plan(BaseModel):
@@ -138,6 +140,12 @@ class Situation(NamedTuple):
     cart: dict
     usual: list[str]  # the dishes they order most
     for_friends: dict[str, int]  # portions in the cart that friends have chosen, by dish id
+
+
+async def cart_now(session: AsyncSession, user: User) -> tuple[dict, dict[str, int]]:
+    """The cart, and the portions in it that friends have chosen."""
+    view = await cart.cart_view(session, user)
+    return view.model_dump(mode="json"), await together.for_friends(session, user)
 
 
 async def load(session: AsyncSession, user: User) -> tuple[Memory, list[ChatLine]]:

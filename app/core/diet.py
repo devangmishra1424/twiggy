@@ -15,17 +15,19 @@ ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish")
 # hurt someone.
 _ALLERGEN_WORDS = {
     ("dairy",): "dairy milk lactose doodh dudh dahi curd yogurt yoghurt cheese cream ghee makhan "
-    "paal paalu haalu thayir perugu mosaru neyyi tuppa",
-    ("gluten",): "gluten wheat maida atta flour gehu gehun gahu godhi godhumai godhuma",
-    ("soy",): "soy soya tofu",
+    "casein whey paal paalu haalu thayir perugu mosaru neyyi tuppa",
+    ("gluten",): "gluten wheat maida atta flour gehu gehun gahu semolina sooji suji barley rye "
+    "seitan godhi godhumai godhuma",
+    ("soy",): "soy soya soybean soyabean tofu edamame",
     ("peanut",): "peanut groundnut moongfali mungfali moongphali mungphali shengdana shengdane "
     "kadlekai kadalekai verkadalai verusenaga pallilu",
-    ("tree_nut",): "treenut cashew kaju almond badam pista pistachio walnut akhrot godambi "
-    "mundhiri jeedipappu",
+    ("tree_nut",): "treenut cashew kaju almond badam pista pistachio walnut akhrot hazelnut pecan "
+    "macadamia godambi mundhiri jeedipappu",
     ("peanut", "tree_nut"): "nut",
     ("egg",): "egg anda ande motte muttai kodiguddu",
-    ("shellfish",): "shellfish prawn shrimp crab lobster jhinga kekda khekda kolambi sigadi eral "
-    "royyalu",
+    # Seafood is fish, too. The menus have no tag for that, so wishes.py looks for the word.
+    ("shellfish",): "shellfish seafood prawn shrimp crab lobster oyster clam mussel squid calamari "
+    "scallop jhinga kekda khekda kolambi sigadi eral royyalu",
 }
 ALLERGEN_WORDS = {w: list(tags) for tags, words in _ALLERGEN_WORDS.items() for w in words.split()}
 

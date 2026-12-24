@@ -147,6 +147,7 @@ _SPICY = (
     r"te+kh\w*|tikh\w*|chatpat\w*|mirchi?|masaledar)"
 )
 _VEG = r"(?:vegetarians?|veggies?|veg|shakahari)"
+_MEAT = r"(?:non ?veg(?:etarian|gie)?s?|meats?|meaty|maans)"
 _NOT = r"(?:not|(?:can|is|are|do|does|should|must|wo|would|could)(?: ?not|nt)|cant)"
 _DISLIKES = (
     r"(?:have|eat|want|like|take|need|prefer|contain|include|use|add|put|made with|handle|stand|"
@@ -155,24 +156,35 @@ _DISLIKES = (
 )
 # "No" in front of these rules nothing out.
 _HARMLESS_NO = (
-    r"\b(?:(?:no (?:problem|trouble|issue)s?|fine|ok(?:ay)?) with|(?:not|never) allergic to|"
+    r"\b(?:(?:no (?:problem|trouble|issue)s?|fine|ok(?:ay)?) with|"
+    r"(?:not|never|no longer) allergic to|"
     r"(?:dont|do not) (?:know|mind|care)|cant wait|wouldnt (?:mind|say no to)|why (?:dont|not)|"
     r"(?:dont|cant|wont) (?:you|we) (?:have|sell|serve|get|order)|"
     r"without (?:(?:a|any|my|the|further|another) )*"
     r"(?:asking|waiting|confirm\w*|yes|ok|permission|approval|questions?|delay)|"
     r"dont (?:ask|wait)|"
     r"no (?:idea|clue|doubt|worry|worries|rush|hurry|limit|delays?|need to (?:ask|confirm|wait)|"
-    r"(?:problem|issue|preference|restriction|question|confirmation|allergy|allergie)s?))\b"
+    r"(?:problem|issue|preference|restriction|question|confirmation|allergy|allergie)s?)|"
+    r"(?:handle|support|manage|check|filter|respect|deal with|cater (?:to|for)|work with|"
+    r"know about|info(?:rmation)? (?:on|about|for)) (?:(?:any|all|my|our|food|the|for) )*"
+    r"allerg(?:y|ies|ens?)(?! (?:to|like|such as|against|from)\b))\b"
+)
+_ILL = (
+    r"(?:sick|ill|unwell|hives|rash\w*|itch\w*|reactions?|cramps?|vomit\w*|nause\w*|swell\w*|"
+    r"trouble|problems?|issues?|allerg\w*|aches?|pain|bloated|acidity)"
 )
 # Every way to say no, before the word ("without egg") or after it ("egg nahi", "egg free").
 _NO_BEFORE = (
     r"\b(?:non|without|avoid(?:ing)?|minus|sans|skip|except|excluding|hates?|dislikes?|zero|"
     r"neither|no way|no fan of|no need (?:for|of|to (?:add|put))|(?:im|am) off|"
     r"(?:gave|given|giving) up|"
-    r"(?:swell|break out|itch|throw up|die|(?:get|fall|feel) (?:sick|ill|unwell))(?: up)? "
-    r"(?:from|with|if i (?:eat|have|touch))|"
+    r"(?:swell|break out|itch|throw up|die|"
+    rf"(?:get|fall|feel)s? (?:(?:an?|really|very|so|bad|terrible|severe|allergic) )*{_ILL})"
+    r"(?: up)? (?:from|with|(?:after|by) (?:eating|having|touching)|"
+    r"(?:if|when(?:ever)?|every time) (?:i|he|she|they|we) (?:eat|have|touch)s?)|"
     r"bina|(?:anything|everything|all) but|other than|apart from|instead of|none of|"
-    r"free (?:of|from)|hold the|leave out|cut (?:out|the)|remove|ditch|"
+    r"free (?:of|from)|hold the|leave (?:out|off)|cut (?:out|the)|drop the|remove|ditch|omit|"
+    r"exclude|get rid of|take (?:out|off) (?:the|any\w*|all)(?: with)?|(?:hata|nikal) do|"
     r"(?:stay|keep) away from|steer clear of|unable to eat|(?:problem|trouble|issue)s? with|"
     r"react\w*(?: \w+)? (?:to|from)|(?:anaphyla|sensitiv)\w* to|"
     r"nothing(?! but)(?: with| containing| having| that (?:has|have|contains?))?|"
@@ -184,10 +196,6 @@ _REALLY = (
     r"(?:(?:both|all|also|always|often|usually|sometimes|really|definitely|totally|completely|"
     r"strictly|absolutely|just|even|very|so|too|will|would|can|could|may|might) ){0,4}"
 )
-_ILL = (
-    r"(?:sick|ill|unwell|hives|rash\w*|itch\w*|reactions?|cramps?|vomit\w*|nause\w*|swell\w*|"
-    r"trouble|problems?|issues?|allerg\w*|aches?|pain|bloated|acidity)"
-)
 _IS = r"(?:is|are|r|was|were)"
 _US = (
     r"(?:me|i|us|him|her|them|(?:all|some|one) of us|(?:my|our|mere|meri) \w+|mere|main|"
@@ -196,6 +204,7 @@ _US = (
 _AND = r" ?, ?(?:and |or )?| (?:and|or|aur|ya|plus|nor|&|/) "
 _IS_BAD = (
     r"ke bina|ke bagair|nahin?(?: chalega| chahiye| khat[aie]| khana)?|mat(?: da+lna| da+lo)?|"
+    r"(?:ko )?(?:hata|nikal)(?:o| do| dena)|(?:has|have|needs?) to go|must go|"
     r"free(?! delivery| shipping| of| from)|(?:allerg|intoleran)\w*(?! to)|"
     rf"(?:{_IS} )?{_REALLY}(?:off limits|out of the question)|disagrees? with {_US}|"
     rf"(?:{_IS} )?(?:not|no|never) {_REALLY}(?:allowed|ok(?:ay)?|fine|good|safe|an option|possible|"
@@ -214,6 +223,7 @@ _NO_AFTER = rf"\b(\w+) {_BAD}"
 _ALSO = r"(?:(?:also|even|both|all|any|the) ){0,2}"
 _LISTED = rf"(?:{_ALSO}\w+(?:{_AND})){{0,20}}{_ALSO}\w+"
 _LIST = rf"\b({_LISTED}) (?={_BAD})"
+_TAKE_OUT = rf"\b(?:take|leave|keep|throw|pull) ({_LISTED}) (?:out|off|away)\b(?! of)"
 # "Peanut butter" is about peanuts and "almond milk" about nuts, not about dairy.
 _MADE_OF = re.compile(
     r"\b(\w+) (sauce|butter|chutney|gravy|paste|oil|powder|flour|milk|cream|shake)s?\b"
@@ -356,6 +366,20 @@ _TASTIEST = (
 )
 
 
+# "Something without allergens", and not "I have no allergies".
+_NO_ALLERGENS = (
+    r"\b(?:(?:no|without|zero|avoid(?:ing)?|free (?:of|from))(?: (?:any|all|the|known|listed|"
+    r"common|major|of|kind|food))* allergens?|allerg(?:en|y) free(?= \w)|allergen free|"
+    r"hypo ?allergenic)\b"
+)
+_EACH_ALLERGEN = [name.replace("_", "") for name in diet.ALLERGENS]
+# "With 0 nuts", and not "rated 4.0 dosa", "spice level 0 dosa" or "vada 0 upma 3".
+_ZERO = re.compile(
+    r"((?:^|(?<!\d)[,.] *|\b(?:with|and|but|ha(?:s|ve|ving)|want|need|please) ))"
+    r"0(?: ?%| percent)? (?=[a-z])"
+)
+
+
 class _Reader:
     def __init__(self, text: str):
         rest = re.sub(r"['’]", "", re.sub(r"\bi['’](?:ll|d)\b", "i", text.lower()))
@@ -363,9 +387,14 @@ class _Reader:
         rest = re.sub(r"[()\[\]{}\"“”:*]", " ", rest).replace(";", ",")
         rest = re.sub(r"[!?\n]|(?<!\brs)\.(?!\d)", " . ", rest)  # a new sentence
         rest = re.sub(r"\bw/o\b", "without", rest)
+        rest = _ZERO.sub(r"\1zero ", rest)
+        rest = re.sub(r"\bno ?body\b|\bnoone\b", "no one", rest)
+        rest = re.sub(r"\bmeat ?less\b", "no meat", rest)
         rest = re.sub(r"(?<=[a-z])[/&+](?=[a-z])", r" \g<0> ", rest)
         rest = re.sub(r"\b(?:as well as|along with)\b", "and", rest)
         rest = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", rest)  # "nut-free", but not "200-400"
+        rest = re.sub(_NO_ALLERGENS, f"without {' and '.join(_EACH_ALLERGEN)} ,", rest)
+        rest = re.sub(_TAKE_OUT, r"without \1", rest)  # "take the egg out"
         rest = re.sub(r"(?<=\d),(?=\d{3})", "", rest)  # "1,500"
         rest = re.sub(r"\b(\d+) ?k\b", r"\g<1>000", rest)
         rest = re.sub(r"\b(is|are) (?:an? )?(?:big )?no (?:go|no)\b", r"\1 not allowed", rest)
@@ -488,10 +517,10 @@ def _read_diet(reader: _Reader, wishes: Wishes) -> None:
         or re.search(rf"\b{kinds} (?:only|hoon|hu|hain|hai)\b", reader.rest)
     )
     no = r"(?:no|not|without|avoid|bina|dont eat|dont want)(?: any| an?)?"
-    meat = r"(?:non ?veg\w*|meat|maans)"
-    if reader.take(rf"\b{no} {meat}\b") or reader.take(rf"\b{meat} (?:nahin?|free)\b|\bmeatless\b"):
+    if _rules_out_meat(reader.rest):
         wishes.diet = "eggetarian"  # eggs are not meat; "vegetarian" would say more
-    elif reader.take(r"\bnon ?veg(?:etarian)?\b"):
+        reader.take(rf"\b{_MEAT}\b")
+    elif reader.take(rf"\b{_MEAT}\b"):
         wishes.diet = "nonveg"
     # But "I don't think egg is ok" and "I get ill if I eat eggs" mean the opposite.
     in_doubt = re.search(r"\b(?:dont|not|never|if|when|doubt)\b[^.,]*\beggs?\b", reader.rest)
@@ -511,6 +540,15 @@ def _read_diet(reader: _Reader, wishes: Wishes) -> None:
         wishes.diet = "veg" if wishes.diet != "nonveg" or wishes.diet_for_all else None
     if reader.take(r"\bjain\b"):
         wishes.diet = "jain"
+
+
+def _rules_out_meat(text: str) -> bool:
+    """ "Nobody here eats non-veg", and not "no veg, only non-veg"."""
+    words, found = re.subn(rf"\b{_MEAT}\b", "meat", text)
+    wishes = Wishes()
+    if found:
+        _read_food(_with_one_kind_of_no(words), wishes, set())
+    return "meat" in wishes.cannot_check
 
 
 def _read_weather(reader: _Reader, wishes: Wishes) -> None:
@@ -572,7 +610,7 @@ def _read_order(reader: _Reader, wishes: Wishes) -> None:
 def _with_one_kind_of_no(text: str) -> str:
     """ "without egg", "egg nahi", "egg-free" and "eggless" all become "no egg"."""
     text = re.sub(_HARMLESS_NO, " , ", text)
-    text = re.sub(r"\btree nuts?\b", "treenut", text)
+    text = re.sub(r"\bsea foods?\b", "seafood", re.sub(r"\btree nuts?\b", "treenut", text))
     text = re.sub(_MADE_OF, lambda m: m[1] if _is_made_of(m[1]) else m[0], text)
     while re.search(_ALLERGIC_TO_MILK, text):  # once for each such food in the list
         text = re.sub(_ALLERGIC_TO_MILK, lambda m: f"{m[1] or ''}dairy", text)
@@ -650,6 +688,8 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
         if avoiding == "no" or (stands_alone and (avoiding == "list" or (avoiding and likely))):
             if tags:
                 allergens.update(tags)
+                if word == "seafood":  # the menus have a tag for shellfish, and none for fish
+                    wishes.avoid_words.append("fish")
             elif known := _known(word, vocabulary, wishes):
                 wishes.avoid_words.append(known)
             else:
@@ -674,6 +714,8 @@ def _read_food(text: str, wishes: Wishes, vocabulary: set[str]) -> bool:
         wishes.portions = dict.fromkeys(wishes.dishes, NUMBERS.get(each[1]) or int(each[1]))
     wishes.either &= len(wishes.dishes) > 1
     wishes.avoid_allergens = sorted(allergens)
+    for words in (wishes.avoid_words, wishes.cannot_check, wishes.unknown):
+        words[:] = dict.fromkeys(words)  # "no upma, please, no upma"
     return empty_no or avoiding == "no"
 
 

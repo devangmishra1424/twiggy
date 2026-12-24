@@ -8,8 +8,6 @@ from app.core import menus
 from app.genie.contents import Question, _about_a_diet, _about_allergens, read
 from tests.test_genie_chat import ASKS
 
-DOSA = {"paneer", "masala", "dosa"}
-
 
 @pytest.mark.parametrize(
     ("text", "asked"),
@@ -19,8 +17,6 @@ DOSA = {"paneer", "masala", "dosa"}
         ("is this dairy-free", Question(allergens=["dairy"])),
         ("do these have tree nuts?", Question(allergens=["tree nuts"])),
         ("isme moongfali hai kya", Question(allergens=["moongfali"])),
-        ("does the masala dosa contain nuts", Question(["nuts"], names={"masala", "dosa"})),
-        ("any nuts in the dosa?", Question(["nuts"], names={"dosa"})),
         ("is it Jain?", Question(diets=["jain"])),
         ("is this pure veg", Question(diets=["veg"])),
         ("is it non-veg?", Question(diets=["veg"])),
@@ -42,12 +38,12 @@ DOSA = {"paneer", "masala", "dosa"}
     ],
 )
 def test_reading_a_question(text, asked):
-    assert read(text, DOSA) == asked
+    assert read(text) == asked
 
 
 def test_the_name_of_a_dish_is_not_a_question_about_it():
     for text in ("peanut chikki", "any peanut chikki?", "do peanut chikki", "is there egg curry"):
-        assert read(text, {"peanut", "chikki", "egg", "curry"}) is None
+        assert read(text) is None
 
 
 QUESTIONS = (
@@ -65,7 +61,7 @@ def test_a_question_that_also_names_a_rule_is_never_just_answered():
     for question, rule, food in itertools.product(QUESTIONS, RULES, ("nuts", "dairy", "egg")):
         for parts in ((question, rule), (rule, question)):
             text = " ".join(parts).format(food, food)
-            assert read(text, DOSA) is None, text
+            assert read(text) is None, text
 
 
 @pytest.fixture(params=["plain rules", "a model"])

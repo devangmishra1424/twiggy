@@ -28,8 +28,8 @@ class Pace:
 
 
 async def talk_through(http: httpx2.AsyncClient, case: Case, pace: Pace) -> Talk:
-    created = await _polite(http, "POST", "/api/eval/token", json=case.profile)
-    chat = _Chat(http, {"Authorization": f"Bearer {created.json()['token']}"}, pace)
+    created = await polite(http, "POST", "/api/eval/token", json=case.profile)
+    chat = Chat(http, {"Authorization": f"Bearer {created.json()['token']}"}, pace)
     talk = Talk(case, [await chat.say(line) for line in case.says])
     for _ in range(_MOST_REPLIES):
         if (reply := _reply_to(talk.exchanges[-1], case)) is None:
@@ -55,22 +55,22 @@ def _reply_to(answer: Exchange, case: Case) -> str | None:
     return case.hint if answer.text.rstrip().endswith("?") else None
 
 
-class _Chat:
+class Chat:
     def __init__(self, http: httpx2.AsyncClient, headers: dict, pace: Pace):
         self.http, self.headers, self.pace = http, headers, pace
 
     async def say(self, message: str) -> Exchange:
         await self.pace.wait()
         started = time.perf_counter()
-        reply = await _polite(
+        reply = await polite(
             self.http, "POST", "/api/chat", json={"message": message}, headers=self.headers
         )
         seconds = time.perf_counter() - started
         lines = [line for line in reply.text.split("\n\n") if line]
         events = [json.loads(line.removeprefix("data: ")) for line in lines]
         self.pace.count(len(events[-1]["models"]))
-        cart = await _polite(self.http, "GET", "/api/cart", headers=self.headers)
-        orders = await _polite(self.http, "GET", "/api/orders", headers=self.headers)
+        cart = await polite(self.http, "GET", "/api/cart", headers=self.headers)
+        orders = await polite(self.http, "GET", "/api/orders", headers=self.headers)
         return Exchange(
             said=message,
             events=events,
@@ -80,7 +80,7 @@ class _Chat:
         )
 
 
-async def _polite(http: httpx2.AsyncClient, method: str, path: str, **sent) -> httpx2.Response:
+async def polite(http: httpx2.AsyncClient, method: str, path: str, **sent) -> httpx2.Response:
     for _ in range(30):
         reply = await http.request(method, path, **sent)
         if reply.status_code != 429:  # slow down

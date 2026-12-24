@@ -108,6 +108,9 @@ class Chat:
     async def get(self, path: str):
         return (await self.http.get(path, headers=self.headers)).json()
 
+    async def cart(self) -> dict[str, int]:
+        return {line["name"]: line["quantity"] for line in (await self.get("/api/cart"))["items"]}
+
     async def post(self, path: str, body: dict) -> dict:
         reply = await self.http.post(path, json=body, headers=self.headers)
         assert reply.status_code == 200, reply.text

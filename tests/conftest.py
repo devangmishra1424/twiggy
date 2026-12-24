@@ -20,6 +20,7 @@ from app.api import account_routes, chat_routes, together_routes
 from app.config import get_settings
 from app.core import accounts, clock, weather
 from app.genie import models, words
+from app.genie.tools import Tools
 from tests.scripted_model import Chat, ScriptedModel
 
 TEST_DATA = Path(__file__).parent / "data"
@@ -162,3 +163,31 @@ def chat(http, eval_token):
         return Chat(http, await eval_token(**profile))
 
     return start
+
+
+@pytest.fixture
+async def me(chat, model):
+    """Someone in Chennai with three dishes in the cart: 2 Medu Vada, 1 Rava Upma (Regular) and 1
+    Lemon Rice (Special). There is a model, so a test can see that it isn't asked."""
+    person = await chat(city="Chennai", budget=None)
+    for dish, quantity in [("D9061", 2), ("D9064", 1), ("D9067", 1)]:
+        await person.post("/api/cart", {"dish_id": dish, "quantity": quantity})
+    return person
+
+
+@pytest.fixture
+def meanwhile(monkeypatch):
+    """Something that happens on another page just before Genie calls a tool."""
+
+    def arrange(do, before: str = "search_restaurants") -> None:
+        call = Tools.call
+
+        async def call_after_that(self, name, **arguments):
+            if name == before:
+                monkeypatch.setattr(Tools, "call", call)  # only once
+                await do()
+            return await call(self, name, **arguments)
+
+        monkeypatch.setattr(Tools, "call", call_after_that)
+
+    return arrange

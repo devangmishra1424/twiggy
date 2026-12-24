@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.core import diet
 from app.core.hindi import in_latin, unread
 from app.core.places import take_out_places
 from app.core.small_talk import SMALL_TALK, TASTES, UNSTATED
@@ -284,6 +285,12 @@ def test_diet_spice_hinglish_and_spelling(text, wishes):
         ("I'm coeliac", {"avoid_allergens": ["gluten"]}),
         ("I can't handle spicy food", {"max_spice_level": 1}),
         ("a veg dosa, vegetarian", {"dishes": ["dosa"], "diet": "veg"}),
+        ("no sambar, please, no sambar", {"avoid_words": ["sambar"]}),
+        ("no cumin, please, no cumin", {"cannot_check": ["cumin"]}),
+        ("truffle, truffle and only truffle", {"unknown": ["truffle"]}),
+        ("a dosa rated 4.0", {"dishes": ["dosa"], "min_rating": 4.0}),
+        ("a 4.0 rated dosa", {"dishes": ["dosa"], "min_rating": 4.0}),
+        ("rated 4.0 dosa", {"dishes": ["dosa"], "min_rating": 4.0}),
         (
             "dosa under 300, peanuts are a no go",
             {"dishes": ["dosa"], "max_price": 300, "avoid_allergens": ["peanut"]},
@@ -300,8 +307,11 @@ free of {} | allergic to {} | allergy to {} | I have a severe {} allergy | intol
 I can't eat {} | I cannot have {} | we do not eat {} | I'm unable to eat {} | don't want any {}
 doesn't contain {} | should not contain {} | mustn't include {} | please don't add {}
 isn't made with {} | {} is not allowed | {} are off limits | {} is a problem for me
-skip the {} | minus {} | anything but {} | excluding {} | I hate {} | zero {} | none of the {}
+skip the {} | minus {} | anything but {} | excluding {} | I hate {} | none of the {}
+zero {} | 0 {} | 0% {} | with 0 {} | I want 0 {} | something nice, 0 {} | with 0 percent {}
 hold the {} | leave out {} | remove the {} | cut the {} | stay away from {} | steer clear of {}
+take out the {} | take the {} out | leave the {} out | drop the {} | get rid of the {}
+the {} has to go | take off any {} | omit the {} | {} hata do | {} ko nikal do
 I react badly to {} | I get a reaction from {} | {} makes me sick | {} gives me hives
 anaphylactic to {} | sensitive to {} | instead of {} | {} nahi | {} nahi chahiye | {} ke bina
 bina {} ke | {} mat dalna | mujhe {} se allergy hai
@@ -309,7 +319,9 @@ bina {} ke | {} mat dalna | mujhe {} se allergy hai
 {} are bad for me | {} will kill me | {} would make me sick | {} doesn't agree with me
 {} upsets my stomach | I'm off {} | I gave up {} | sans {} | I can't do {} | I can't tolerate {}
 not a fan of {} | no way I can have {} | I swell up if I eat {} | I break out from {}
-I get sick from {} | keep the {} out
+I get sick from {} | keep the {} out | I get hives from {} | I feel sick after eating {}
+my son gets a rash when he eats {} | I get a bad reaction if I touch {}
+nobody eats {} | nobody here can have {} | no one in my family eats {} | none of us eats {}
 """
 
 
@@ -320,6 +332,47 @@ def test_no_is_understood_however_it_is_said(way):
     for food, allergen in (("egg", "egg"), ("prawns", "shellfish"), ("soy", "soy")):
         said = f"{way.format(food)}, show me biryani"
         assert read(said) == {"dishes": ["biryani"], "avoid_allergens": [allergen]}, said
+
+
+@pytest.mark.parametrize(
+    ("texts", "eats"),
+    [
+        (
+            "we don't eat meat | no meat | meatless | meat free | I'm off meat | meat nahi",
+            "eggetarian",
+        ),
+        ("nobody here eats non-veg | no one eats meat | none of us eat non veg", "eggetarian"),
+        (
+            "I never eat meat | my family doesn't eat meat | I hate meat | no more non veg",
+            "eggetarian",
+        ),
+        ("non veg please | something with meat | I don't mind non veg | why not non veg", "nonveg"),
+        ("not veg but non veg | no veg only non veg | no, non veg | no egg non veg", "nonveg"),
+        ("I don't want veg I want non veg", "nonveg"),
+    ],
+)
+def test_with_or_without_meat(texts, eats):
+    for text in texts.split(" | "):
+        assert read(text)["diet"] == eats, text
+
+
+def test_without_any_allergen():
+    every = sorted(diet.ALLERGENS)
+    for text in (
+        "something without allergens | no allergens please | food free of any allergens | "
+        "allergen-free food | hypoallergenic | avoid all the common allergens"
+    ).split(" | "):
+        assert read(text) == {"avoid_allergens": every}, text
+    assert read("allergen-free dosa") == {"dishes": ["dosa"], "avoid_allergens": every}
+    # These are no wish at all.
+    for text in ("the allergens of a dosa", "all the allergens in a dosa"):  # and not "no dosa"
+        assert read(f"do you check {text}?") == read(f"info on {text}") == {"dishes": ["dosa"]}
+    for text in ("allergies to soy", "an allergy to soy", "allergies against soy"):
+        assert read(f"can you handle {text}?") == {"avoid_allergens": ["soy"]}, text
+    assert "peanut" in read("do you check for allergies like peanut?")["unsure"]
+    for text in ("I have no allergies", "do you handle allergies?", "what allergens are in it"):
+        assert read(text) == {}, text
+    assert read("do you handle nut allergies?") == {"avoid_allergens": ["peanut", "tree_nut"]}
 
 
 def test_an_unclear_allergen_is_reported_not_guessed():
@@ -542,6 +595,22 @@ def test_a_wish_for_two_foods_is_no_allergy(words, said):
             {"dishes": ["butter chicken"], "avoid_allergens": ["egg"]},
         ),
         ("allergic to egg, I want paneer", {"dishes": ["paneer"], "avoid_allergens": ["egg"]}),
+        # Seafood is fish, too, and only its name tells.
+        (
+            "I'm allergic to seafood, a dosa please",
+            {
+                "dishes": ["dosa"],
+                "avoid_allergens": ["shellfish"],
+                "avoid_words": ["fish"],
+            },
+        ),
+        (
+            "no sea food or squid",
+            {"avoid_allergens": ["shellfish"], "avoid_words": ["fish"]},
+        ),
+        ("seafood please", {"dishes": ["seafood"]}),
+        ("allergic to semolina and hazelnuts", {"avoid_allergens": ["gluten", "tree_nut"]}),
+        ("no whey, edamame or barley", {"avoid_allergens": ["dairy", "gluten", "soy"]}),
         # The languages of our cities.
         ("verkadalai allergy", {"avoid_allergens": ["peanut"]}),
         ("muttai aur kolambi nahi", {"avoid_allergens": ["egg", "shellfish"]}),

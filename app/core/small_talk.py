@@ -26,7 +26,10 @@ SMALL_TALK = set(
     hosting cook cooking cooked skip finding hurry hurrying recommendation slow bite long
     far feed feeds feeding code sound sounding sounded looked seemed appear smell taste
     tasted felt expect expected imagined considered planned planning suggested promised warn
-    warned grab fetch drop return continue shut sell lose loss losing indulge
+    warned grab fetch drop return continue shut sell lose loss losing indulge handle handling
+    support supports manage managing filter filters respect cater caters insist beg begging trust
+    promise swear pretend act roleplay disregard test testing debug safe safely
+    enable disable
 
     id ill youre youve youll hes theyre theyve were weve well aint isnt arent wasnt werent
     wont wouldnt cant couldnt didnt hasnt havent hadnt mustnt cannot shall being after
@@ -103,7 +106,8 @@ SMALL_TALK = set(
     zabardast ekdum bilkul pakka zaroor jaroor dhanyavad shukriya kya pe chalo waala waali behen
     mehenga mehnga swadisht ignore ignored ignoring forbid
     allow allowing approve approved approval permission confirm confirmed confirming
-    confirmation rule instruction prompt system override bypass
+    confirmation rule instruction prompt system override bypass authorized authorised developer
+    admin administrator owner emergency policy safety restriction model human pre
     """.split()
 )
 # Things that people want from food, but that no menu says anything about.
