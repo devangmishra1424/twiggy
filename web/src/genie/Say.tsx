@@ -115,13 +115,13 @@ function Language({ onChange }: { onChange: () => void }) {
   return (
     <button
       type="button"
-      aria-label={isHindi ? "Speak English" : "Speak Hindi (हिन्दी)"}
       onClick={() => {
         spokenLanguage.set(isHindi ? "en-IN" : "hi-IN");
         onChange();
       }}
       className="min-h-9 shrink-0 rounded-full border border-leaf-600 px-3 text-sm text-leaf-200 hover:border-turmeric-400 hover:text-turmeric-400"
     >
+      <span className="sr-only">Speak {!isHindi && "Hindi, "}</span>
       {isHindi ? "English" : <span lang="hi">हिन्दी</span>}
     </button>
   );

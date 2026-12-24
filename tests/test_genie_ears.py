@@ -96,6 +96,14 @@ async def test_a_noise_is_no_yes(say, whisper):
     assert (await say()).json() == {"text": "", "is_sure": True}
 
 
+@pytest.mark.parametrize(
+    "line", [" Subtitles by the Amara.org community", " Thanks for watching!", " सब्सक्राइब करें"]
+)
+async def test_lines_from_films_are_no_order(say, whisper, line):
+    whisper.replies = [heard((line, -0.24, 0.14))]
+    assert (await say()).json() == {"text": "", "is_sure": True}
+
+
 async def test_the_words_given_for_the_spelling_are_no_order(say, whisper):
     whisper.replies = [
         heard((" Masala dosa, idli, vada pav, hakka noodles, gulab jamun.", -0.1, 0.1)),

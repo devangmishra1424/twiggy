@@ -30,8 +30,10 @@ _SPELLING = {
     "gulab jamun. No peanuts. Under ₹300. Mujhe kuch teekha chahiye.",
     "hi": "मुझे पनीर बटर मसाला चाहिए। छोले भटूरे, मसाला डोसा, बिरयानी। मूंगफली नहीं। 300 के अंदर।",
 }
-_IS_NOISE = 0.6  # from this chance on that nobody spoke
-_IS_A_GUESS = -0.8  # below this average chance of its words, as a logarithm
+# It learned from films with subtitles, and hears their last lines in a noise.
+_PHANTOMS = re.compile(r"subtitles? by|amara\.org|for watching|subscribe|सब्सक्राइब|देखने के लिए", re.I)
+_IS_NOISE = 0.6  # from this chance on that nobody spoke. Speech has 0.1, and a silent room 0.9.
+_IS_A_GUESS = -0.8  # below this average chance of its words, as a logarithm. Speech has -0.3.
 _BROKEN = (httpx2.HTTPError, ValueError, TypeError, LookupError, AttributeError)
 
 
@@ -76,7 +78,7 @@ def _read(parts: list[dict], language: Language) -> Heard:
     # What a noise is made of helps to set the two limits. The words are nobody's business.
     for part in parts:
         logger.info("Heard: %(no_speech_prob).2f that it is noise, words %(avg_logprob).2f", part)
-    if _is_an_echo(text, language):
+    if _PHANTOMS.search(text) or _is_an_echo(text, language):
         return Heard("", True)
     return Heard(text, all(part["avg_logprob"] > _IS_A_GUESS for part in spoken))
 
