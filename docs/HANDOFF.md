@@ -56,8 +56,8 @@ One call of Genie takes about 3,000 tokens, so a Groq model can answer two a min
 Secrets stay out of chats, commits, logs and screenshots. Leave the code to Claude, so that two agents
 never change the same file. The commands are for PowerShell, in the folder of the repo.
 
-1. **Merge.** `main` has this branch up to `76fe438`. Merge the commits after it with a merge commit, and
-   push.
+1. **Merge.** On 25 December Claude merged this branch into `main`, with Devang's yes. Later commits
+   need another merge, with a merge commit and never squashed, again only with that yes.
 
 2. **The Groq result file.** The run was made on the laptop. Commit its file in `evals/results/`, so
    that the numbers in the README can be checked. If it is gone, this makes it again in about an hour.
