@@ -2,20 +2,17 @@ import credits from "../art/credits.json";
 import { photoOf } from "../art/photos";
 import { DoorPage } from "./DoorPage";
 
-const LICENCE = "https://creativecommons.org/licenses/by/2.0/";
-const link = "font-semibold text-leaf-700 underline underline-offset-2";
+const link = "font-semibold text-brand underline underline-offset-2";
 
-/** Who took each photo. The licence asks for their names, and for what was changed. */
+/** Who took each photo. The licences ask for their names, and for what was changed. */
 export function PhotoCredits() {
   return (
     <DoorPage name="Photo credits" title="Photo credits" isWide>
       <p className="mb-6 text-muted">
-        The dish photos come from Flickr, where their makers share them under the{" "}
-        <a href={LICENCE} target="_blank" rel="noreferrer" className={link}>
-          Creative Commons Attribution 2.0 licence
-        </a>
-        . Each was cropped and made smaller. They are photos of the dish, not of these restaurants'
-        food.
+        The dish photos come from Flickr and Wikimedia Commons, where their makers share them under
+        a Creative Commons licence, named with each one. Each was cropped and made smaller, and
+        those under a ShareAlike licence may be shared on under the same one. They are photos of the
+        dish, not of these restaurants' food.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {credits.map((photo) => (
@@ -31,7 +28,10 @@ export function PhotoCredits() {
               <a href={photo.source} target="_blank" rel="noreferrer" className={link}>
                 {photo.title}
               </a>{" "}
-              by {photo.by}
+              by {photo.by},{" "}
+              <a href={photo.licenceUrl} target="_blank" rel="noreferrer" className={link}>
+                {photo.licence}
+              </a>
             </p>
           </li>
         ))}

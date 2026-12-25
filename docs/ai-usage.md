@@ -2,7 +2,7 @@
 
 - **Claude Code** wrote the backend, Genie, the web app, the evals, the tests and these documents, and
   attacked its own work in rounds. It also chose the openly licensed dish photos, checking each one,
-  and rendered the lamp and the scooter in 3D ([PHOTOS.md](PHOTOS.md)).
+  and rendered the lamp, the scooter, the sun, the moon and the clouds in 3D ([PHOTOS.md](PHOTOS.md)).
 - **Antigravity** read the challenge page, audited the dataset, reviewed the plan, set up the
   database, tested on Windows and ran the evals with Groq.
 - **Devang** set the direction, asked for the design before the code, and decides what ships.
@@ -23,8 +23,15 @@ Every commit made with Claude names it as author or co-author.
 | 24 Dec | A tap on "+" in a shared cart sends the new number | Two people who tapped at the same moment lost a portion. Now the server also learns which number was on the screen, and counts both. |
 | 25 Dec | Drawn dishes and a plain look. Genie's list of dishes went away once it picked one | Devang tried the app and found it childish next to real food apps, and the vanishing list frustrating. Real photos, a new design, and the other choices stay under the order. |
 | 25 Dec | Photos chosen by their look, one for every dish | A second look found eggplant standing in for chilli paneer, what seemed to be meat on vegetarian dishes and a dabeli for a vada pav. Six were replaced. Three dishes have no true photo in the source and show a drawing. |
+| 25 Dec | Those three dishes show drawings | Devang let the search go on to Wikimedia Commons, which asks who is calling: it got the app's address. Its three photos are under CC BY-SA 4.0, so the credits page names each licence. |
+| 25 Dec | One look all day, in all weather | Devang asked for an interface that changes with the hour and weather outside, with 3D and transitions, but subtle. The server works out the sun for the city, the app turns dark after sunset, and anyone can preview another hour. |
 
 ## What testing caught
+
+- A frame-by-frame look at the new transitions showed the whole page sliding when a dish opened, and
+  the tab bar drawn over the dish's window. Now only the photo moves there.
+- The accessibility check found that the sky button showed the temperature, but its spoken name did
+  not say it.
 
 - Searching "dosa" returned every dish at a restaurant called Dosa Junction. Restaurant names are now
   read separately.
