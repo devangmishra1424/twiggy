@@ -60,12 +60,12 @@ export function Start() {
 }
 
 const Hero = () => (
-  <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:py-16">
+  <section className="grid items-center gap-12 py-10 sm:gap-16 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:py-16">
     <div className="relative z-10">
-      <h1 className="text-5xl font-extrabold sm:text-6xl lg:text-7xl">
+      <h1 className="text-5xl font-extrabold sm:text-6xl xl:text-7xl">
         <span className="block">Say what you feel like.</span> Genie orders it.
       </h1>
-      <p className="mt-5 max-w-xl text-xl leading-relaxed text-leaf-200">
+      <p className="mt-5 max-w-xl text-xl leading-relaxed text-leaf-200 lg:max-w-md xl:max-w-lg">
         Food from 120 restaurants in six cities. What breaks your diet or contains your allergen is
         out before you see it, and nothing is ordered until you say yes.
       </p>
@@ -77,14 +77,14 @@ const Hero = () => (
 /** What talking to Genie looks like, with a dish from the dataset. */
 const Sample = () => (
   <div className="relative mx-auto w-full max-w-md" aria-hidden>
-    <Leaf className="absolute top-1/2 left-1/2 w-[42rem] max-w-none -translate-x-1/2 -translate-y-[46%] -rotate-12 sm:w-[54rem] lg:-translate-x-[41%]" />
+    <Leaf className="absolute top-1/2 left-1/2 w-[42rem] max-w-none -translate-x-1/2 -translate-y-[46%] -rotate-12 sm:w-[54rem] lg:-translate-x-[35%] xl:-translate-x-[41%]" />
     <DishArt
       name="Veg Thali"
       className="absolute -top-7 -right-12 w-36 sm:-top-16 sm:-right-24 sm:w-52"
     />
     <DishArt
       name="Hyderabadi Chicken Biryani"
-      className="absolute -bottom-14 -left-16 w-40 sm:-bottom-20 sm:-left-20 sm:w-52"
+      className="absolute -bottom-14 -left-16 w-40 sm:-bottom-20 sm:-left-20 sm:w-52 lg:-left-4"
     />
     <DishArt name="Gulab Jamun" className="absolute -right-16 -bottom-14 w-32" />
     <div className="relative space-y-3 rounded-3xl bg-leaf-800/95 p-5 shadow-lift backdrop-blur">
@@ -110,7 +110,7 @@ const Sample = () => (
     <img
       src={lamp}
       alt=""
-      className="absolute -top-12 -left-6 w-32 animate-float drop-shadow-[0_14px_16px_rgb(0_0_0/0.4)] sm:-top-20 sm:-left-24 sm:w-56"
+      className="absolute -top-10 -left-6 w-32 animate-float drop-shadow-[0_14px_16px_rgb(0_0_0/0.4)] sm:-top-14 sm:-left-24 sm:w-56 lg:-top-20"
     />
   </div>
 );
@@ -182,8 +182,8 @@ const PersonCard = ({ person, isStarting, onStart }: CardProps) => (
         person.allergens.length ? `No ${listed(person.allergens, "or")}` : "No allergies",
         `${person.city}, up to ${rupees(person.budget)}`,
       ].map((fact) => (
-        <li key={fact} className="flex items-center gap-2">
-          <Check className="size-4 shrink-0 text-leaf-600" aria-hidden />
+        <li key={fact} className="flex items-start gap-2">
+          <Check className="mt-1 size-4 shrink-0 text-leaf-600" aria-hidden />
           {fact}
         </li>
       ))}
