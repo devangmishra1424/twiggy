@@ -10,13 +10,13 @@
 
 Every commit made with Claude names it as author or co-author.
 
-## Where we did not take the first answer
+## Where the first answer was not taken
 
-| Date | First answer | What we did, and why |
+| Date | First answer | What was done, and why |
 | --- | --- | --- |
 | 22 Dec | A `high_value_confirmed` flag for orders above ₹2,000 | Two rounds of preview and yes. A model could set a flag by itself on its first try. |
-| 22 Dec | Mount the MCP server the usual way | Antigravity's review warned about the redirect from `/mcp` to `/mcp/`. We answer both directly. |
-| 22 Dec | Remove planted sentences from descriptions | Antigravity asked what happens with a sentence we have not seen. Now the text never leaves the server at all. |
+| 22 Dec | Mount the MCP server the usual way | Antigravity's review warned about the redirect from `/mcp` to `/mcp/`. Both are answered directly. |
+| 22 Dec | Remove planted sentences from descriptions | Antigravity asked what happens with a sentence that was never seen. Now the text never leaves the server at all. |
 | 23 Dec | `place_order` hands out the second confirmation id for a large order | The brief says ids come from `preview_order`. An assistant that previewed again would also have gone round in circles. |
 | 23 Dec | Ask twice for every order over the user's budget | The brief says above ₹2,000. For anything less, one yes to a preview that names the overrun is enough. |
 | 23 Dec | Take an unsafe dish out again after a model added it | It is checked before it goes in, so it is never in the cart, not even for a moment. |
@@ -28,6 +28,7 @@ Every commit made with Claude names it as author or co-author.
 | 25 Dec | One look all day, in all weather | Devang asked for an interface that changes with the hour and weather outside, with 3D and transitions, but subtle. The server works out the sun for the city, the app turns dark after sunset, and anyone can preview another hour. |
 | 25 Dec | A search field on the page and a separate box for Genie | Devang wanted one. The bar now searches and talks to Genie. |
 | 25 Dec | 3D as rendered pictures in the sky: a lamp, a scooter, clouds | Devang meant the live 3D that people share clips of. Now a small city drawn with three.js can be spun, follows the time and weather and shows the order on its way. |
+| 25 Dec | README and architecture notes written for engineers | Devang asked for plain words, with each technical word explained and each point of the brief set beside what was done. |
 | 25 Dec | An order together needs a dish in the cart first | Devang asked to start one with nothing. The first dish anyone adds picks the restaurant. |
 
 ## What testing caught
@@ -45,18 +46,18 @@ Every commit made with Claude names it as author or co-author.
   on Postgres. All of them now get a clear refusal.
 - The plain-words reader took "nothing with egg" as a wish for egg, and lost the limit in "not more
   than 300". A grid of 31,000 sentences found the rest of its kind.
-- Optional tool inputs were published in a form that Gemini's API refuses. Our own tests could not see
+- Optional tool inputs were published in a form that Gemini's API refuses. The app's own tests could not see
   that, because the clients they use accept it.
 - Antigravity ran the tests on Windows and three files failed to load, because Windows has no list of
   time zones. Fixed, and Windows is now part of the automatic checks.
 - "No nuts, soy or egg" was read as "no nuts" in a quarter of 197,000 generated sentences. Now all of
   them are read in full.
-- A push with Genie failed in CI, because the tests ran into our own limit for messages a minute.
+- A push with Genie failed in CI, because the tests ran into the app's own limit for messages a minute.
 - A new function that answers "is there dairy in it?" also swallowed "I'm allergic to dairy, is it
   safe?" without keeping the allergy. Reading the code again caught it before the commit.
 - The evals found one broken rule and three missed wishes on their first run. Reading them also showed
-  two mistakes in their own judge. The [README](../README.md#what-the-evals-caught) has the list.
-- To check the tests themselves, we broke more than 800 rules one at a time. About 180 went
+  two mistakes in their own judge. The [README](../README.md#evals-the-numbers) has the list.
+- To check the tests themselves, more than 800 rules were broken one at a time. About 180 went
   unnoticed at first, such as a price change between preview and order. Each now has a test. Writing
   one of them showed that a model's translation of "I am eggetarian" could loosen a vegetarian's
   diet.
