@@ -2,7 +2,7 @@
 
 Order food by chatting, with Genie or with any other AI assistant.
 
-![The web app: a greeting under the sky as it is outside, past orders and photos of dishes on the left, the cart and a chat with Genie, showing dishes as photo cards, on the right](docs/images/explore.webp)
+![The web app at golden hour: a greeting beside a small 3D city, past orders and photos of dishes below, and on the right Genie asking for a yes before it orders, with other dishes as photo cards, above the cart](docs/images/explore.webp)
 
 One app serves three parts:
 

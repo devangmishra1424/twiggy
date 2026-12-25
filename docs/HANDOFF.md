@@ -18,8 +18,11 @@ Shared notes for the people and agents working on this repo. Update this file wh
 again and change an order, the window of a dish, the budget line, voice, meals for several people,
 the weather, and a cart that friends add to. The web app was rebuilt around photos of the food, with
 Genie at its centre. It now follows [the sky outside](FEATURES.md#the-sky-outside): sun or moon,
-cloud or rain, and a dark look after sunset. About 2,650 server tests pass on SQLite and Postgres,
-and Windows runs them in CI. 149 browser tests pass on a wide screen and on a phone. In the evals,
+cloud or rain, and a dark look after sunset, with a switch for light or dark. A 3D city behind the
+greeting and at `/city` shows the same sky, and an order riding to the door. One bar searches and
+talks to Genie. An order together can start with an empty cart. About 2,650 server tests pass on
+SQLite and Postgres, and Windows runs them in CI. 162 browser tests run on a wide screen and on a
+phone. In the evals,
 the plain rules solve all 86 conversations, and a model that works against the user breaks no rule.
 `python -m evals.brief` goes through 29 points of the challenge's brief on the running app, and all
 of them hold.
@@ -29,8 +32,8 @@ Neon database and both keys. It runs this branch, so every push here restarts it
 at once. A commit with `[skip deploy]` in its message changes nothing there.
 
 **Not done:** the file of the Groq run is not in `evals/results/` yet (its numbers are in the README),
-an order from a real assistant, and everything that needs a real phone or Safari. The plan is in
-[PLAN.md](PLAN.md).
+an order from a real assistant, and everything that needs a real phone or Safari, the 3D city on a
+phone's graphics chip among it. The plan is in [PLAN.md](PLAN.md).
 
 ## The setup, on 24 December
 
@@ -101,10 +104,13 @@ Settings.
   start a second one (`--workers 2`), or those pages will be late.
 - Any Postgres works as the database. We take Neon, because it wakes up by itself. Supabase pauses a
   free project after a quiet week, and our `/healthz` doesn't touch the database.
-- There are no migrations. New tables appear by themselves, but a changed column needs a manual step
-  or an empty database.
-- The button with the sun or moon at the top shows the app at another hour or in rain. The choice
-  stays in that browser until "As it is outside" is picked.
+- There is no migration tool. New tables appear by themselves, and the one column that changed since
+  (a shared cart may not have a restaurant yet) is changed at startup by `upgrade` in `app/seed.py`.
+  Another change of a column needs a few lines of its own.
+- The sign of the sky at the top shows the app at another hour or in rain, until "As it is outside" is
+  picked. The switch beside it turns the app light or dark, until "Auto". Both stay in that browser.
+- The browser tests run with the 3D city off, but for `city.spec.ts`. `localStorage` `twiggy-city` set
+  to `off` does the same in any browser.
 - `GENIE_MODELS` changes the order of the models without a new version. An empty value means plain
   rules only.
 - If a model's quota runs out, Genie takes the next one, then plain rules. "Model calls per task" in

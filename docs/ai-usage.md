@@ -5,7 +5,8 @@
   and rendered the lamp, the scooter, the sun, the moon and the clouds in 3D ([PHOTOS.md](PHOTOS.md)).
 - **Antigravity** read the challenge page, audited the dataset, reviewed the plan, set up the
   database, tested on Windows and ran the evals with Groq.
-- **Devang** set the direction, asked for the design before the code, and decides what ships.
+- **Devang** set the direction, asked for the design before the code, tries each look, and decides
+  what ships.
 
 Every commit made with Claude names it as author or co-author.
 
@@ -25,6 +26,9 @@ Every commit made with Claude names it as author or co-author.
 | 25 Dec | Photos chosen by their look, one for every dish | A second look found eggplant standing in for chilli paneer, what seemed to be meat on vegetarian dishes and a dabeli for a vada pav. Six were replaced. Three dishes have no true photo in the source and show a drawing. |
 | 25 Dec | Those three dishes show drawings | Devang let the search go on to Wikimedia Commons, which asks who is calling: it got the app's address. Its three photos are under CC BY-SA 4.0, so the credits page names each licence. |
 | 25 Dec | One look all day, in all weather | Devang asked for an interface that changes with the hour and weather outside, with 3D and transitions, but subtle. The server works out the sun for the city, the app turns dark after sunset, and anyone can preview another hour. |
+| 25 Dec | A search field on the page and a separate box for Genie | Devang wanted one. The bar now searches and talks to Genie. |
+| 25 Dec | 3D as rendered pictures in the sky: a lamp, a scooter, clouds | Devang meant the live 3D that people share clips of. Now a small city drawn with three.js can be spun, follows the time and weather and shows the order on its way. |
+| 25 Dec | An order together needs a dish in the cart first | Devang asked to start one with nothing. The first dish anyone adds picks the restaurant. |
 
 ## What testing caught
 
@@ -78,6 +82,9 @@ Every commit made with Claude names it as author or co-author.
   cart.
 - "Remove the upma and add a vada", said right after ordering, cancelled the order and forgot the
   vada when no model answered. Whole conversations tried by hand showed it.
+- In an order together with no restaurant yet, a friend who took out the last dish was not always
+  told that anyone could pick again: the answer to their own tap and the live update raced. A browser
+  test on the phone size found it, and the note now follows either of the two.
 - The same way of testing showed that "yes, but only one", as the reply to "Shall I add Medu Vada?",
   changed the dosa that was in the cart already. And "make it 0" left one portion.
 - Without a model, "how much is the large upma?" put an upma in the cart. A question now only gets an
