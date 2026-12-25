@@ -157,8 +157,8 @@ folder next to it.
   words go to the server, which reads them the same way for Genie.
 - **The conversation lives outside the screens**, so an answer goes on while someone looks at a menu.
   If the connection breaks, the app fetches the finished answer from the server.
-- **No invented facts.** The dataset has no photos, so we drew all 46 dishes. A drawing never shows an
-  allergen that its dish doesn't list.
+- **No invented facts.** The dataset has no photos. Each kind of dish has an openly licensed one, checked
+  by eye against its diet and allergens, or else our own drawing ([docs/PHOTOS.md](docs/PHOTOS.md)).
 - **Voice belongs to the browser where it can.** Chrome sends what it hears to Google and Safari to
   Apple, and we only get the words. That is quick, and the words appear while they are spoken. For
   Firefox, or when the browser's own service fails, the page records what is said, and

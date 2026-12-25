@@ -1,7 +1,8 @@
 # How AI was used
 
 - **Claude Code** wrote the backend, Genie, the web app, the evals, the tests and these documents, and
-  attacked its own work in rounds.
+  attacked its own work in rounds. It also chose the openly licensed dish photos, checking each one,
+  and rendered the lamp and the scooter in 3D ([PHOTOS.md](PHOTOS.md)).
 - **Antigravity** read the challenge page, audited the dataset, reviewed the plan, set up the
   database, tested on Windows and ran the evals with Groq.
 - **Devang** set the direction, asked for the design before the code, and decides what ships.
@@ -20,6 +21,8 @@ Every commit made with Claude names it as author or co-author.
 | 23 Dec | Take an unsafe dish out again after a model added it | It is checked before it goes in, so it is never in the cart, not even for a moment. |
 | 23 Dec | Build the web app with all of its features in one go | Devang set another order: first the base flows, then make them foolproof, and only then the extras. |
 | 24 Dec | A tap on "+" in a shared cart sends the new number | Two people who tapped at the same moment lost a portion. Now the server also learns which number was on the screen, and counts both. |
+| 25 Dec | Drawn dishes and a plain look. Genie's list of dishes went away once it picked one | Devang tried the app and found it childish next to real food apps, and the vanishing list frustrating. Real photos, a new design, and the other choices stay under the order. |
+| 25 Dec | Photos chosen by their look, one for every dish | A second look found eggplant standing in for chilli paneer, what seemed to be meat on vegetarian dishes and a dabeli for a vada pav. Six were replaced. Three dishes have no true photo in the source and show a drawing. |
 
 ## What testing caught
 

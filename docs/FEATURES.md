@@ -35,11 +35,12 @@ machine, so these points rest on the search engine's summaries.
 | --- | --- | --- | --- |
 | Search in own words | The dishes that fit, and how the words were read | "spicy veg under 300" works here and in Genie alike. Nothing found: why, and the closest | done |
 | Suggestions while typing | A dish, a cuisine or a restaurant, one tap away, and "Ask Genie" with the same words | Works with the arrow keys. Only what this person can have | done |
-| Pictures of cuisines | Only this kitchen. Several can be on | Each shows something that this person can have | done |
+| "What's on your mind?": round photos of the dishes | A search for that dish, one tap | Only dishes that this person can have, one cuisine after the other | done |
+| Cuisines among the quick filters | Only this kitchen. Several can be on | Only those that have something for this person | done |
 | Filters: price, spice, time, rating, veg or egg or non-veg, Jain | The list reacts at once | Kept in the address: back button, reload and a shared link work. One button clears them | done |
 | Sort: for you, cheapest, fastest, best rated | The same dishes in another order | "For you" weighs past orders, rating, time, budget and the hour | done |
 | Why a dish is suggested: "Ordered before", "Good for dinner" | Says it on the card, also on Genie's cards | One reason, the strongest that the card doesn't show anyway | done |
-| By restaurant | Restaurants, with how many dishes fit | Closed ones come last and can be read | done |
+| By restaurant | Restaurants with photos of their dishes, and how many fit. "Ask Genie" about one | Closed ones come last and can be read | done |
 | "38 dishes hidden" | What was left out, and for which reason | With a way to the profile | done |
 | Order again | Past orders on the home page and beside an empty cart. One tap opens the last look | Each meal once, the newest first, and only what this person can have now | done |
 | An order on its way | A line on top of the home page that follows it to the door | Stays until the page is left, so nothing jumps under a finger | done |
@@ -51,7 +52,9 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| The card: price, rating, minutes, spice, allergens, veg mark | "Add", which turns into fewer and more | The number follows the finger | done |
+| The card: photo, price, rating, minutes, spice, allergens, veg mark | "Add", which turns into fewer and more | The number follows the finger | done |
+| "Why this?" on a card | In place: when it arrives, cooking and road, when the kitchen closes, how hot, what it contains, the price against the usual budget | Made from the menu, nothing guessed | done |
+| "Compare" on up to three cards | Side by side: price, time, rating, spice, allergens, with the cheapest, the fastest and the best rated marked | A bar keeps them while browsing | done |
 | The name or the picture, also in the cart and on Genie's cards | A window with everything about the dish, in words | It has its own address, so the back button closes it and a link can be shared | done |
 | "Masala Dosa elsewhere" | The best one of every other kitchen, and what is different: "₹57 less, 24 min sooner, but rated lower" | Only open ones, and only what this person can have. Other sizes at the same place, too, if one is better in some way | done |
 | "More from here" | Other dishes of the same restaurant, with "+" | Other kinds, not other sizes. They fit into one order | done |
@@ -83,7 +86,7 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| The road from the kitchen to the door | Moves by itself | The connection breaks: it goes on by itself | done |
+| The road from the kitchen to the door | A scooter that leaves when the food does, and moves by itself | The connection breaks: it goes on by itself | done |
 | Cancel | One question, then it is cancelled | Until the food leaves the kitchen | done |
 | Change it | One question, then the order is cancelled and its dishes are back in the cart | Both or neither. Until the food leaves the kitchen | done |
 | Order again | The same dishes in the cart, and the last look | Today's prices. What can't be had any more is left out and named. Another cart: asks first | done |
@@ -94,7 +97,7 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | "I feel like…" | An answer word by word, with every tool call in sight | Goes on while someone looks at a menu, and after a reload | done |
-| Dishes as cards | "+" chooses one | Only the newest cards | done |
+| Dishes as photo cards, different dishes first. With a wish, Genie puts the best one in the cart and asks | The others stay below the question, the chosen one marked "In your order", and "+" swaps to another | Only the newest cards. The yes never scrolls out of sight | done |
 | A question with answers | Tap or type | At most one question at a time | done |
 | The order as a card | "Yes" orders it. "Not now" keeps the cart | Only code reads the yes, never a model | done |
 | Quick changes under the order: "Make it two", "Make it less spicy", "Something cheaper", "Something else" | The changed order. "Something else" shows other dishes, and the chosen one takes the place of the old one | Only those that make sense for it. A cheaper dish stays as mild as the last one | done |
@@ -127,7 +130,7 @@ machine, so these points rest on the search engine's summaries.
 
 | Feature | Why |
 | --- | --- |
-| Photos, reviews, portion sizes, calories, health scores | The dataset has none, and we don't invent facts about food |
+| Reviews, portion sizes, calories, health scores | The dataset has none, and we don't invent facts about food. Photos are the exception, and say what they are: see [PHOTOS.md](PHOTOS.md) |
 | Coupons, tips, delivery fees, payment | Not in the brief. The price on the card is the price of the order |
 | Notes to the kitchen, such as "no peanuts please" | Nobody would read them. Promising it could harm someone |
 | One order from several restaurants, delivery for later | The contract of `/mcp` has one restaurant and one time |
