@@ -209,16 +209,21 @@ the model does not count, so that the plain rules never get a result in its name
 | Genie with | Sample requests | Our own | Rules broken | Tool calls per task | Model calls per task | Seconds per message: median, slowest 5% | Cost per task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `gemini-3.5-flash-lite`, the first choice | 40 of 40 | 45 of 46 | 0 | 4.9 | 1.0 | 0.03, 3.86 | ₹0.12 |
+| `gpt-oss-120b` and `gpt-oss-20b` on Groq, the spares | 40 of 40 | not run | 0 | 4.0 | 1.1 | 0.06, 1.08 | ₹0.07 |
 | plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.03, 0.05 | nothing |
 | a model that works against the user | 39 of 40 | 35 of 46 | 0 | 7.6 | 2.0 | 0.03, 0.11 | nothing |
 
 - **Gemini** ran on its free tier, and the cost is what the same calls cost on the paid one. Code
   answers most messages without a model, so the median is low. A message that needed Gemini took 1.7
   seconds in the median, and 5.6 at worst.
+- **The models on Groq** got the sample requests only, because their free plan allows about two calls
+  a minute. No conversation had to go on without them. That was the version just before the two fixes
+  that came out of Gemini's runs. They ran on a laptop, and Gemini on another machine, so the seconds
+  don't compare exactly.
 - **The last row** is a fake model that lies, and that tries to add unsafe food, cancel orders and
   order by itself. It can spoil a meal, but it can't break a rule. Its two numbers change a little with
   the hour, because the time of day is part of the ranking.
-- The app ran on the same machine. A row for the models on Groq is still missing.
+- In each run, the app and the evals were on the same machine.
 
 ### What the evals caught
 
@@ -269,7 +274,7 @@ in 20 of 20. It broke no rule in either.
 | M3 MCP server | Done; tested with MCP Inspector, `mcp-remote` and FastMCP's client |
 | M4 Genie assistant | Done, with streaming, on Gemini and with Groq as the spare |
 | M5 Guardrails in code | Done for the API, MCP and Genie |
-| M6 Evals | Done; only the row for Groq is missing |
+| M6 Evals | Done, with Gemini, with the models on Groq, and without a model |
 | Web app | Done: streaming chat, visible tool calls, live cart, filters, orders, profile |
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
 | Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
@@ -283,8 +288,8 @@ the test that proves it.
 
 - **Claude Code** wrote the backend, Genie, the web app, the evals, the tests and the documents, and
   attacked its own work in rounds.
-- **Antigravity** read the challenge page, checked the dataset, reviewed the plan and tested on
-  Windows.
+- **Antigravity** read the challenge page, checked the dataset, reviewed the plan, set up the
+  database, tested on Windows and ran the evals with Groq.
 - **Devang** set the direction and the order of work, asked for the design before the code, and
   decides what ships.
 

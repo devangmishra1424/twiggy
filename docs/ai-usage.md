@@ -2,8 +2,8 @@
 
 - **Claude Code** wrote the backend, Genie, the web app, the evals, the tests and these documents, and
   attacked its own work in rounds.
-- **Antigravity** read the challenge page, audited the dataset, reviewed the plan and tested on
-  Windows.
+- **Antigravity** read the challenge page, audited the dataset, reviewed the plan, set up the
+  database, tested on Windows and ran the evals with Groq.
 - **Devang** set the direction, asked for the design before the code, and decides what ships.
 
 Every commit made with Claude names it as author or co-author.
@@ -87,6 +87,6 @@ Every commit made with Claude names it as author or co-author.
   counts requests by address, and free servers on Render share theirs. It comes from MET Norway now.
 - A suggestion for mild days showed that "street food" found every restaurant, in the search box, in
   Genie and over MCP. The check of the brief had only tried North Indian. Now it tries every cuisine.
-- Whisper on Groq was tried on the live site with nine kinds of noise. Out of a chirp it made "Subtitles
-  by the Amara.org community", and was sure of it. So a noise can't become a "yes" only if several
-  things agree: how loud it was, what Whisper says about noise, and how sure it is of the words.
+- Whisper on Groq was tried on the live site with silence and seven kinds of noise. Out of a chirp it
+  made "Subtitles by the Amara.org community", and was sure of it. So a spoken "yes" only counts if
+  several things agree: how loud it was, what Whisper says about noise, and how sure it is of the words.

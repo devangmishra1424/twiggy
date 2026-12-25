@@ -438,6 +438,7 @@ and says yes, but only to an order it can see. The results are in the [README](R
   for one user and 0.3 to 0.8 seconds for five at once. Genie needs 0.3 to 1.1 seconds for a message
   that code can handle. A language model's own time comes on top.
 
-- **Gemini with a real key** went through the evals, and the live site through all points of the brief.
+- **Gemini with a real key** went through the evals, the two models on Groq through the 40 sample
+  requests, and the live site through all 29 points of the brief.
 
-Not tested yet: a whole run with Groq, Claude Desktop and Cursor, and Safari on an iPhone.
+Not tested yet: our own 46 conversations with Groq, Claude Desktop and Cursor, and Safari on an iPhone.
