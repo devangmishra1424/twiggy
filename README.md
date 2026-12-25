@@ -25,6 +25,10 @@ To order with friends, choose **Order together** in the cart, even an empty one,
 a private window or on a phone. Friends need no account. With nothing in the cart yet, the first dish
 that anyone adds picks the restaurant for everyone.
 
+**Explore in 3D** on the first page opens a small city of the restaurants near you, under your sky.
+Order something, and a rider crosses it to your door. The sign of the sky at the top shows it all at
+night or in rain.
+
 ### Test logins
 
 The password of all four is `twiggy-demo`.
@@ -278,7 +282,7 @@ in 20 of 20. It broke no rule in either.
 | M6 Evals | Done, with Gemini, with the models on Groq, and without a model |
 | Web app | Done: streaming chat, visible tool calls, live cart, filters, orders, profile |
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
-| Bonus: Hinglish and Hindi, voice, ideas by weather and time of day, and a look that follows the sky outside | Done |
+| Bonus: Hinglish and Hindi, voice, ideas by weather and time of day, and a look that follows the sky outside, with a 3D city | Done |
 | Bonus: group orders, as a meal planned for everyone or a cart that friends add to | Done |
 | Live site | Done: [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com), with Neon Postgres, the real models and the weather |
 
