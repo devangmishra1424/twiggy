@@ -45,7 +45,14 @@ export const Message = memo(({ line, isNewest, isWriting, canChoose }: Props) =>
   // What else there is stands above, to choose from, or below the order, to swap it for.
   const choices = !order && (dishes || meals) && (
     <>
-      {dishes && <DishChoices dishes={dishes.dishes} canChoose={canChoose} order={preview} />}
+      {dishes && (
+        <DishChoices
+          dishes={dishes.dishes}
+          isNear={!dishes.exact}
+          canChoose={canChoose}
+          order={preview}
+        />
+      )}
       {meals && <MealChoices meals={meals.meals} canChoose={canChoose} order={preview} />}
     </>
   );

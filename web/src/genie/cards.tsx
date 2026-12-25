@@ -24,6 +24,8 @@ import { ask } from "./chat";
 
 interface DishesProps {
   dishes: CardDish[];
+  /** Nothing is quite what they asked for: these only come close. */
+  isNear: boolean;
   /** Only the newest cards can be chosen from. Genie has moved on from the others. */
   canChoose: boolean;
   /** The order stands below them, so they make way for it. */
@@ -37,16 +39,14 @@ function useTaken(canChoose: boolean, order?: Preview) {
 }
 
 /** Every dish that fits, side by side. Once one is in the order, the others stay one tap away. */
-export function DishChoices({ dishes, canChoose, order }: DishesProps) {
+export function DishChoices({ dishes, isNear, canChoose, order }: DishesProps) {
   const taken = useTaken(canChoose, order);
   const isCompact = Boolean(order);
+  const others = canChoose ? "Or take one of these instead" : "All that fit";
+  const heading = isNear ? "Closest to what you asked" : isCompact && others;
   return (
     <div>
-      {isCompact && (
-        <p className="mb-2 text-sm text-leaf-200">
-          {canChoose ? "Or take one of these instead" : "All that fit"}
-        </p>
-      )}
+      {heading && <p className="mb-2 text-sm text-leaf-200">{heading}</p>}
       <Carousel isDark className="gap-2.5 pb-1">
         <ol className="contents">
           {dishes.map((dish, i) => {

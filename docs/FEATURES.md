@@ -97,7 +97,7 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | "I feel like…" | An answer word by word, with every tool call in sight | Goes on while someone looks at a menu, and after a reload | done |
-| Dishes as photo cards, different dishes first. With a wish, Genie puts the best one in the cart and asks | The others stay below the question, the chosen one marked "In your order", and "+" swaps to another | Only the newest cards. The yes never scrolls out of sight | done |
+| Dishes as photo cards, different dishes first. With a wish, Genie puts the best one in the cart and asks | The others stay below the question, the chosen one marked "In your order", and "+" swaps to another | Only the newest cards. Ones that only come close say so. The yes never scrolls out of sight | done |
 | A question with answers | Tap or type | At most one question at a time | done |
 | The order as a card | "Yes" orders it. "Not now" keeps the cart | Only code reads the yes, never a model | done |
 | Quick changes under the order: "Make it two", "Make it less spicy", "Something cheaper", "Something else" | The changed order. "Something else" shows other dishes, and the chosen one takes the place of the old one | Only those that make sense for it. A cheaper dish stays as mild as the last one | done |

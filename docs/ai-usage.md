@@ -93,3 +93,6 @@ Every commit made with Claude names it as author or co-author.
 - Whisper on Groq was tried on the live site with silence and seven kinds of noise. Out of a chirp it
   made "Subtitles by the Amara.org community", and was sure of it. So a spoken "yes" only counts if
   several things agree: how loud it was, what Whisper says about noise, and how sure it is of the words.
+- After the redesign, the live site showed a ₹272 dosa for "show me options under 250". The model had
+  searched again for the person's usual dish, found nothing within the price, and the near matches took
+  the place of the dishes that fit. Now they can't, and cards that only come close say so.
