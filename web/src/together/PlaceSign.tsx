@@ -3,7 +3,7 @@ import { Store } from "lucide-react";
 import { DishArt } from "../art/DishArt";
 
 // Dishes from three kinds of kitchen stand for "anywhere".
-const ANYTHING = ["Masala Dosa", "Paneer Tikka", "Veg Biryani"];
+const ANYTHING = ["Masala Dosa", "Veg Hakka Noodles", "Gulab Jamun"];
 
 interface Props {
   name: string | null;

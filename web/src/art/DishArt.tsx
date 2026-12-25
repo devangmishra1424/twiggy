@@ -27,7 +27,8 @@ export const DishArt = memo(({ name, className = "" }: { name: string; className
   const dish = name.toLowerCase();
   const [, draw] = DISHES.find(([pattern]) => pattern.test(dish)) ?? [null, mixedVeg];
   return (
-    <svg viewBox="0 0 200 200" className={className} aria-hidden>
+    // As round as a photo, so that a ring around it is round, too.
+    <svg viewBox="0 0 200 200" className={`aspect-square rounded-full ${className}`} aria-hidden>
       {draw(randomFrom(dish))}
     </svg>
   );
