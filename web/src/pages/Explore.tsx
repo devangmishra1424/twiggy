@@ -1,5 +1,5 @@
 import { MapPin } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useCatalogue, useDishSearch, useIdeas, useMe, useOrders } from "../api/queries";
@@ -10,6 +10,8 @@ import type { Profile } from "../api/types";
 import lamp from "../assets/3d/lamp.webp";
 import { DishArt } from "../art/DishArt";
 import { Leaf } from "../art/Leaf";
+import { HeroCity } from "../city/HeroCity";
+import { useHasCity } from "../city/support";
 import { LoadingDishes } from "../dishes/DishCard";
 import { Results } from "../dishes/Results";
 import { TryThis } from "../dishes/TryThis";
@@ -71,31 +73,45 @@ export function Explore() {
   );
 }
 
-/** The greeting, and the one bar that searches or asks Genie. The lamp stands beside it. */
+/** The greeting, and the one bar that searches or asks Genie. Behind them the city of the
+ * person's restaurants, or, where that can't be drawn, a sky with the lamp. */
 function Hero({ me, words }: { me?: Profile; words: string }) {
   const { search } = useSearch();
+  const canShowCity = useHasCity();
+  const [hasFailed, setHasFailed] = useState(false);
+  const isCity = canShowCity && !hasFailed && !words;
   return (
-    <section
-      aria-label="Find food"
-      className={`bg-sky relative z-10 mb-6 rounded-[2rem] px-5 text-white shadow-card sm:px-8 ${words ? "py-4 sm:py-5" : "py-6 sm:py-9"}`}
-    >
-      <SkyScene />
-      {!words && (
-        <img
-          src={lamp}
-          alt=""
-          aria-hidden
-          className="pointer-events-none absolute right-4 bottom-8 hidden w-44 animate-float drop-shadow-[0_10px_18px_rgb(255_190_70/0.25)] sm:block xl:right-8 xl:w-56"
-        />
-      )}
-      <div className="relative">
-        <Greeting me={me} isSmall={Boolean(words)} />
-        <search className={`block ${words ? "" : "sm:max-w-[68%]"}`}>
-          <HeroBar words={words} />
-          {!words && <TryThis search={search} />}
-        </search>
-      </div>
-    </section>
+    <div className="@container relative z-10 mb-6">
+      <section
+        aria-label="Find food"
+        className={`bg-sky relative rounded-[2rem] px-5 text-white shadow-card sm:px-8 ${words ? "py-4 sm:py-5" : "py-6 sm:py-9"}`}
+      >
+        {isCity ? <HeroCity onFail={() => setHasFailed(true)} /> : <SkyScene />}
+        {!words && !isCity && (
+          <img
+            src={lamp}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute right-4 bottom-8 hidden w-44 animate-float drop-shadow-[0_10px_18px_rgb(255_190_70/0.25)] sm:block xl:right-8 xl:w-56"
+          />
+        )}
+        {/* Above the island on a phone, and beside it on a wide screen. */}
+        <div
+          className={`relative ${isCity ? "mt-48 @3xl:mt-0 @3xl:flex @3xl:min-h-80 @3xl:max-w-[50%] @3xl:flex-col @3xl:justify-center" : ""}`}
+        >
+          <Greeting
+            me={me}
+            isSmall={Boolean(words)}
+            isBesideLamp={!words && !isCity}
+            isBesideCity={isCity}
+          />
+          <search className={`block ${words || isCity ? "" : "sm:max-w-[68%]"}`}>
+            <HeroBar words={words} />
+            {!words && <TryThis search={search} />}
+          </search>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -151,12 +167,24 @@ const HELD_PARTS = {
   night: "night",
 };
 
-function Greeting({ me, isSmall }: { me?: Profile; isSmall: boolean }) {
+function Greeting({
+  me,
+  isSmall,
+  isBesideLamp,
+  isBesideCity,
+}: {
+  me?: Profile;
+  isSmall: boolean;
+  isBesideLamp: boolean;
+  isBesideCity: boolean;
+}) {
   const part = partOfDay(useSky());
   return (
-    <header className={`flex flex-col gap-1.5 ${isSmall ? "mb-3" : "mb-5 max-sm:pr-20"}`}>
+    <header
+      className={`flex flex-col gap-1.5 ${isSmall ? "mb-3" : "mb-5"} ${isBesideLamp ? "max-sm:pr-20" : ""}`}
+    >
       <h1
-        className={`font-bold wrap-anywhere ${isSmall ? "text-xl sm:text-2xl" : "text-2xl sm:text-4xl xl:text-5xl"}`}
+        className={`font-bold wrap-anywhere ${isSmall ? "text-xl sm:text-2xl" : `text-2xl sm:text-4xl ${isBesideCity ? "" : "xl:text-5xl"}`}`}
       >
         {part === "night" ? "Still up" : `Good ${part}`}
         {me && `, ${me.name.split(" ")[0]}`}

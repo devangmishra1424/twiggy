@@ -2,13 +2,11 @@ import { ChefHat, House } from "lucide-react";
 
 import type { OrderProgress } from "../api/types";
 import scooter from "../assets/3d/scooter.webp";
+import { wayOf } from "./live";
 
-/** The way from the kitchen to the door. The scooter only leaves when the food does. */
+/** The way from the kitchen to the door. */
 export function Road({ order }: { order: OrderProgress }) {
-  const left = order.timeline.find((step) => step.status === "OUT_FOR_DELIVERY")?.at_minute ?? 0;
-  const now = order.eta_minutes - order.minutes_left;
-  const way = order.status === "DELIVERED" ? 1 : (now - left) / (order.eta_minutes - left);
-  const share = Math.min(Math.max(way, 0), 1);
+  const share = wayOf(order);
   // The middle of the scooter, which is 5rem wide and stays on the road at both ends.
   const place = `calc(2.5rem + (100% - 5rem) * ${share})`;
 

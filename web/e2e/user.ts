@@ -104,11 +104,15 @@ interface Options {
   /** The hour that the sky is held at, so that a test looks the same at any time of day. Empty to
    * follow the clock and the weather, as the app does by itself. */
   sky: string;
+  /** The 3D city is left out, so that tests of other things stay quick. Its own tests ask for it. */
+  city: boolean;
 }
 
 export const test = base.extend<Fixtures & Options>({
   sky: ["day", { option: true }],
-  page: async ({ page, sky }, use) => {
+  city: [false, { option: true }],
+  page: async ({ page, sky, city }, use) => {
+    if (!city) await page.addInitScript(() => localStorage.setItem("twiggy-city", "off"));
     if (sky) {
       await page.addInitScript((held) => {
         if (localStorage.getItem("twiggy-sky") === null) localStorage.setItem("twiggy-sky", held);

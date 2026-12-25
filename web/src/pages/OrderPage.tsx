@@ -7,8 +7,8 @@ import { queries, showCart, showOrder, useCart, usePeople } from "../api/queries
 import type { Order, Refilled } from "../api/types";
 import { Photo } from "../art/Photo";
 import { IN_TURN, useOrderAgain } from "../cart/change";
+import { OrderCity } from "../city/OrderCity";
 import { isOver, useLiveOrder } from "../orders/live";
-import { Road } from "../orders/Road";
 import { Places } from "../together/Places";
 import { AskFirst } from "../ui/AskFirst";
 import { Button } from "../ui/Button";
@@ -60,7 +60,7 @@ function Details({ order }: { order: Order }) {
         <p role="status" className="mt-1 mb-6 text-lg text-white/90">
           {stageOf(order)}
         </p>
-        {order.status !== "CANCELLED" && <Road order={order} />}
+        {order.status !== "CANCELLED" && <OrderCity key={order.order_id} order={order} />}
       </header>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

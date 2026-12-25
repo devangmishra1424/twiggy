@@ -35,6 +35,17 @@ const Inside = () => (token.use() ? <Shell /> : <Start />);
 const Door = ({ to: Form }: { to: typeof LogIn }) =>
   token.use() ? <Navigate to="/" replace /> : <Form />;
 
+/** The whole screen, so it stands outside the frame of the other pages. */
+const CityPage = lazy(async () => ({ default: (await import("./pages/CityPage")).CityPage }));
+const Signed = () =>
+  token.use() ? (
+    <Suspense fallback={<div className="bg-sky fixed inset-0" />}>
+      <CityPage />
+    </Suspense>
+  ) : (
+    <Start />
+  );
+
 /** Only for friends with a link, so nobody else has to load it. */
 const TogetherPage = lazy(async () => ({
   default: (await import("./pages/TogetherPage")).TogetherPage,
@@ -56,6 +67,7 @@ const router = createBrowserRouter([
     ),
     errorElement: <Broken />,
   },
+  { path: "/city", element: <Signed />, errorElement: <Broken /> },
   {
     path: "/photos",
     element: (
