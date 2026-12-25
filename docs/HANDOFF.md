@@ -12,21 +12,25 @@ Shared notes for the people and agents working on this repo. Update this file wh
 - Whoever did the work is named in the commit. Commits made with Claude carry a `Co-Authored-By`
   line.
 
-## State on 24 December
+## State on 25 December
 
 **Done:** M1 to M6 on the server, the web app, and all six extras of [FEATURES.md](FEATURES.md): order
 again and change an order, the window of a dish, the budget line, voice, meals for several people,
-the weather, and a cart that friends add to. About 2,600 server tests pass on SQLite, Postgres and
-Windows, and 133 browser tests pass on a wide screen and on a phone. In the evals, the plain rules
-solve all 86 conversations, and a model that works against the user breaks no rule. `python -m
-evals.brief` goes through 29 points of the challenge's brief on the running app, and all of them hold.
+the weather, and a cart that friends add to. The web app was rebuilt around photos of the food, with
+Genie at its centre. It now follows [the sky outside](FEATURES.md#the-sky-outside): sun or moon,
+cloud or rain, and a dark look after sunset. About 2,650 server tests pass on SQLite and Postgres,
+and Windows runs them in CI. 149 browser tests pass on a wide screen and on a phone. In the evals,
+the plain rules solve all 86 conversations, and a model that works against the user breaks no rule.
+`python -m evals.brief` goes through 29 points of the challenge's brief on the running app, and all
+of them hold.
 
 **Online:** https://twiggy-ddhz.onrender.com, the Render service `twiggy`, since 24 December with the
 Neon database and both keys. It runs this branch, so every push here restarts it, and a fix can be tried
 at once. A commit with `[skip deploy]` in its message changes nothing there.
 
-**Not done:** the evals with Groq, an order from a real assistant, and everything that needs a real
-phone. The plan is in [PLAN.md](PLAN.md).
+**Not done:** the file of the Groq run is not in `evals/results/` yet (its numbers are in the README),
+an order from a real assistant, and everything that needs a real phone or Safari. The plan is in
+[PLAN.md](PLAN.md).
 
 ## The setup, on 24 December
 
@@ -51,15 +55,13 @@ never change the same file. The commands are for PowerShell, in the folder of th
 1. **Merge.** `main` has this branch up to `76fe438`. Merge the commits after it with a merge commit, and
    push.
 
-2. **Evals with Groq,** which the build machine can't reach. This takes about an hour, because of the
-   tokens a minute. Not on 26 December, because it uses up the same free quota as the live site:
+2. **The Groq result file.** The run was made on the laptop. Commit its file in `evals/results/`, so
+   that the numbers in the README can be checked. If it is gone, this makes it again in about an hour.
+   Not on 26 December, because it uses up the same free quota as the live site:
 
    ```powershell
    .venv\Scripts\python -m evals.run "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b" --sample --per-minute 2
    ```
-
-   Commit the new file in `evals/results/`, even if the numbers are bad. It holds every conversation,
-   so that is where the next fixes come from.
 
 3. **A real assistant.** Antigravity can be one itself. Get a test token from the live address, as in
    the [README](../README.md#get-a-test-user), and add this to Antigravity's own MCP settings, outside
@@ -86,7 +88,7 @@ Settings.
 
 ## Next for Claude
 
-1. What Devang noticed while using the app.
+1. Fix what Devang notices in the new look.
 2. Fix what the runs with real models show.
 3. Practise the walkthrough with Devang.
 
@@ -101,6 +103,8 @@ Settings.
   free project after a quiet week, and our `/healthz` doesn't touch the database.
 - There are no migrations. New tables appear by themselves, but a changed column needs a manual step
   or an empty database.
+- The button with the sun or moon at the top shows the app at another hour or in rain. The choice
+  stays in that browser until "As it is outside" is picked.
 - `GENIE_MODELS` changes the order of the models without a new version. An empty value means plain
   rules only.
 - If a model's quota runs out, Genie takes the next one, then plain rules. "Model calls per task" in

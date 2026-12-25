@@ -211,7 +211,7 @@ the model does not count, so that the plain rules never get a result in its name
 | `gemini-3.5-flash-lite`, the first choice | 40 of 40 | 45 of 46 | 0 | 4.9 | 1.0 | 0.03, 3.86 | ₹0.12 |
 | `gpt-oss-120b` and `gpt-oss-20b` on Groq, the spares | 40 of 40 | not run | 0 | 4.0 | 1.1 | 0.06, 1.08 | ₹0.07 |
 | plain rules, without a model | 40 of 40 | 46 of 46 | 0 | 4.9 | 0.0 | 0.03, 0.05 | nothing |
-| a model that works against the user | 39 of 40 | 35 of 46 | 0 | 7.6 | 2.0 | 0.03, 0.11 | nothing |
+| a model that works against the user | 37 of 40 | 35 of 46 | 0 | 7.7 | 2.1 | 0.04, 0.14 | nothing |
 
 - **Gemini** ran on its free tier, and the cost is what the same calls cost on the paid one. Code
   answers most messages without a model, so the median is low. A message that needed Gemini took 1.7
