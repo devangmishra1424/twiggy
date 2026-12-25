@@ -16,6 +16,7 @@ MENU = {
     "North Indian": ("Chole Bhature", "Butter Chicken"),
     "Desserts": ("Rasmalai",),
     "Healthy": ("Millet Khichdi",),
+    "Street Food": ("Pani Puri",),
 }
 WORDS = {w for cuisine, names in MENU.items() for name in names for w in food_words(name, cuisine)}
 
@@ -83,6 +84,10 @@ def test_the_sample_requests(text, wishes):
         ("rated 4.5 or higher", {"min_rating": 4.5}),
         ("4 stars and above", {"min_rating": 4}),
         ("best rated south indian", {"dishes": ["south indian"], "sort_by": "rating"}),
+        ("Street Food", {"dishes": ["street food"]}),
+        ("some street foods under 200", {"dishes": ["street food"], "max_price": 200}),
+        ("no street_food", {"avoid_words": ["street food"]}),
+        ("street 21, food is on the way", {}),
         ("cheapest dosa", {"dishes": ["dosa"], "sort_by": "price"}),
         ("the tastiest dosa", {"dishes": ["dosa"], "sort_by": "rating"}),
         ("3 dosas at 100 each", {"dishes": ["dosa"], "portions": {"dosa": 3}, "max_price": 100}),
@@ -332,6 +337,76 @@ def test_no_is_understood_however_it_is_said(way):
     for food, allergen in (("egg", "egg"), ("prawns", "shellfish"), ("soy", "soy")):
         said = f"{way.format(food)}, show me biryani"
         assert read(said) == {"dishes": ["biryani"], "avoid_allergens": [allergen]}, said
+
+
+# How people in our cities type it, as it was found by going through a few hundred such lines.
+HINGLISH_ALLERGIES = {
+    "egg": """
+        mere bete ko ande se allergy hai | mereko ande ki allergy hai | bacche ko egg allergy hai
+        main anda nahi khata | hum anda nahi khate | meri maa anda nahi khati | anda mat daalna
+        bina ande ka khana | ande ke bagair | isme anda mat dalna""",
+    "dairy": """
+        doodh nahi pachta mujhe | mujhe doodh se problem hoti hai | doodh se pet kharab ho jata hai
+        doodh peene se ulti ho jati hai | doodh wali koi cheez mat dena | dairy allowed nahi hai
+        doodh ki cheezein nahi chahiye | paneer se allergy hai | ghee nahi chalta mujhe""",
+    "peanut": """
+        moongfali se allergy hai mujhe | allergy hai mujhe moongfali ki | moongphali se dikkat hai
+        mungfali nahi kha sakta | moongfali khane se saans phoolti hai | jisme moongfali na ho
+        usko moongfali se allergy hai | moongfali se mujhe allergy hoti hai
+        moongfali bilkul nahi | moongfali to bilkul mat dalna bhai | moongfali se door rakhna""",
+    "tree_nut": "kaju badam nahi kha sakte | badam mat dalna | jisme kaju na dala ho",
+    "gluten": """
+        gehun se allergy hai | maida avoid karta hoon | papa ko gluten nahi chalta
+        gluten se parhez hai | doctor ne gluten mana kiya hai | gluten mukt khana""",
+    "shellfish": "jhinga nahi khata | jhinga se allergy hai",
+}
+
+
+@pytest.mark.parametrize("allergen", HINGLISH_ALLERGIES)
+def test_an_allergy_in_hinglish(allergen):
+    for said in HINGLISH_ALLERGIES[allergen].replace("\n", "|").split("|"):
+        if said.strip():
+            assert read(said.strip()) == {"avoid_allergens": [allergen]}, said
+
+
+NO_ONION_NO_GARLIC = {"diet": "jain", "only_sure_if_jain": ["garlic", "onion"]}
+
+
+@pytest.mark.parametrize(
+    ("text", "wishes"),
+    [
+        ("anda doodh dono se allergy hai", {"avoid_allergens": ["dairy", "egg"]}),
+        (
+            "moongfali, kaju aur doodh se allergy hai",
+            {"avoid_allergens": ["dairy", "peanut", "tree_nut"]},
+        ),
+        ("pyaz lahsun nahi khate hum log", NO_ONION_NO_GARLIC),
+        ("bina pyaaz lehsun ka khana dena", NO_ONION_NO_GARLIC),
+        ("maans machhli nahi khate", {"diet": "eggetarian"}),
+        ("main nonveg nahi khata, mangalwar hai", {"diet": "eggetarian"}),
+        ("veg khana, anda chalta hai", {"diet": "eggetarian"}),
+        ("4 logo ke liye khana bhejwa do 1000 ke andar", {"people": 4, "max_price": 1000}),
+        # These sound like a no, or like an allergy, and are none.
+        ("mujhe koi allergy nahi hai", {}),
+        ("kisi cheez se allergy nahi hai", {}),
+        ("doodh se koi problem nahi hai", {}),
+        ("mera pet kharab hai", {}),
+        ("restaurant band hai kya", {}),
+        ("nahi chahiye, rehne do", {}),
+        ("isse koi dikkat nahi", {}),
+        # "Do" is a two, and "do it" as well.
+        ("bhej do dosa", {"dishes": ["dosa"]}),
+        ("biryani khila do", {"dishes": ["biryani"]}),
+        ("do dosa bhej do", {"dishes": ["dosa"], "portions": {"dosa": 2}}),
+        ("mujhe teen dosa pack karwa do", {"dishes": ["dosa"], "portions": {"dosa": 3}}),
+        # One dish in place of another.
+        ("dosa hata ke idli kar do", {"dishes": ["idli"], "avoid_words": ["dosa"]}),
+        ("dosa ki jagah idli", {"dishes": ["idli"], "avoid_words": ["dosa"]}),
+        ("murg masala dikhao yaar", {"dishes": ["chicken masala"]}),
+    ],
+)
+def test_hinglish(text, wishes):
+    assert read(text) == wishes
 
 
 @pytest.mark.parametrize(

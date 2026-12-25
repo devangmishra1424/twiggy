@@ -7,17 +7,18 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { useCatalogue, useMe } from "../api/queries";
 import type { Catalogue, CatalogueDish } from "../api/types";
-import { DishArt } from "../art/DishArt";
+import { Photo } from "../art/Photo";
+import { photoOf } from "../art/photos";
 import { AddToCart } from "../cart/AddToCart";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { kindOf, listed, rupees } from "../ui/format";
 import { HEAT, VEG, VegMark } from "../ui/marks";
+import { holdPage } from "../ui/motion";
 import { differences, orderable, sameDish, type Choice } from "./compare";
 import { DishLink } from "./DishLink";
 import { withWord } from "./filters";
 import { MoreFrom } from "./MoreFrom";
-import { tintOf } from "./tints";
 
 export function DishWindow() {
   const [address] = useSearchParams();
@@ -45,6 +46,11 @@ function Window({ id }: { id: string }) {
   function close() {
     if (isClosing.current) return; // a second click would go back one more page
     isClosing.current = true;
+    holdPage();
+    // Scrolled out of sight, the photo has nowhere to shrink back from.
+    const photo = document.querySelector<HTMLElement>("dialog [data-morph=window]");
+    if (photo && photo.closest("dialog > div")!.scrollTop > photo.clientHeight / 2)
+      delete photo.dataset.morph;
     if (state?.isWindow) void goTo(-1);
     else
       setAddress((now) => withWord(now, "dish", ""), { replace: true, preventScrollReset: true });
@@ -84,28 +90,33 @@ function About({ dish, catalogue, onClose }: AboutProps) {
     <Dialog
       title={dish.name}
       onClose={onClose}
-      tint={tintOf(place.cuisine)}
-      head={
+      cover={
         <>
-          <p className="mt-1 max-w-[70%]">
-            <Link
-              to={`/restaurants/${place.restaurant_id}`}
-              className="font-semibold underline-offset-2 hover:underline"
-            >
-              {place.name}
-            </Link>
-            <span className="block text-sm">
-              {place.cuisine}, {place.distance_km} km away
-            </span>
-          </p>
-          <div className="h-16 sm:h-20" />
+          <Photo
+            morph="window"
+            name={dish.name}
+            className={`h-48 sm:h-64 ${canOrder ? "" : "opacity-60 grayscale"}`}
+          />
+          {photoOf(dish.name) && (
+            <p className="absolute bottom-2 left-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs text-white">
+              Photo for illustration
+            </p>
+          )}
         </>
       }
-      picture={
-        <DishArt
-          name={dish.name}
-          className={`absolute -right-4 -bottom-10 w-48 sm:right-10 sm:-bottom-14 sm:w-64 ${canOrder ? "" : "opacity-60 grayscale"}`}
-        />
+      head={
+        <p className="mt-1">
+          <Link
+            viewTransition
+            to={`/restaurants/${place.restaurant_id}`}
+            className="font-semibold underline-offset-2 hover:underline"
+          >
+            {place.name}
+          </Link>
+          <span className="block text-sm text-muted">
+            {place.cuisine}, {place.distance_km} km away
+          </span>
+        </p>
       }
       actions={
         <div className="flex flex-1 items-center justify-between gap-4 pt-3">
@@ -113,7 +124,7 @@ function About({ dish, catalogue, onClose }: AboutProps) {
           {canOrder ? (
             <AddToCart dish={dish} size="large" />
           ) : (
-            <span className="text-right font-semibold text-chilli-600">
+            <span className="text-right font-semibold text-danger">
               {dish.blocked ? `Not for you: ${dish.blocked}` : "Closed now"}
             </span>
           )}
@@ -202,7 +213,7 @@ function Others({ title, dish, choices, name }: OthersProps) {
         {choices.map((choice) => {
           const { good, bad } = differences(choice.dish, dish);
           return (
-            <li key={choice.dish.dish_id} className="relative py-2 leading-snug hover:bg-leaf-50">
+            <li key={choice.dish.dish_id} className="relative py-2 leading-snug hover:bg-wash">
               <p className="flex items-baseline justify-between gap-4">
                 <DishLink
                   id={choice.dish.dish_id}
@@ -214,7 +225,7 @@ function Others({ title, dish, choices, name }: OthersProps) {
                 <span className="font-semibold tabular-nums">{rupees(choice.dish.price)}</span>
               </p>
               <p className="text-sm first-letter:uppercase">
-                <span className="font-semibold text-leaf-700">{good.join(", ")}</span>
+                <span className="font-semibold text-brand">{good.join(", ")}</span>
                 <span className="text-muted">
                   {good.length > 0 && bad.length > 0 && ", but "}
                   {bad.join(", ")}

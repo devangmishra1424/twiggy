@@ -51,8 +51,9 @@ async def test_each_search_finds_something(chat, outside):
             me = await chat(**profile)
             now = await me.get("/api/ideas")
             assert len(now["searches"]) <= 4, now
-            if now["weather"]:
-                q = urlencode({"q": now["searches"][0]})
+            first = now["searches"][0]
+            if kind and kind in first:
+                q = urlencode({"q": first})
                 read_as = (await me.get(f"/api/dishes?{q}"))["understood_as"]
                 assert f"good in the {kind}" in read_as, (profile, now)
             for idea in now["searches"]:
@@ -60,7 +61,7 @@ async def test_each_search_finds_something(chat, outside):
                 assert found["dish_ids"] and "don't say" not in (found["note"] or ""), idea
 
 
-async def test_ideas_for_the_weather(chat, outside):
+async def test_ideas_for_the_weather(chat, outside, monkeypatch):
     me = await chat()
     assert (await me.get("/api/ideas"))["weather"] is None
     outside("rain")
@@ -74,12 +75,22 @@ async def test_ideas_for_the_weather(chat, outside):
 
     outside("cold", 9)
     nothing_warm = await me.get("/api/ideas")  # the only dal here is from a closed restaurant
-    assert nothing_warm["weather"] is None and nothing_warm["searches"][0] == "A light dinner"
+    assert nothing_warm["weather"] == {"kind": "cold", "says": "It's 9° in Bengaluru"}
+    assert nothing_warm["searches"][0] == "A light dinner"
     in_mumbai = await (await chat(city="Mumbai")).get("/api/ideas")
     assert in_mumbai["weather"] == {"kind": "cold", "says": "It's 9° in Mumbai"}
     assert in_mumbai["searches"][0] == "Something warm for this cold"
-    outside(None, 26)
-    assert (await me.get("/api/ideas"))["weather"] is None
+
+    outside(None, 26)  # a mild day has ideas too, if there is such food
+    now = await me.get("/api/ideas")
+    assert now["weather"] == {"kind": None, "says": "It's 26° in Bengaluru"}
+    assert now["searches"][0] == "A light dinner"  # there is no street food here
+    monkeypatch.setitem(ideas._FOR_THE_WEATHER, None, ["South Indian for this weather"])
+    now = await me.get("/api/ideas")
+    assert now["searches"][0] == now["messages"][0] == "South Indian for this weather"
+    answer = await me.say("South Indian for this weather")
+    assert answer.text.startswith("It's 26° in Bengaluru, says MET Norway.")
+    assert answer.last("dishes") or answer.cart
 
 
 async def test_only_ideas_that_suit_them(chat):

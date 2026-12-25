@@ -88,12 +88,12 @@ def test_not_a_no(text):
         ("change it to four portions | can you make it 4 | make them 4", ("quantity", 4)),
         ("make it a dozen", ("quantity", 12)),
         ("yes, but make it three | oh wait, no, make it three | तीन कर दो", ("quantity", 3)),
-        ("one more | add one more | 1 more please", ("more", 1)),
-        ("ek aur | another one please | another", ("more", 0)),
-        ("2 more | add two more | two more of those please", ("more", 2)),
+        ("one more | add one more | 1 more please | ek aur | ek aur chahiye", ("more", 1)),
+        ("another one please | another | aur ek dena", ("more", 0)),  # and 0 counts as one
+        ("2 more | add two more | two more of those please | do aur", ("more", 2)),
         ("2 extra | two extra portions", ("more", 2)),
-        ("one less | remove one | take one off | drop one of them", ("less", 1)),
-        ("ek kam karo | ek kam", ("less", 0)),  # and 0 counts as one
+        ("one less | remove one | take one off | drop one of them | ek hata do", ("less", 1)),
+        ("ek kam karo | ek kam", ("less", 0)),
         ("just one please | only one | sirf ek", ("quantity", 1)),
         ("double it | make it double | double the order | twice as much", ("times", 2)),
         ("change the quantity | increase the quantity | fewer portions", ("how_many", 0)),

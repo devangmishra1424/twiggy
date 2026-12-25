@@ -12,97 +12,63 @@ Shared notes for the people and agents working on this repo. Update this file wh
 - Whoever did the work is named in the commit. Commits made with Claude carry a `Co-Authored-By`
   line.
 
-## State on 24 December
+## State on 25 December
 
 **Done:** M1 to M6 on the server, the web app, and all six extras of [FEATURES.md](FEATURES.md): order
 again and change an order, the window of a dish, the budget line, voice, meals for several people,
-the weather, and a cart that friends add to. About 2,500 server tests pass on SQLite, Postgres and
-Windows, and 124 browser tests pass on a wide screen and on a phone. In the evals, the plain rules
-solve all 86 conversations, and a model that works against the user breaks no rule. `python -m
-evals.brief` goes through 29 points of the challenge's brief on the running app, and all of them hold.
+the weather, and a cart that friends add to. The web app was rebuilt around photos of the food, with
+Genie at its centre. It now follows [the sky outside](FEATURES.md#the-sky-outside): sun or moon,
+cloud or rain, and a dark look after sunset, with a switch for light or dark. A 3D city behind the
+greeting and at `/city` shows the same sky, and an order riding to the door. One bar searches and
+talks to Genie. An order together can start with an empty cart. About 2,650 server tests pass on
+SQLite and Postgres, and Windows runs them in CI. 162 browser tests run on a wide screen and on a
+phone. In the evals,
+Gemini and the plain rules each solve all 86 conversations, and a model that works against the user
+breaks no rule.
+`python -m evals.brief` goes through 29 points of the challenge's brief on the running app, and all
+of them hold.
 
-**Online for a first look:** https://twiggy-ddhz.onrender.com, the Render service `twiggy`. It runs this
-branch with a throwaway SQLite file, so every push to this branch and every restart empties it. A
-commit with `[skip deploy]` in its message changes nothing there. `python -m evals.brief --url` found
-all 27 points in order. Only the weather is missing.
+**Online:** https://twiggy-ddhz.onrender.com, the Render service `twiggy`, since 24 December with the
+Neon database and both keys. It runs this branch, so every push here restarts it, and a fix can be tried
+at once. A commit with `[skip deploy]` in its message changes nothing there.
 
-**Not done:** a run with Gemini and Groq, a lasting database for the live site, and everything that
-needs a real phone. The plan is in [PLAN.md](PLAN.md).
+**Not done:** the file of the Groq run is not in `evals/results/` yet (its numbers are in the README),
+an order from a real assistant, and everything that needs a real phone or Safari, the 3D city on a
+phone's graphics chip among it. The plan is in [PLAN.md](PLAN.md).
+
+## The setup, on 24 December
+
+| Step | What happened |
+| --- | --- |
+| Database | Neon project in Singapore |
+| Keys | All four models answer. `gemini-3.1-flash-lite` failed twice on the laptop, and answered 4 of 4 times from the build machine, so nothing has to change. It is the last spare now |
+| Free limits in the consoles | Each Gemini model: 15 requests a minute, 500 a day, 250,000 tokens a minute. Each Groq model: 10 a minute, 100 a day, 8,000 tokens a minute, 200,000 a day |
+| Render | The address of the database and both keys are set |
+| Uptime monitor | UptimeRobot looks at `/healthz` every 10 minutes |
+| Evals with Gemini | Three runs. 40 of 40 sample requests in each, then 44, 45 and, on 25 December, 46 of the other 46. No rule broken, about ₹0.12 a task at paid prices. The misses are in the [README](../README.md#evals-the-numbers) |
+| Evals with Groq | |
+| A real assistant | |
+
+One call of Genie takes about 3,000 tokens, so a Groq model can answer two a minute and about 65 a day.
 
 ## Next for Antigravity
 
-[CHECKLIST.md](CHECKLIST.md) is compared with the full text of the challenge's page. What is left is
-setup, and Antigravity does all of it. Devang only signs in where a page asks for it.
+Secrets stay out of chats, commits, logs and screenshots. Leave the code to Claude, so that two agents
+never change the same file. The commands are for PowerShell, in the folder of the repo.
 
-- **Secrets.** These are the address of the database and the two keys. The keys go into the local
-  `.env` and into Render, the address only into Render. None of them goes into a chat, a commit, a log
-  or a screenshot.
-- **Money.** Everything runs on free plans. If a page asks for a card, stop and ask Devang.
-- **Code.** Leave it to Claude, so that two agents never change the same file. If a step fails, note
-  the exact message and go on with the next step that doesn't need it.
+1. **Merge.** On 25 December Claude merged this branch into `main`, with Devang's yes. Later commits
+   need another merge, with a merge commit and never squashed, again only with that yes.
 
-The commands are for PowerShell, in the folder of the repo.
-
-1. **Merge.** `main` has this branch up to `ef4dac9`. Merge the commits after it the same way, with a
-   merge commit, and push. If the local `twiggy.db` comes from an older version of this branch, delete
-   it. The server makes a new one.
-
-2. **Database.** Neon's own tool creates it. The first command opens a browser to sign in:
+2. **The Groq result file.** The run was made on the laptop. Commit its file in `evals/results/`, so
+   that the numbers in the README can be checked. If it is gone, this makes it again in about an hour.
+   Not on 26 December, because it uses up the same free quota as the live site:
 
    ```powershell
-   npx -y neonctl login
-   npx -y neonctl projects create --name twiggy --region-id aws-ap-southeast-1 --no-secrets
-   ```
-
-   Note the id of the project for step 4. The region is Singapore, like our server's, and can't be
-   changed later. If the tool asks for an organization, `npx -y neonctl orgs list` shows the id for
-   `--org-id`.
-
-3. **Keys.** Create a free one for [Gemini](https://aistudio.google.com/apikey) and one for
-   [Groq](https://console.groq.com/keys), and put both into the local `.env`. `DATABASE_URL` stays empty
-   there, so that nothing local works on the live data. Then ask each model one question:
-
-   ```powershell
-   .venv\Scripts\python -m evals.run --keys
-   ```
-
-   All four should answer. If Google refuses its new key, create another one, because some fail for no
-   visible reason. One provider alone is enough to go on.
-
-4. **Render.** In the service `twiggy`, under Environment, replace the value of `DATABASE_URL` with the
-   address of the database. This copies it without showing it:
-
-   ```powershell
-   npx -y neonctl connection-string --project-id THE_ID | Set-Clipboard
-   ```
-
-   Add `GEMINI_API_KEY` and `GROQ_API_KEY`, and choose "Save, rebuild, and deploy". Don't import the
-   whole `.env`, because its `DATABASE_URL` is empty. Don't create a Blueprint, because that would be a
-   second service with another address.
-
-5. **Check the live site.** `/healthz` shows `{"status":"ok"}`. Log in as `asha@example.com` and order
-   with Genie, in a sentence of your own. After that, Render's log names Genie's models, and no line
-   says that one of them "rests". Then restart the service, and see that the order is still there.
-
-6. **Uptime monitor** on `https://twiggy-ddhz.onrender.com/healthz`, every 10 minutes, for example with
-   UptimeRobot. A free service on Render falls asleep after 15 minutes without visitors. All free
-   services of an account share 750 hours a month, and Twiggy alone needs up to 744. So no other one
-   should be busy.
-
-7. **Evals with the real models,** one run after the other. Not on 26 December, because they use up the
-   same free quota as the live site:
-
-   ```powershell
-   .venv\Scripts\python -m evals.run gemini:gemini-3.5-flash-lite --per-minute 10
    .venv\Scripts\python -m evals.run "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b" --sample --per-minute 2
    ```
 
-   They take about half an hour and about an hour, because of the limits a minute. If a quota runs out,
-   the run ends by itself and keeps what it has. Commit the new files in `evals/results/`, even if the
-   numbers are bad. They hold every conversation, so that is where the next fixes come from.
-
-8. **A real assistant.** Antigravity can be one itself. Get a test token from the live address, as in
-   the [README](../README.md#get-a-test-user), and add this to Antigravity's own MCP settings, outside
+3. **A real assistant.** Antigravity can be one itself. Get a test token from the live address, as in
+   the [README](../README.md#a-test-user-for-automated-tests), and add this to Antigravity's own MCP settings, outside
    the repo:
 
    ```json
@@ -119,25 +85,14 @@ The commands are for PowerShell, in the folder of the repo.
    Then order "something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian". It
    should show the order, and wait for Devang's yes before it calls `place_order`.
 
-9. **Results.** Fill in this table and push it to `main`. Claude reads it there.
+4. **Results.** Fill in the last two rows of the table above, and push them to `main`.
 
-   | Step | What happened |
-   | --- | --- |
-   | Database | |
-   | Keys, and the free limits that both consoles show: requests a minute, requests a day, tokens | |
-   | Render, and the order after a restart | |
-   | Uptime monitor | |
-   | Evals with real models | |
-   | A real assistant | |
-
-The service on Render follows this branch, so that a fix can be tried at once. After the last merge,
-its branch has to change to `main` under Settings.
+At the very end, after the last merge, the branch of the Render service has to change to `main`, under
+Settings.
 
 ## Next for Claude
 
-1. Weather and voice. Devang wants both to work on the live site, and we talk about them first. The
-   weather needs a look at Render's log ("No weather: ..."), and the voice a try on a real phone,
-   Android and iPhone.
+1. Fix what Devang notices in the new look.
 2. Fix what the runs with real models show.
 3. Practise the walkthrough with Devang.
 
@@ -148,10 +103,15 @@ its branch has to change to `main` under Settings.
 - To change a menu, edit `data/` and restart. The server keeps menus in memory.
 - A shared cart tells its open pages about changes from the memory of the one server process. Don't
   start a second one (`--workers 2`), or those pages will be late.
-- Any Postgres works as the database. We take Neon, because it wakes up by itself. Supabase pauses a
-  free project after a quiet week, and our `/healthz` doesn't touch the database.
-- There are no migrations. New tables appear by themselves, but a changed column needs a manual step
-  or an empty database.
+- Any Postgres works as the database. Neon is used because it wakes up by itself. Supabase pauses a
+  free project after a quiet week, and `/healthz` doesn't touch the database.
+- There is no migration tool. New tables appear by themselves, and the one column that changed since
+  (a shared cart may not have a restaurant yet) is changed at startup by `upgrade` in `app/seed.py`.
+  Another change of a column needs a few lines of its own.
+- The sign of the sky at the top shows the app at another hour or in rain, until "As it is outside" is
+  picked. The switch beside it turns the app light or dark, until "Auto". Both stay in that browser.
+- The browser tests run with the 3D city off, but for `city.spec.ts`. `localStorage` `twiggy-city` set
+  to `off` does the same in any browser.
 - `GENIE_MODELS` changes the order of the models without a new version. An empty value means plain
   rules only.
 - If a model's quota runs out, Genie takes the next one, then plain rules. "Model calls per task" in

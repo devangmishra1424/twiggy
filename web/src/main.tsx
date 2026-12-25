@@ -1,7 +1,8 @@
 import "@fontsource/mukta/400.css";
 import "@fontsource/mukta/600.css";
 import "@fontsource/mukta/700.css";
-import "@fontsource-variable/baloo-2";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/figtree";
 import "./index.css";
 
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -23,6 +24,8 @@ import { SignUp } from "./pages/SignUp";
 import { Broken, CartPage, GeniePage, NotFound } from "./pages/small";
 import { Start } from "./pages/Start";
 import { Shell } from "./Shell";
+import { PageWeather } from "./sky/PageWeather";
+import { SkyTheme } from "./sky/SkyTheme";
 import { Notices } from "./ui/notice";
 
 /** Everything but logging in needs a login. The address stays, so the page opens right after it. */
@@ -32,9 +35,24 @@ const Inside = () => (token.use() ? <Shell /> : <Start />);
 const Door = ({ to: Form }: { to: typeof LogIn }) =>
   token.use() ? <Navigate to="/" replace /> : <Form />;
 
+/** The whole screen, so it stands outside the frame of the other pages. */
+const CityPage = lazy(async () => ({ default: (await import("./pages/CityPage")).CityPage }));
+const Signed = () =>
+  token.use() ? (
+    <Suspense fallback={<div className="bg-sky fixed inset-0" />}>
+      <CityPage />
+    </Suspense>
+  ) : (
+    <Start />
+  );
+
 /** Only for friends with a link, so nobody else has to load it. */
 const TogetherPage = lazy(async () => ({
   default: (await import("./pages/TogetherPage")).TogetherPage,
+}));
+
+const PhotoCredits = lazy(async () => ({
+  default: (await import("./pages/PhotoCredits")).PhotoCredits,
 }));
 
 const router = createBrowserRouter([
@@ -45,6 +63,16 @@ const router = createBrowserRouter([
     element: (
       <Suspense>
         <TogetherPage />
+      </Suspense>
+    ),
+    errorElement: <Broken />,
+  },
+  { path: "/city", element: <Signed />, errorElement: <Broken /> },
+  {
+    path: "/photos",
+    element: (
+      <Suspense>
+        <PhotoCredits />
       </Suspense>
     ),
     errorElement: <Broken />,
@@ -69,6 +97,8 @@ const router = createBrowserRouter([
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
+      <SkyTheme />
+      <PageWeather />
       <Paints />
       <RouterProvider router={router} />
       <Notices />

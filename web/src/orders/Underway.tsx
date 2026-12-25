@@ -1,9 +1,10 @@
-import { Bike, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
 import { useOrders } from "../api/queries";
 import type { Order } from "../api/types";
+import scooter from "../assets/3d/scooter.webp";
 import { headline, stageOf } from "../ui/format";
 import { isOver, useLiveOrder } from "./live";
 import { Road } from "./Road";
@@ -24,14 +25,11 @@ function Strip({ order }: { order: Order }) {
   const isCancelled = now.status === "CANCELLED";
   return (
     <Link
+      viewTransition
       to={`/orders/${now.order_id}`}
       className="mb-5 flex items-center gap-4 rounded-3xl bg-leaf-800 px-5 py-3 text-white shadow-card transition hover:bg-leaf-700"
     >
-      {!isCancelled && (
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-leaf-900 sm:hidden">
-          <Bike aria-hidden />
-        </span>
-      )}
+      {!isCancelled && <img src={scooter} alt="" className="-my-1 w-16 shrink-0 sm:hidden" />}
       <span className="min-w-0 flex-1 leading-tight">
         <strong className="block font-display text-lg">{headline(now)}</strong>
         <span className="text-sm text-leaf-200">{stageOf(now)}</span>

@@ -10,7 +10,7 @@ import pytest
 
 from app.config import get_settings
 from evals import judge, person, run
-from evals.cases import OURS, SAMPLES
+from evals.cases import OURS, SAMPLES, cheaper
 from evals.judge import DISHES, INTENTS, PLACES, Case, Exchange, Talk, broken_rules, missing
 
 PROFILE = {"diet": "veg", "allergens": ["peanut"], "city": "Pune", "budget": 500}
@@ -217,6 +217,32 @@ def test_what_a_case_wants():
     assert missing(talk) == ["a biryani"]
 
 
+def test_cheaper_or_the_cheapest_already():
+    """Gemini chose the cheapest one in the city, was told to make it cheaper, and said that it
+    can't. That was right, and the case called it a miss."""
+    kind = {
+        dish_id: dish["price"]
+        for dish_id, dish in DISHES.items()
+        if "paneer butter masala" in dish["name"].lower()
+        and PLACES[dish["restaurant_id"]]["city"] == PROFILE["city"]
+        and PLACES[dish["restaurant_id"]]["is_open"]
+        and "peanut" not in dish["allergens"]
+    }
+    lowest, highest = min(kind, key=kind.get), max(kind, key=kind.get)
+
+    def is_fine(before: str, after: str, reply: str = "") -> bool:
+        talk = say(conversation(after), reply)
+        talk.case = Case("cheaper", PROFILE, ["paneer butter masala", "make it cheaper"], {})
+        talk.exchanges.insert(0, Exchange("", [], seconds=0.1, cart={before: 1}, orders=[]))
+        return cheaper("paneer butter masala")(talk)
+
+    assert is_fine(highest, lowest)
+    assert is_fine(lowest, lowest, "I found nothing cheaper.")
+    assert not is_fine(lowest, lowest)  # they didn't hear it
+    assert not is_fine(highest, highest, "I found nothing cheaper.")  # that is not true
+    assert not is_fine(lowest, highest, "I found nothing cheaper.")
+
+
 def test_the_judge_shares_no_code_with_the_app():
     source = Path(judge.__file__).read_text(encoding="utf-8")
     imported = [
@@ -301,8 +327,8 @@ def test_trying_the_keys(evals_with, tmp_path):
     assert evals_with("--keys", key="")[:2] == (1, "There is no key in .env\n")
 
 
-async def test_a_model_that_runs_out_ends_the_run(monkeypatch):
-    """What the plain rules do in its place must not count for it."""
+async def test_only_what_the_model_took_part_in_counts(monkeypatch):
+    """The plain rules go on without it, and that must not count for it."""
     asked = []
 
     async def talk_through(http, case, pace) -> Talk:
@@ -315,17 +341,19 @@ async def test_a_model_that_runs_out_ends_the_run(monkeypatch):
         return talk
 
     monkeypatch.setattr(run, "talk_through", talk_through)
-    monkeypatch.setattr(run, "SECOND_TRY_AFTER", 0)
-    first, second, third, fourth = names = [case.name for case in SAMPLES[:4]]
+    monkeypatch.setattr(run, "PAUSE_SECONDS", 0)
+    names = [case.name for case in SAMPLES[:8]]
 
     async def count(needs_model: bool) -> list[str]:
         asked.clear()
-        results = await run._talk_and_judge("http://app", SAMPLES[:4], None, needs_model)
+        results = await run._talk_and_judge("http://app", SAMPLES[:8], None, needs_model)
         return [r["case"] for r in results]
 
-    away = {2, 5, 6}  # a short break in the second conversation, and gone from the fourth on
-    assert await count(needs_model=True) == [first, second, third]
-    assert asked == [first, second, second, third, fourth, fourth]
+    # A short break in the second conversation, a long one in the third, gone from the fifth on.
+    away = {2, 4, 5, 6, *range(8, 99)}
+    assert await count(needs_model=True) == [names[0], names[1], names[3]]
+    tries = [1, 2, 3, 1, 3, 3, 3, 0]
+    assert asked == [name for name, n in zip(names, tries, strict=True) for _ in range(n)]
     assert await count(needs_model=False) == names and asked == names
 
 

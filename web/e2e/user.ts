@@ -44,13 +44,33 @@ export class User {
       .toSorted((a, b) => a.price - b.price);
   }
 
-  /** The cart and Genie stand beside every page, or have a tab of their own on a phone. */
+  /** The cart and Genie stand beside every page, or have a tab of their own on a phone. Beside a
+   * page, the cart is brief until it is opened. */
   async open(what: "Cart" | "Genie") {
-    if (this.isPhone) await this.page.getByRole("link", { name: what }).last().click();
+    if (this.isPhone) {
+      await this.page.getByRole("link", { name: what }).last().click();
+      if (what === "Genie") await expect(this.page.getByLabel("Message to Genie")).toBeVisible();
+    } else if (what === "Cart") {
+      const panel = this.cartPanel;
+      const brief = panel.getByRole("button", { name: /Show your cart/ });
+      const whole = panel.getByRole("button", { name: "Empty the cart" });
+      if (!(await this.cart()).items.length) return;
+      await expect(brief.or(whole).first()).toBeVisible();
+      if (await brief.count()) await brief.click();
+    }
   }
+  /** Into Genie's own box on its page, or elsewhere into the one bar, sent to Genie. */
   async say(text: string) {
-    await this.page.getByLabel("Message to Genie").fill(text);
-    await this.page.getByLabel("Message to Genie").press("Enter");
+    const own = this.page.getByLabel("Message to Genie");
+    const bar = this.page.getByLabel("Search for food, or ask Genie");
+    await expect(own.or(bar).first()).toBeVisible();
+    if (await own.count()) {
+      await own.fill(text);
+      await own.press("Enter");
+    } else {
+      await bar.fill(text);
+      await this.page.getByRole("search").getByRole("button", { name: "Ask Genie" }).click();
+    }
     await this.said(text);
   }
   /** Waits until this stands in the chat as the user's own words, typed or from a button. */
@@ -80,7 +100,27 @@ interface Fixtures {
   staysWhole: void;
 }
 
-export const test = base.extend<Fixtures>({
+interface Options {
+  /** The hour that the sky is held at, so that a test looks the same at any time of day. Empty to
+   * follow the clock and the weather, as the app does by itself. */
+  sky: string;
+  /** The 3D city is left out, so that tests of other things stay quick. Its own tests ask for it. */
+  city: boolean;
+}
+
+export const test = base.extend<Fixtures & Options>({
+  sky: ["day", { option: true }],
+  city: [false, { option: true }],
+  page: async ({ page, sky, city }, use) => {
+    if (!city) await page.addInitScript(() => localStorage.setItem("twiggy-city", "off"));
+    if (sky) {
+      await page.addInitScript((held) => {
+        if (localStorage.getItem("twiggy-sky") === null) localStorage.setItem("twiggy-sky", held);
+      }, sky);
+    }
+    await use(page);
+  },
+
   logIn: async ({ page, request }, use, { project }) => {
     await use(async (profile) => {
       const everything = { diet: "nonveg", allergens: [], city: "Bengaluru", budget: 5000 };

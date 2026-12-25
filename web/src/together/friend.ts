@@ -7,11 +7,11 @@ import { useEffect, useState } from "react";
 import { ApiError, call } from "../api/client";
 import { follow } from "../api/live";
 import { queries, show } from "../api/queries";
-import type { Diet, FriendMenu, FriendView, Invitation } from "../api/types";
+import type { Diet, FriendMenu, FriendView, Invitation, PossiblePlace } from "../api/types";
 import { isOvertaken, tappedNow, useTapped, type Tap } from "../cart/taps";
 import { recall, remember } from "../store";
 import { mention, say, sayProblem } from "../ui/notice";
-import { portionsOf, whatIsNew } from "./news";
+import { portionsOf, whatIsNew, whoPicked } from "./news";
 
 /** The token for a link, if someone has joined in this browser. */
 export function useSeat(code: string) {
@@ -76,9 +76,21 @@ function take(seat: string, now: FriendView) {
   const before = known(seat);
   showView(seat, now);
   if (!before || before.version >= now.version || now.state !== "open") return;
-  if (before.restaurant_id !== now.restaurant_id)
-    say(`${now.host} is ordering from ${now.restaurant_name} now. Please choose again.`);
+  if (before.restaurant_id !== now.restaurant_id) sayWhere(before, now);
   else mention(takenOut(before, now) || whatIsNew(before.people, now.people));
+}
+
+/** The restaurant has been picked, changed, or is anybody's choice again. */
+function sayWhere(before: FriendView, now: FriendView) {
+  const picker = whoPicked(now.people);
+  if (!now.restaurant_id) say("Nothing is left, so anyone can pick the restaurant again.");
+  else if (!before.restaurant_id && picker)
+    say(
+      picker.is_you
+        ? `You picked ${now.restaurant_name} for everyone.`
+        : `${picker.name} picked ${now.restaurant_name}.`,
+    );
+  else say(`${now.host} is ordering from ${now.restaurant_name} now. Please choose again.`);
 }
 
 /** Only the owner of the cart can take out what is for someone else. */
@@ -91,20 +103,36 @@ function takenOut(before: FriendView, now: FriendView): string {
   return gone ? `${now.host} has taken out ${gone.name}.` : "";
 }
 
-/** It depends on what the friend and the owner can eat, so a change to either needs a new look. */
-export function useFriendMenu(seat: string, now: FriendView | undefined) {
-  const { restaurant_id, diet, allergens } = now ?? {};
+/** It depends on what the friend and the owner can eat, so a change to either needs a new look.
+ * `looking` is the menu to show while nobody has picked a restaurant. */
+export function useFriendMenu(seat: string, now: FriendView | undefined, looking: string | null) {
+  const { restaurant_id: picked, diet, allergens } = now ?? {};
+  const place = picked ?? looking;
   return useQuery({
-    queryKey: ["friend-menu", seat, restaurant_id, diet, allergens],
-    enabled: now?.state === "open",
+    queryKey: ["friend-menu", seat, place, diet, allergens],
+    enabled: now?.state === "open" && place !== null,
     queryFn: async () => {
-      const menu = await call<FriendMenu>("GET", "/api/friend/menu", undefined, { as: seat });
-      if (menu.restaurant_id === restaurant_id) return menu.dishes;
+      const path = picked
+        ? "/api/friend/menu"
+        : `/api/friend/menu?restaurant_id=${encodeURIComponent(place!)}`;
+      const menu = await call<FriendMenu>("GET", path, undefined, { as: seat });
+      if (menu.restaurant_id === place) return menu.dishes;
       throw new ApiError("TRY_AGAIN", "The restaurant has just changed. Please try again.");
     },
     staleTime: 5 * 60_000,
     // The old menu stays until the new one is there, but not that of another restaurant.
-    placeholderData: (old, query) => (query?.queryKey[2] === restaurant_id ? old : undefined),
+    placeholderData: (old, query) => (query?.queryKey[2] === place ? old : undefined),
+  });
+}
+
+/** Where the order could come from, while nobody has picked. */
+export function useFriendPlaces(seat: string, now: FriendView | undefined) {
+  const { diet, allergens } = now ?? {};
+  return useQuery({
+    queryKey: ["friend-places", seat, diet, allergens],
+    enabled: now?.state === "open" && now.restaurant_id === null,
+    queryFn: () => call<PossiblePlace[]>("GET", "/api/friend/places", undefined, { as: seat }),
+    staleTime: 60_000,
   });
 }
 
@@ -121,7 +149,12 @@ export function useChoose(seat: string) {
       if (now && isOvertaken(KEY, tap)) return now;
       return call<FriendView>("POST", "/api/friend/cart", tap, { as: seat });
     },
-    onSuccess: (now) => showView(seat, now),
+    onSuccess: (now) => {
+      const before = known(seat);
+      showView(seat, now);
+      // If this answer is quicker than the live view, that brings nothing newer to tell.
+      if (before && before.restaurant_id !== now.restaurant_id) sayWhere(before, now);
+    },
     onError: (problem) => {
       sayProblem(problem);
       void queries.invalidateQueries({ queryKey: ["friend-menu"] }); // it may be out of date

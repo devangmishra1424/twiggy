@@ -22,6 +22,7 @@ from app.core.together import (
     Invitation,
     Joining,
     Person,
+    Place,
     Together,
 )
 from app.core.views import CartView, Id
@@ -132,10 +133,17 @@ async def follow(token: FriendToken) -> StreamingResponse:
     )
 
 
-@router.get("/friend/menu")
-async def read_menu(token: FriendToken) -> FriendMenu:
+@router.get("/friend/places")
+async def read_places(token: FriendToken) -> list[Place]:
+    """Where the order could come from, while nobody has picked."""
     async with db.reading() as session:
-        return await together.menu(session, token)
+        return await together.places(session, token)
+
+
+@router.get("/friend/menu")
+async def read_menu(token: FriendToken, restaurant_id: Id | None = None) -> FriendMenu:
+    async with db.reading() as session:
+        return await together.menu(session, token, restaurant_id)
 
 
 @router.post("/friend/cart")

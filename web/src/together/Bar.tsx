@@ -27,7 +27,7 @@ export function Bar({ seat, view }: Props) {
     <section
       aria-label="Your part"
       data-bar
-      className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-2xl bg-turmeric-300 pb-[env(safe-area-inset-bottom)] shadow-lift sm:rounded-t-3xl"
+      className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-2xl bg-turmeric-300 text-on-accent pb-[env(safe-area-inset-bottom)] shadow-lift sm:rounded-t-3xl"
     >
       <div className="flex min-h-18 items-center gap-3 px-4 py-2 sm:px-7">
         {portions ? (

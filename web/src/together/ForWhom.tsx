@@ -10,7 +10,7 @@ export function ForWhom({ dishId, people }: { dishId: string; people: Person[] |
   });
   if (parts.every((part) => part.isOwner)) return null;
   return (
-    <span className="block text-sm wrap-anywhere text-leaf-700">
+    <span className="block text-sm wrap-anywhere text-brand">
       {parts.length === 1
         ? `For ${parts[0]!.name}`
         : listed(parts.map(({ name, portions }) => `${portions} for ${name}`))}

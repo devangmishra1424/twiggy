@@ -75,7 +75,7 @@ export function SignUp() {
           </Field>
         </section>
         {signUp.error && (
-          <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+          <p role="alert" className="rounded-xl bg-alert px-4 py-3 text-danger">
             {signUp.error.message}
           </p>
         )}
@@ -84,7 +84,7 @@ export function SignUp() {
         </Button>
         <p className="text-center text-muted">
           Already have one?{" "}
-          <Link to="/login" className="font-semibold text-leaf-700 underline">
+          <Link to="/login" className="font-semibold text-brand underline">
             Log in
           </Link>
         </p>

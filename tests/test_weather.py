@@ -1,35 +1,57 @@
 """The weather is an extra: it may help to choose, and nobody waits for it or fails without it."""
 
+import asyncio
 import json
+from contextlib import asynccontextmanager
+from datetime import timedelta
+from types import SimpleNamespace
 
 import httpx2
 import pytest
 
-from app.config import get_settings
-from app.core import catalog, moods, places, weather
+from app import main
+from app.config import Settings, get_settings
+from app.core import catalog, clock, moods, places, weather
 from app.core.wishes import read_wishes
 from tests.scripted_model import call
 
 HERE = "Bengaluru"
+CITIES = len(places.AREAS)
 
 
-def current(code=1, degrees=26.4, feels=27.0) -> dict:
-    return {"weather_code": code, "temperature_2m": degrees, "apparent_temperature": feels}
+def hour(sky="partlycloudy_day", degrees=26.4, feels=27.0) -> dict:
+    air = {"air_temperature": degrees, "apparent_air_temperature": feels}
+    return {"instant": {"details": air}, "next_1_hours": {"summary": {"symbol_code": sky}}}
+
+
+def forecast(*hours: dict) -> dict:
+    """By the hour, from this one on. After the last one it stays the same."""
+    first = clock.now().replace(minute=0, second=0, microsecond=0)
+    steps = [
+        {
+            "time": f"{first + timedelta(hours=n):%Y-%m-%dT%H:%M:%SZ}",
+            "data": hours[min(n, len(hours) - 1)],
+        }
+        for n in range(60)
+    ]
+    return {"type": "Feature", "properties": {"meta": {}, "timeseries": steps}}
 
 
 class Service:
-    """Stands in for Open-Meteo."""
+    """Stands in for MET Norway."""
 
     def __init__(self):
         self.requests: list[httpx2.Request] = []
-        self.reply = httpx2.Response(200, json=self.everywhere())
+        self.reply = httpx2.Response(200, json=forecast(hour()))
+        self.fails_after = 1000
 
-    @staticmethod
-    def everywhere(**now) -> list[dict]:
-        return [{"latitude": 1.0, "current": current(**now)} for _ in places.AREAS]
+    def says(self, *hours: dict) -> None:
+        self.reply = httpx2.Response(200, json=forecast(*hours))
 
     def answer(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
+        if len(self.requests) > self.fails_after:
+            return httpx2.Response(503)
         if isinstance(self.reply, Exception):
             raise self.reply
         return self.reply
@@ -40,83 +62,113 @@ def service(monkeypatch):
     it, client = Service(), httpx2.AsyncClient
     transport = httpx2.MockTransport(it.answer)
     monkeypatch.setattr(httpx2, "AsyncClient", lambda **kw: client(transport=transport, **kw))
-    monkeypatch.setattr(get_settings(), "weather_url", "https://weather.example/now")
-    for name, value in (("_readings", {}), ("_read_at", None), ("_next_try", None)):
-        monkeypatch.setattr(weather, name, value)
+    monkeypatch.setattr(get_settings(), "app_url", "https://twiggy.example")
+    monkeypatch.setattr(weather, "_forecasts", {})
     return it
 
 
 async def look() -> weather.Reading | None:
-    """What is known once the reading that this may start has ended."""
-    weather.now_in(HERE)
-    if weather._running:
-        await weather._running
+    await weather.read_what_is_old()
     return weather.now_in(HERE)
 
 
-async def test_one_request_for_every_city_and_nothing_about_anyone(service):
-    assert weather.now_in(HERE) is None  # nobody waits for it
-    await weather._running
-    assert str(weather.now_in(HERE)) == "It's 26° in Bengaluru"
-    assert {city: weather.now_in(city).city for city in places.AREAS} == {
-        c: c for c in places.AREAS
-    }
-    [request] = service.requests
-    asked = dict(request.url.params)
-    assert asked.keys() == {"latitude", "longitude", "current"}
-    assert asked["latitude"].split(",")[0] == "12.97" and asked["latitude"].count(",") == 5
+async def test_one_request_for_each_city_and_nothing_about_anyone(service):
+    assert weather.now_in(HERE) is None
+    assert str(await look()) == "It's 26° in Bengaluru"
+    assert [weather.now_in(city).city for city in places.AREAS] == [*places.AREAS]
+    assert len(service.requests) == CITIES
+    request = service.requests[0]
+    assert dict(request.url.params) == {"lat": "12.97", "lon": "77.60"}
+    assert request.headers["user-agent"] == "Twiggy/1.0 https://twiggy.example"
     assert "authorization" not in request.headers
 
 
 @pytest.mark.parametrize(
     ("now", "kind", "says"),
     [
-        ({"code": 61, "degrees": 21.4}, "rain", "It's raining in Bengaluru, 21°"),
-        ({"code": 95, "feels": 40}, "rain", "It's raining in Bengaluru, 26°"),
-        ({"code": 45}, None, "It's 26° in Bengaluru"),  # fog
-        ({"degrees": 33, "feels": 34}, "heat", "It's 33° in Bengaluru"),
-        ({"degrees": 33, "feels": 33.9}, None, "It's 33° in Bengaluru"),
-        ({"degrees": 19.2, "feels": 18}, "cold", "It's 19° in Bengaluru"),
-        ({"code": 71, "degrees": -0.4, "feels": -3}, "cold", "It's 0° in Bengaluru"),
+        (hour("lightrain", 21.4), "rain", "It's raining in Bengaluru, 21°"),
+        (
+            hour("heavyrainshowersandthunder_night", feels=40),
+            "rain",
+            "It's raining in Bengaluru, 26°",
+        ),
+        (hour("sleet", 2, -1), "rain", "It's raining in Bengaluru, 2°"),
+        (hour("fog"), None, "It's 26° in Bengaluru"),
+        (hour(degrees=33, feels=34), "heat", "It's 33° in Bengaluru"),
+        (hour(degrees=33, feels=33.9), None, "It's 33° in Bengaluru"),
+        (hour(degrees=21.2, feels=20), "cold", "It's 21° in Bengaluru"),
+        (hour(degrees=21.2, feels=20.1), None, "It's 21° in Bengaluru"),
+        (hour("snow", -0.4, -3), "cold", "It's 0° in Bengaluru"),
     ],
 )
 async def test_what_kind_of_weather_it_is(service, now, kind, says):
-    service.reply = httpx2.Response(200, json=service.everywhere(**now))
+    service.says(now)
     outside = await look()
     assert (outside.kind, str(outside)) == (kind, says)
 
 
-async def test_it_is_read_again_after_half_an_hour(service, move_clock):
+async def test_it_can_do_without_the_newest_fields(service):
+    """How it feels was added in August, and further ahead there are only steps of six hours."""
+    now = hour(degrees=36)
+    del now["instant"]["details"]["apparent_air_temperature"]
+    now["next_6_hours"] = now.pop("next_1_hours")
+    service.says(now)
+    assert (await look()).kind == "heat"
+
+
+async def test_it_tells_the_hour_that_it_is_now(service, move_clock):
+    service.says(hour(), hour(degrees=25), hour("rain", 22))
+    assert str(await look()) == "It's 26° in Bengaluru"
+    move_clock(hours=1)
+    assert str(await look()) == "It's 25° in Bengaluru"
+    move_clock(hours=1)
+    assert str(await look()) == "It's raining in Bengaluru, 22°"
+    assert len(service.requests) == CITIES  # all from one answer
+
+
+async def test_one_answer_lasts_for_three_hours(service, move_clock):
+    """That is what MET Norway asks for, for places outside the Nordic countries."""
     await look()
-    move_clock(minutes=29)
+    move_clock(hours=2, minutes=59)
     await look()
-    assert len(service.requests) == 1
+    assert len(service.requests) == CITIES
     move_clock(minutes=2)
-    service.reply = httpx2.Response(200, json=service.everywhere(degrees=30))
-    assert weather.now_in(HERE).degrees == 26  # still the old one, as nobody waits
-    assert (await look()).degrees == 30 and len(service.requests) == 2
+    service.says(hour(degrees=30))
+    assert (await look()).degrees == 30 and len(service.requests) == 2 * CITIES
 
 
 BROKEN = [
     httpx2.ConnectTimeout("too slow"),
-    httpx2.Response(503, json=[{"current": current()}] * 6),
+    httpx2.Response(403),
+    httpx2.Response(503, json=forecast(hour())),
     httpx2.Response(200, text="<html>"),
-    httpx2.Response(200, json={"error": True}),
     httpx2.Response(200, json=[]),
-    httpx2.Response(200, json=[{"current": {}}] * 6),
-    httpx2.Response(200, json=[{"current": current(degrees=None)}] * 6),
-    httpx2.Response(200, text=json.dumps([{"current": current(degrees=float("inf"))}] * 6)),
+    httpx2.Response(200, json={"properties": {"timeseries": []}}),
+    httpx2.Response(200, json={"properties": {"timeseries": [{"time": "now", "data": hour()}]}}),
+    httpx2.Response(200, json={"properties": {"timeseries": [{"time": "2026-12-24", "data": {}}]}}),
+    httpx2.Response(200, json=forecast({"instant": None})),
+    httpx2.Response(200, json=forecast(hour(degrees=None))),
+    httpx2.Response(200, text=json.dumps(forecast(hour(degrees=float("inf"))))),
 ]
 
 
 @pytest.mark.parametrize("reply", BROKEN)
-async def test_nothing_fails_without_it(service, move_clock, reply):
+async def test_nothing_fails_without_it(service, reply):
     service.reply = reply
-    assert await look() is None and await look() is None
+    assert await look() is None
     assert len(service.requests) == 1  # a service in trouble is left alone for a while
-    move_clock(minutes=6)
-    service.reply = httpx2.Response(200, json=service.everywhere())
+    service.says(hour())
     assert (await look()).degrees == 26
+
+
+async def test_only_a_missing_city_is_asked_for_again(service):
+    service.fails_after = 2
+    await look()
+    assert [bool(weather.now_in(city)) for city in places.AREAS] == [True, True, *[False] * 4]
+    service.fails_after = 1000
+    await look()
+    assert all(weather.now_in(city) for city in places.AREAS)
+    assert len(service.requests) == 3 + 4
 
 
 async def test_the_servers_log_says_why_there_is_none(base_url, service, caplog):
@@ -125,18 +177,73 @@ async def test_the_servers_log_says_why_there_is_none(base_url, service, caplog)
     assert "No weather: HTTPStatusError" in caplog.text and "429" in caplog.text
 
 
-async def test_old_weather_is_no_weather(service, move_clock):
-    await look()
+async def test_a_forecast_lasts_for_a_day(service, move_clock):
+    service.says(*[hour(degrees=n) for n in range(40)])
+    assert (await look()).degrees == 0
     service.reply = httpx2.Response(503)
-    move_clock(minutes=100)
-    assert (await look()).degrees == 26
-    move_clock(minutes=30)
+    move_clock(hours=23, minutes=50)
+    assert (await look()).degrees in (23, 24)
+    move_clock(minutes=20)
     assert await look() is None
 
 
-async def test_it_can_be_turned_off(service, monkeypatch):
-    monkeypatch.setattr(get_settings(), "weather_url", "")
-    assert await look() is None and not service.requests
+async def test_it_is_read_as_long_as_the_server_runs(service, move_clock, monkeypatch):
+    class Stopped(Exception):
+        pass
+
+    naps = []
+
+    async def sleep(seconds: float) -> None:
+        naps.append(seconds)
+        move_clock(seconds=seconds)
+        if len(naps) == 19:  # a little more than three hours
+            raise Stopped
+
+    monkeypatch.setattr(weather, "asyncio", SimpleNamespace(sleep=sleep))
+    with pytest.raises(Stopped):
+        await weather.keep_reading()
+    assert len(service.requests) == 2 * CITIES
+
+
+async def test_the_server_starts_and_ends_it(monkeypatch):
+    seen = []
+
+    @asynccontextmanager
+    async def nothing(*_):
+        yield
+
+    async def reading() -> None:
+        seen.append("starts")
+        try:
+            await asyncio.Event().wait()
+        finally:
+            seen.append("ends")
+
+    async def done() -> None: ...
+
+    monkeypatch.setattr(main, "mcp_app", SimpleNamespace(lifespan=nothing))
+    monkeypatch.setattr(main, "prepare_database", done)
+    monkeypatch.setattr(main, "db", SimpleNamespace(close=done))
+    monkeypatch.setattr(weather, "keep_reading", reading)
+    async with main.lifespan(main.app):
+        await asyncio.sleep(0)
+        assert seen == ["starts"]
+    await asyncio.sleep(0)
+    assert seen == ["starts", "ends"]
+
+
+async def test_without_an_address_there_is_no_weather(service, monkeypatch):
+    monkeypatch.setattr(get_settings(), "app_url", "")
+    await weather.keep_reading()
+    assert not service.requests
+
+
+def test_render_names_the_address_by_itself(monkeypatch):
+    monkeypatch.delenv("APP_URL", raising=False)
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://twiggy.onrender.example")
+    assert Settings(_env_file=None).app_url == "https://twiggy.onrender.example"
+    monkeypatch.setenv("APP_URL", "https://twiggy.example")
+    assert Settings(_env_file=None).app_url == "https://twiggy.example"
 
 
 # --- What it does to a search ---
@@ -156,7 +263,7 @@ async def test_a_search_for_the_weather(new_user, run, outside):
     outside("rain")
     dishes, read_as, note = await names(run, user, "what's good in this weather?")
     assert (dishes, read_as) == (dosas, "good in the rain")
-    assert note == "It's raining in Bengaluru, 21°, says Open-Meteo.com."
+    assert note == "It's raining in Bengaluru, 21°, says MET Norway."
 
 
 async def test_without_such_weather_everything_stays(new_user, run, outside, monkeypatch):
@@ -168,7 +275,7 @@ async def test_without_such_weather_everything_stays(new_user, run, outside, mon
     outside(None, 26)
     dishes, _, note = await names(run, user, "something for this weather")
     assert dishes == every
-    assert note.startswith("It's 26° in Bengaluru, says Open-Meteo.com. Any food will do.")
+    assert note.startswith("It's 26° in Bengaluru, says MET Norway. That goes with any food.")
 
 
 async def test_what_they_name_counts_more(new_user, run):
@@ -206,7 +313,7 @@ async def test_the_menu_of_a_restaurant_too(new_user, run, outside):
     user = await new_user(city="Chennai")
     menu = await run(catalog.menu, user, "R906", query="something for this weather")
     assert [dish.name for dish in menu.dishes] == ["Lemon Rice (Special)"]
-    assert menu.note == "It's 38° in Chennai, says Open-Meteo.com."
+    assert menu.note == "It's 38° in Chennai, says MET Norway."
 
 
 # --- In the chat ---
@@ -215,7 +322,7 @@ async def test_the_menu_of_a_restaurant_too(new_user, run, outside):
 async def test_genie_tells_the_weather(chat, outside):
     me = await chat()
     outside("rain")
-    it_rains = "It's raining in Bengaluru, 21°, says Open-Meteo.com."
+    it_rains = "It's raining in Bengaluru, 21°, says MET Norway."
     answer = await me.say("what's the weather like?")
     assert answer.text.startswith(it_rains) and answer.tools == []
     await me.say("plain dosa")

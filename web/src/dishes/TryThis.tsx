@@ -1,6 +1,6 @@
 /** Searches that suit the weather, the hour and this person. */
 
-import { CloudRain, Sun, ThermometerSnowflake } from "lucide-react";
+import { CloudRain, Sun, Thermometer, ThermometerSnowflake } from "lucide-react";
 
 import { useIdeas } from "../api/queries";
 
@@ -10,21 +10,24 @@ export function TryThis({ search }: { search: (words: string) => void }) {
   const { data: ideas } = useIdeas();
   if (!ideas) return null;
   const outside = ideas.weather;
-  const Icon = outside && ICONS[outside.kind];
+  const Icon = outside?.kind ? ICONS[outside.kind] : Thermometer;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-3 pl-5 text-sm text-muted">
-      {Icon ? (
-        <p className="py-1 text-ink max-sm:w-full">
-          <Icon className="mr-1.5 inline size-4.5 align-text-bottom text-leaf-600" aria-hidden />
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/80">
+      {outside ? (
+        <p className="py-1 text-white max-sm:w-full sm:mr-1">
+          <Icon
+            className="mr-1.5 inline size-4.5 align-text-bottom text-turmeric-400"
+            aria-hidden
+          />
           {outside.says}
           <a
-            href="https://open-meteo.com/"
+            href="https://api.met.no/"
             target="_blank"
             rel="noreferrer"
-            aria-label="Weather data by Open-Meteo.com"
-            className="ml-2 text-xs text-muted underline underline-offset-2 hover:text-leaf-700"
+            aria-label="Weather data from MET Norway"
+            className="ml-2 text-xs text-white/70 underline underline-offset-2 hover:text-white"
           >
-            Open-Meteo.com
+            MET Norway
           </a>
         </p>
       ) : (
@@ -35,7 +38,7 @@ export function TryThis({ search }: { search: (words: string) => void }) {
           key={idea}
           type="button"
           onClick={() => search(idea)}
-          className="py-1 text-left font-semibold text-leaf-700 underline-offset-4 hover:underline"
+          className="rounded-full bg-white/10 px-3 py-1.5 text-left font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/20"
         >
           {idea}
         </button>

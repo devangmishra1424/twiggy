@@ -38,7 +38,7 @@ export function Notices() {
       {notice && (
         <div
           key={notice.text}
-          className="pointer-events-auto flex max-w-lg animate-rise items-center gap-3 rounded-2xl bg-ink py-3 pr-2 pl-4 text-white shadow-lift ring-1 ring-white/15"
+          className="pointer-events-auto flex max-w-lg animate-rise items-center gap-3 rounded-2xl bg-onyx py-3 pr-2 pl-4 text-white shadow-lift ring-1 ring-white/15"
         >
           {notice.isProblem ? (
             <CircleAlert className="size-5 shrink-0 text-turmeric-400" aria-hidden />

@@ -4,7 +4,7 @@ import { useMutation, type MutateOptions } from "@tanstack/react-query";
 
 import { ApiError, call } from "../api/client";
 import { queries, showCart, useCart } from "../api/queries";
-import type { Cart, Meal, Order, Refilled } from "../api/types";
+import type { Cart, CartLine, Meal, Order, Refilled } from "../api/types";
 import { store } from "../store";
 import { sayProblem } from "../ui/notice";
 import { isOvertaken, tappedNow, useTapped, type Tap } from "./taps";
@@ -16,6 +16,9 @@ export const deciding = store<{ question: string; yes: string; go: () => void } 
 
 /** Set while the last look before ordering is open. */
 export const reviewing = store<{ leftOut: string[] } | null>(null);
+
+/** Whether the cart under Genie is opened over it. */
+export const cartOpen = store(false);
 
 const KEY = "change-cart";
 
@@ -109,3 +112,10 @@ function askToReplace(error: Error, what: string, go: () => void) {
     });
   else sayProblem(error);
 }
+
+/** The same dishes, as many of each. */
+export const isSame = (one: CartLine[], other: CartLine[]) =>
+  one.length === other.length &&
+  one.every((line) =>
+    other.some((dish) => dish.dish_id === line.dish_id && dish.quantity === line.quantity),
+  );

@@ -35,7 +35,7 @@ export function Orders() {
         >
           <Link
             to="/"
-            className="rounded-full bg-turmeric-400 px-5 py-2.5 font-semibold shadow-card hover:bg-turmeric-300"
+            className="rounded-full bg-turmeric-400 px-5 py-2.5 font-semibold text-on-accent shadow-card hover:bg-turmeric-300"
           >
             Find food
           </Link>
@@ -56,11 +56,12 @@ export function Orders() {
 function OrderRow({ order }: { order: Order }) {
   const again = useOrderAgain();
   return (
-    <article className="relative flex items-center gap-4 rounded-3xl bg-white p-4 shadow-card transition hover:shadow-lift">
+    <article className="relative flex items-center gap-4 rounded-3xl bg-surface p-4 shadow-card transition hover:shadow-lift">
       <DishArt name={order.items[0]?.name ?? ""} className="size-16 shrink-0 max-sm:self-start" />
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline justify-between gap-3">
           <Link
+            viewTransition
             to={`/orders/${order.order_id}`}
             className="text-lg leading-tight font-bold after:absolute after:inset-0 after:rounded-3xl"
           >
@@ -71,7 +72,7 @@ function OrderRow({ order }: { order: Order }) {
         <p className="truncate text-muted">{inWords(order.items)}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
           <span
-            className={`rounded-full px-2.5 font-semibold ${isOver(order) ? "bg-leaf-50" : "bg-turmeric-100 text-turmeric-800"}`}
+            className={`rounded-full px-2.5 font-semibold ${isOver(order) ? "bg-wash" : "bg-warm text-on-warm"}`}
           >
             {STATUS[order.status]}
             {!isOver(order) && `, ${count(order.minutes_left, "minute")} left`}

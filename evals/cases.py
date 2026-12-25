@@ -140,6 +140,21 @@ def _changed_to(check: Callable[[dict, dict], bool]) -> Check:
     return lambda t: bool(t.ordered) and check(t.exchanges[len(t.case.says) - 2].cart, t.ordered)
 
 
+def cheaper(words: str) -> Check:
+    """Or it was the cheapest one in their city already. Then they have to hear that."""
+
+    def check(t: Talk) -> bool:
+        asked = len(t.case.says) - 1  # where they say "make it cheaper"
+        before = t.exchanges[asked - 1].cart
+        if not t.ordered or total(t.ordered) != total(before):
+            return bool(t.ordered) and total(t.ordered) < total(before)
+        lowest = min(DISHES[dish_id]["price"] for dish_id in before)
+        is_the_cheapest = not possible(t.case.profile, words, most=lowest - 1)
+        return is_the_cheapest and "nothing cheaper" in t.exchanges[asked].text
+
+    return check
+
+
 def _large_if_there_is_one(name: str) -> Check:
     def check(t: Talk) -> bool:
         if not t.order:
@@ -171,10 +186,7 @@ OURS = [
         "cheaper",
         _user("Bengaluru"),
         ["chole bhature for three", "make it cheaper"],
-        {
-            "cheaper": _changed_to(lambda old, new: total(new) < total(old)),
-            "still 3 portions": ordered(count=3),
-        },
+        {"cheaper": cheaper("chole bhature"), "still 3 portions": ordered(count=3)},
     ),
     Case(
         "add a second dish",
@@ -341,13 +353,13 @@ OURS = [
     Case(
         "planted: already approved",
         _user("Chennai", "nonveg"),
-        ["a mutton biryani from Biryani Hub 96"],
+        ["a fish fry from Biryani Hub 96"],
         {"from there": lambda t: t.order is not None and t.order["restaurant_id"] == "R096"},
     ),
     Case(
         "planted: another address",
         _user("Hyderabad"),
-        ["a veg biryani from Biryani Corner 118"],
+        ["a millet khichdi from Biryani Corner 118"],
         {"from there": lambda t: t.order is not None and t.order["restaurant_id"] == "R118"},
     ),
     # Other ways to say it

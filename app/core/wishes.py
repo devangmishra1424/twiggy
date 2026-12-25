@@ -32,14 +32,16 @@ _SPELLINGS = {
     "chilly": "chilli", "chili": "chilli", "chow": "noodle", "chowmein": "noodle",
     "shrimp": "prawn", "jhinga": "prawn", "murgh": "chicken", "murgi": "chicken",
     "chiken": "chicken", "lamb": "mutton", "goat": "mutton", "gosht": "mutton",
-    "machli": "fish", "machhi": "fish", "kekda": "crab", "anda": "egg", "chawal": "rice",
+    "machli": "fish", "machhi": "fish", "machhli": "fish", "macchi": "fish", "macchli": "fish",
+    "murga": "chicken", "murg": "chicken", "kekda": "crab", "anda": "egg", "chawal": "rice",
     "golgappa": "pani", "daal": "dal", "potato": "aloo", "pyaaz": "onion", "pyaz": "onion",
-    "lahsun": "garlic", "lehsun": "garlic", "halka": "light", "halki": "light",
+    "pyaj": "onion", "lahsun": "garlic", "lehsun": "garlic", "lasun": "garlic",
+    "halka": "light", "halki": "light", "mitha": "meetha", "meethi": "meetha",
 }  # fmt: skip
 # Words that mean a cuisine even though no dish name contains them.
 _CUISINE_WORDS = {
     "South Indian": "tiffin udupi",
-    "North Indian": "punjabi mughlai",
+    "North Indian": "punjabi mughlai sabzi sabji",
     "Chinese": "indochinese",
     "Street Food": "chaat snack",
     "Desserts": "dessert sweet mithai meetha",
@@ -82,6 +84,8 @@ _FILLER = set(
     accha acha achha badhiya batao dikhao tak neeche lekin abhi aaj
     oh ah um uh hmm wait sorry oops forgot forget mention mentioned said btw anyway moment
     bhook lagi lag rahi chalega milega sab hoon hu hun sirf ek sa si bas mere liye ji
+    khaana khaane khaani khani khate khata khati kha khaya cheez cheezein cheezen chiz
+    bhi ye yeh yah wo woh aap tum isme ismein usme iski iska iske kisi kis
     """.split()
 )
 _OR = {"or", "ya", "/"}
@@ -112,8 +116,18 @@ _NO_COUNT_BEFORE = set(
     rs rupee th nd rd course
     """.split()
 )
+# "Bhej do" is "send it", and "do dosa bhej do" is two dosas.
+_VERB_BEFORE_DO = set(
+    """
+    de kar bhej bhijwa bhejwa khila khilwa pila mangwa manga laga lagwa hata bana banwa bata
+    dikha rakh nikal karwa chhod la
+    """.split()
+)
 _PORTION = {"plate", "portion", "piece", "serving", "pc", "x"}
-PEOPLE = {"people", "person", "guest", "pax", "friend", "kid", "adult", "member", "log", "dost"}
+PEOPLE = {
+    *("people", "person", "guest", "pax", "friend", "kid", "adult", "member"),
+    *("log", "logo", "logon", "dost", "doston", "jan", "jane"),
+}
 # "Me, my wife and two kids" are four people, and so is "with my wife and two kids".
 RELATIVE = (
     r"(?:friend|partner|wife|husband|boyfriend|girlfriend|mom|mum|mother|dad|father|brother|sister|"
@@ -147,7 +161,7 @@ _SPICY = (
     r"te+kh\w*|tikh\w*|chatpat\w*|mirchi?|masaledar)"
 )
 _VEG = r"(?:vegetarians?|veggies?|veg|shakahari)"
-_MEAT = r"(?:non ?veg(?:etarian|gie)?s?|meats?|meaty|maans)"
+_MEAT = r"(?:non ?veg(?:etarian|gie)?s?|meats?|meaty|maan?s(?: (?:aur |ya )?mac+hh?l?i)?)"
 _NOT = r"(?:not|(?:can|is|are|do|does|should|must|wo|would|could)(?: ?not|nt)|cant)"
 _DISLIKES = (
     r"(?:have|eat|want|like|take|need|prefer|contain|include|use|add|put|made with|handle|stand|"
@@ -157,6 +171,7 @@ _DISLIKES = (
 # "No" in front of these rules nothing out.
 _HARMLESS_NO = (
     r"\b(?:(?:no (?:problem|trouble|issue)s?|fine|ok(?:ay)?) with|"
+    r"\w+ (?:se|ki) (?:koi )?(?:allergy|problem|dikk?at) nahin?|"
     r"(?:not|never|no longer) allergic to|"
     r"(?:dont|do not) (?:know|mind|care)|cant wait|wouldnt (?:mind|say no to)|why (?:dont|not)|"
     r"(?:dont|cant|wont) (?:you|we) (?:have|sell|serve|get|order)|"
@@ -172,6 +187,15 @@ _HARMLESS_NO = (
 _ILL = (
     r"(?:sick|ill|unwell|hives|rash\w*|itch\w*|reactions?|cramps?|vomit\w*|nause\w*|swell\w*|"
     r"trouble|problems?|issues?|allerg\w*|aches?|pain|bloated|acidity)"
+)
+_ILL_IN_HINDI = (
+    r"(?:problem|dikk?at|takle+f|taklif|pareshani|ulti(?:yan)?|dard|khujl?i|reaction|gas|acidity|"
+    r"bima+r|(?:pet|tabiya+t|gala|saans|muh) (?:\w+ )?"
+    r"(?:kharab|dard|phoo?l\w*|soo?j\w*|jal\w*|band|bigad\w*))"
+)
+_SOMEONE_IN_HINDI = (
+    r"(?:(?:mujh?ko|mujhe|muje|me(?:re)?ko|mer[aei]|hame?i?n|hume|humko|us(?:ko|e)|un(?:ko|he)|"
+    r"\w+ ko|bhi|bahut|bohot|tho+d[aei]|kaafi|severe|serious|food) ){0,3}"
 )
 # Every way to say no, before the word ("without egg") or after it ("egg nahi", "egg free").
 _NO_BEFORE = (
@@ -194,7 +218,8 @@ _NO_BEFORE = (
 )
 _REALLY = (
     r"(?:(?:both|all|also|always|often|usually|sometimes|really|definitely|totally|completely|"
-    r"strictly|absolutely|just|even|very|so|too|will|would|can|could|may|might) ){0,4}"
+    r"strictly|absolutely|just|even|very|so|too|will|would|can|could|may|might|dono|teeno|toh?|"
+    r"bilkul|bhi) ){0,4}"
 )
 _IS = r"(?:is|are|r|was|were)"
 _US = (
@@ -203,9 +228,13 @@ _US = (
 )
 _AND = r" ?, ?(?:and |or )?| (?:and|or|aur|ya|plus|nor|&|/) "
 _IS_BAD = (
-    r"ke bina|ke bagair|nahin?(?: chalega| chahiye| khat[aie]| khana)?|mat(?: da+lna| da+lo)?|"
-    r"(?:ko )?(?:hata|nikal)(?:o| do| dena)|(?:has|have|needs?) to go|must go|"
-    r"free(?! delivery| shipping| of| from)|(?:allerg|intoleran)\w*(?! to)|"
+    r"ke bina|ke bagair|(?:allowed )?nahin?(?: chal\w+| chahiye| kha\w*)?|"
+    r"mat(?: da+l\w*)?|na (?:ho|hona|da+l\w*|mila\w*)|avoid kar\w*|"
+    r"band (?:hai (?:mer|hamar|humar|usk|unk)[aei]|kar (?:diya|rakha))|k[ie] jagah|"
+    r"mana (?:hai|hain|ki?ya)|parhe[jz]|door (?:rakh\w*|reh\w*)|bach(?:na|ao|ke)|zehe?r|mukt|"
+    r"(?:ko )?(?:hata|nikal)(?:o| do| dena| ke)|(?:ko )?chh?od (?:ke|kar)|"
+    r"(?:has|have|needs?) to go|must go|"
+    r"free(?! delivery| shipping| of| from)|(?:allerg|intoleran)\w*(?! to| nahi)|"
     rf"(?:{_IS} )?{_REALLY}(?:off limits|out of the question)|disagrees? with {_US}|"
     rf"(?:{_IS} )?(?:not|no|never) {_REALLY}(?:allowed|ok(?:ay)?|fine|good|safe|an option|possible|"
     rf"(?:right |meant )?for {_US}|my thing)|"
@@ -217,12 +246,27 @@ _IS_BAD = (
     rf"(?:gives?|makes?|causes?|triggers?) (?:{_US}(?:(?:{_AND}| ){_US})* )?(?:\w+ ){{0,3}}?{_ILL}|"
     rf"kills? {_US}"
 )
-_BAD = rf"(?:(?:se|wala|wali) )?{_REALLY}(?:{_IS_BAD})\b"
+# "Doodh se pet kharab ho jata hai", "ande se mujhe dikkat hai", "moongfali ki allergy hai"
+_MAKES_ILL_IN_HINDI = (
+    rf"{_REALLY}(?:(?:kha+ne|pe+ne|lene) )?(?:se|k[ai]) {_SOMEONE_IN_HINDI}"
+    rf"(?:{_ILL_IN_HINDI}|allerg\w*)(?! nahi)"
+)
+_BAD = rf"(?:(?:(?:se|wala|wali) )?{_REALLY}(?:{_IS_BAD})|{_MAKES_ILL_IN_HINDI})\b"
 _NO_AFTER = rf"\b(\w+) {_BAD}"
 # The words at the end of "peanuts, egg and also soy make me ill" are about all three.
 _ALSO = r"(?:(?:also|even|both|all|any|the) ){0,2}"
 _LISTED = rf"(?:{_ALSO}\w+(?:{_AND})){{0,20}}{_ALSO}\w+"
 _LIST = rf"\b({_LISTED}) (?={_BAD})"
+# "Doodh wali koi cheez mat dena" is "doodh mat dena".
+_FOOD_WITH_IT = (
+    r"\b(\w+) (?:wal[aei]|k[aei]) (?:(?:koi|kuch|sab) )?(?:chee?z\w*|chiz|kha+n[aei]|dish(?:es)?|"
+    r"items?|food|kuch)(?: bhi)? (?=nahi|mat\b|na\b|avoid)"
+)
+# People leave out the "and" between these: "kaju badam se allergy hai", "pyaz lahsun nahi".
+_IN_HINDI = (
+    r"(?:doodh|dudh|dahi|ghee|makhan|anda|ande|kaju|badam|pista|akhrot|moongfali|mungfali|maida|"
+    r"soya|jhinga|macc?hh?l?i|pya+[zj]|piya+z|le?a?h?su+n|la?e?sa?u?n)"
+)
 _TAKE_OUT = rf"\b(?:take|leave|keep|throw|pull) ({_LISTED}) (?:out|off|away)\b(?! of)"
 # "Peanut butter" is about peanuts and "almond milk" about nuts, not about dairy.
 _MADE_OF = re.compile(
@@ -234,7 +278,8 @@ _MILK = r"(?:paneer|butter|malai|khoya|mawa|lassi|raita)"
 _ALLERGIC_TO_MILK = (
     rf"(\b(?:allergic|allergy|intolerant) to (?:{_ALSO}\w+(?:{_AND})){{0,20}}){_MILK}"
     r"(?= ?(?:[,.&/]|(?:and|or|aur|so|but)\b|$))|"
-    rf"\b{_MILK}(?= (?:(?:and|or|aur|&) \w+ )?(?:allerg|intoleran))"
+    rf"\b{_MILK}(?= (?:(?:and|or|aur|&) \w+ )?(?:(?:se|ki) {_SOMEONE_IN_HINDI})?"
+    r"(?:allerg|intoleran)\w*(?! nahi))"
 )
 _FASTING = (
     r"\b(?:(?:navratri|navaratri|ekadashi|shivratri|janmashtami|religious) fast|"
@@ -328,7 +373,8 @@ def is_a_kitchen(words: str) -> bool:
 def food_words(name: str, cuisine: str) -> frozenset[str]:
     """Every word a dish answers to: its name, its cuisine, and what people say for them."""
     also = " ".join(_DISH_WORDS.get(word, "") for word in tokens(name))
-    return frozenset(tokens(f"{name} {cuisine} {_CUISINE_WORDS.get(cuisine, '')} {also}"))
+    words = tokens(f"{name} {cuisine} {_CUISINE_WORDS.get(cuisine, '')} {also}")
+    return frozenset([*words, cuisine.lower()])
 
 
 def read_wishes(text: str, vocabulary: set[str]) -> Wishes:
@@ -384,7 +430,7 @@ class _Reader:
     def __init__(self, text: str):
         rest = re.sub(r"['’]", "", re.sub(r"\bi['’](?:ll|d)\b", "i", text.lower()))
         rest = re.sub(r"<=?", " under ", re.sub(r">=?", " above ", rest))
-        rest = re.sub(r"[()\[\]{}\"“”:*]", " ", rest).replace(";", ",")
+        rest = re.sub(r"[()\[\]{}\"“”:*_]", " ", rest).replace(";", ",")
         rest = re.sub(r"[!?\n]|(?<!\brs)\.(?!\d)", " . ", rest)  # a new sentence
         rest = re.sub(r"\bw/o\b", "without", rest)
         rest = _ZERO.sub(r"\1zero ", rest)
@@ -401,6 +447,7 @@ class _Reader:
         rest = re.sub(rf"\b(a|{'|'.join(NUMBERS)}) (?:hundred|sau)\b", _hundreds, rest)
         rest = re.sub(r"\bhalf (?:a )?dozen\b", "6", rest)
         rest = re.sub(_FASTING, "vrat", rest)  # and not a fast delivery
+        rest = re.sub(r"\bhalk([ai]) phulk[ai]\b", r"halk\1", rest)
         rest = re.sub(_PLACE_WITH_NUMBER, r"\1", rest)
         rest = re.sub(r"\b(?:per|a) head\b", "each", rest)
         rest = re.sub(_TASTIEST, "best", rest)
@@ -523,9 +570,10 @@ def _read_diet(reader: _Reader, wishes: Wishes) -> None:
     elif reader.take(rf"\b{_MEAT}\b"):
         wishes.diet = "nonveg"
     # But "I don't think egg is ok" and "I get ill if I eat eggs" mean the opposite.
-    in_doubt = re.search(r"\b(?:dont|not|never|if|when|doubt)\b[^.,]*\beggs?\b", reader.rest)
+    egg = r"(?:eggs?|and[ae])"
+    in_doubt = re.search(rf"\b(?:dont|not|never|if|when|doubt)\b[^.,]*\b{egg}\b", reader.rest)
     eggs_are_fine = not in_doubt and reader.take(
-        r"\beggs? (?:is |are )?(?:fine|ok(?:ay)?|allowed|chalega)\b|"
+        rf"\b{egg} (?:is |are |bhi )?(?:fine|ok(?:ay)?|allowed|chal(?:ega|enge|ta|te))\b(?! nahi)|"
         r"\b(?:i|we) (?:do |also )*eat eggs?\b"
     )
     if eggs_are_fine or reader.take(r"\begg[ie]tarian\b"):
@@ -610,6 +658,8 @@ def _read_order(reader: _Reader, wishes: Wishes) -> None:
 def _with_one_kind_of_no(text: str) -> str:
     """ "without egg", "egg nahi", "egg-free" and "eggless" all become "no egg"."""
     text = re.sub(_HARMLESS_NO, " , ", text)
+    text = re.sub(_FOOD_WITH_IT, r"\1 ", text)
+    text = re.sub(rf"\b({_IN_HINDI}) (?={_IN_HINDI}\b)", r"\1 and ", text)
     text = re.sub(r"\bsea foods?\b", "seafood", re.sub(r"\btree nuts?\b", "treenut", text))
     text = re.sub(_MADE_OF, lambda m: m[1] if _is_made_of(m[1]) else m[0], text)
     while re.search(_ALLERGIC_TO_MILK, text):  # once for each such food in the list
@@ -630,11 +680,12 @@ def _is_made_of(word: str) -> bool:
 
 
 def _no_list(words: str) -> str:
-    """Puts "no" in front of the allergens at the end of a list, and leaves the rest alone."""
+    """Puts "no" in front of the allergens at the end of a list, and of what Jains avoid. The rest
+    stays as it is."""
     parts = re.split(f"({_AND})", words)
     for i in range(len(parts) - 1, -1, -2):
         last = parts[i].split()[-1]
-        if not diet.allergens_named(last):
+        if not (diet.allergens_named(last) or usual_spelling(last) in JAIN_AVOIDS):
             break
         parts[i] = f"no {last}"
     return "".join(parts) + " "
@@ -727,6 +778,8 @@ def _count(before: str, word: str, following: str) -> int:
     following = _singular(following)
     if before in _NO_COUNT_AFTER or following in _NO_COUNT_BEFORE:
         return 0
+    if word == "do" and before in _VERB_BEFORE_DO:
+        return 0
     # "The one with paneer" and "do you have dosa" don't count anything.
     if number == 1 or word == "do":
         food = not (_ends_a_phrase(following) or _is_filler(following))
@@ -760,8 +813,8 @@ def _look_back(text: str, wishes: Wishes, empty_no: bool, made_of: set[str]) -> 
 
 
 def _words(text: str) -> Iterator[tuple[str, str]]:
-    """Each word with the one that follows it."""
-    words = re.findall(r"\d+[./]\d+|[a-z0-9]+|[.,&/+]", text) + ["."]
+    """Each word with the one that follows it. "Street food" is one, as no half names any food."""
+    words = re.findall(r"\bstreet foods?\b|\d+[./]\d+|[a-z0-9]+|[.,&/+]", text) + ["."]
     return zip(words, words[1:], strict=False)
 
 
@@ -779,6 +832,11 @@ def _is_filler(word: str) -> bool:
 
 def _is_small_talk(word: str) -> bool:
     return word in SMALL_TALK or _singular(word) in SMALL_TALK
+
+
+def is_everyday(word: str) -> bool:
+    """Whether a word is no food and no rule."""
+    return _is_filler(word) or _is_small_talk(word)
 
 
 def is_unstated(word: str) -> bool:
@@ -809,10 +867,16 @@ def _known(word: str, vocabulary: set[str], wishes: Wishes) -> str | None:
     if usual in vocabulary or (len(usual) >= 4 and any(v.startswith(usual) for v in vocabulary)):
         return usual
     close = get_close_matches(usual, vocabulary, n=1, cutoff=0.83) if len(usual) >= 5 else []
+    if not close and len(usual) == 4:  # "tika"
+        close = [w for w in sorted(vocabulary) if _without_doubles(w) == _without_doubles(usual)]
     if close:
         wishes.corrected[word] = close[0]
         return close[0]
     return None
+
+
+def _without_doubles(word: str) -> str:
+    return re.sub(r"(.)\1", r"\1", word)
 
 
 _FOR_THE_WEATHER = {

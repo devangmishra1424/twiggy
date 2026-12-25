@@ -1,13 +1,15 @@
 import { Minus, Plus } from "lucide-react";
 import { useRef } from "react";
 
+import { flyToCart } from "../ui/motion";
+
 export const MOST_PORTIONS = 50;
 
 const ADD = {
-  small: "size-9 border border-leaf-600 bg-white text-leaf-700 hover:bg-leaf-600 hover:text-white",
+  small: "size-9 border border-leaf-600 bg-surface text-brand hover:bg-leaf-600 hover:text-white",
   normal:
-    "min-h-11 px-4 border border-leaf-600 bg-white text-leaf-700 hover:bg-leaf-600 hover:text-white",
-  large: "min-h-12 px-6 bg-turmeric-400 text-ink shadow-card hover:bg-turmeric-300",
+    "min-h-11 px-4 border border-leaf-600 bg-surface text-brand hover:bg-leaf-600 hover:text-white",
+  large: "min-h-12 px-6 bg-turmeric-400 text-on-accent shadow-card hover:bg-turmeric-300",
 };
 export type Size = keyof typeof ADD;
 
@@ -56,7 +58,10 @@ export function Counter({ dish, quantity, onChange, size = "normal" }: Props) {
             ? `${button} hover:bg-leaf-700`
             : `inline-flex items-center justify-center gap-1.5 rounded-full transition active:scale-95 ${ADD[size]}`
         }
-        onClick={() => onChange(quantity + 1)}
+        onClick={(event) => {
+          flyToCart(event.currentTarget);
+          onChange(quantity + 1);
+        }}
       >
         <Plus className="size-4" aria-hidden />
         {!quantity && words}

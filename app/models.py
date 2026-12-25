@@ -205,8 +205,9 @@ class SharedCart(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(32), unique=True)  # the end of the link
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
-    # Whose menu friends see for as long as the cart is empty.
-    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    # Whose menu friends see for as long as the cart is empty. None: the link was made with
+    # nothing to go by, and the first dish anyone adds picks the restaurant.
+    restaurant_id: Mapped[str | None] = mapped_column(ForeignKey("restaurants.id"))
     open_until: Mapped[datetime]
     order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"), index=True)
     # Goes up with every change to the link or to who has joined. The cart has a number of its own.

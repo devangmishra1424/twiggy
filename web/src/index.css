@@ -1,30 +1,35 @@
 @import "tailwindcss";
+@import "./sky/sky.css";
+@import "./ui/motion.css";
 
 /* What stands there until a font has arrived: one of the system's, stretched to the same size, so
  * that nothing moves when it is replaced. */
 @font-face {
-  font-family: "Mukta Stand-in";
+  font-family: "Figtree Stand-in";
   src: local("Arial"), local("Roboto"), local("Liberation Sans");
-  size-adjust: 93%;
-  ascent-override: 121.5%;
-  descent-override: 57.2%;
+  size-adjust: 99.3%;
+  ascent-override: 95.6%;
+  descent-override: 25.2%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Baloo Stand-in";
+  font-family: "Bricolage Stand-in";
   src: local("Arial Bold"), local("Roboto Bold"), local("Liberation Sans Bold");
   font-weight: 400 800;
-  size-adjust: 92.8%;
-  ascent-override: 116.1%;
-  descent-override: 56.4%;
+  size-adjust: 101.2%;
+  ascent-override: 91.9%;
+  descent-override: 26.7%;
   line-gap-override: 0%;
 }
 
 @theme {
-  --font-sans: "Mukta", "Mukta Stand-in", system-ui, sans-serif;
-  --font-display: "Baloo 2 Variable", "Baloo Stand-in", system-ui, sans-serif;
+  /* Mukta comes after Figtree for Hindi words, which Figtree can't draw. */
+  --font-sans: "Figtree Variable", "Figtree Stand-in", "Mukta", system-ui, sans-serif;
+  --font-display:
+    "Bricolage Grotesque Variable", "Bricolage Stand-in", "Mukta", system-ui, sans-serif;
 
-  /* A meal on a banana leaf: leaf green, turmeric, and red chilli. */
+  /* A meal on a banana leaf: leaf green, turmeric, and red chilli. The page is light so that the
+   * food is the brightest thing on it. Genie alone lives in the dark, like a lamp does. */
   --color-leaf-50: #f1f5ec;
   --color-leaf-100: #e2eedd;
   --color-leaf-200: #c9dfc6;
@@ -34,7 +39,7 @@
   --color-leaf-700: #17603c;
   --color-leaf-800: #114a35;
   --color-leaf-900: #0b3a2a;
-  --color-leaf-950: #072a1e;
+  --color-leaf-950: #06251a;
   --color-turmeric-100: #fff1c9;
   --color-turmeric-300: #ffd973;
   --color-turmeric-400: #ffc530;
@@ -42,20 +47,39 @@
   --color-turmeric-800: #7a4b00;
   --color-chilli-50: #fdece8;
   --color-chilli-600: #c9331a;
-  --color-ink: #14231c;
-  --color-muted: #54655b;
-  --color-line: #dae4d6;
+  --color-page: #f7f7f2;
+  --color-ink: #13231b;
+  --color-muted: #55655b;
+  --color-line: #e4e8de;
   --color-veg: #1b7f37;
   --color-egg: #b87900;
   --color-nonveg: #9a2c17;
 
+  /* What something is for, and not what it looks like: after sunset these turn dark (sky.css). */
+  --color-surface: #ffffff; /* cards, bars and dialogs */
+  --color-wash: #f1f5ec; /* a soft panel, or under the pointer */
+  --color-tint: #e2eedd; /* chosen */
+  --color-tint-strong: #c9dfc6;
+  --color-brand: #17603c; /* green words */
+  --color-brand-deep: #114a35;
+  --color-warm: #fff1c9; /* a note */
+  --color-on-warm: #7a4b00;
+  --color-alert: #fdece8; /* a warning */
+  --color-danger: #c9331a;
+  --color-onyx: #13231b; /* a dark bar under white words */
+  --color-on-accent: #13231b; /* words on turmeric, day and night */
+
   --chevron: url("/chevron.svg");
 
-  --shadow-card: 0 1px 2px rgb(11 58 42 / 0.06), 0 6px 20px -8px rgb(11 58 42 / 0.16);
-  --shadow-lift: 0 2px 4px rgb(11 58 42 / 0.08), 0 18px 36px -12px rgb(11 58 42 / 0.28);
+  --shadow-card: 0 1px 2px rgb(19 35 27 / 0.05), 0 4px 16px -6px rgb(19 35 27 / 0.12);
+  --shadow-lift: 0 2px 6px rgb(19 35 27 / 0.08), 0 24px 40px -16px rgb(19 35 27 / 0.3);
+  --shadow-bar: 0 -1px 0 rgb(19 35 27 / 0.06), 0 -8px 24px -12px rgb(19 35 27 / 0.18);
 
   --animate-rise: rise 0.28s ease-out both;
   --animate-shine: shine 1.4s linear infinite;
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-ride: ride 0.4s ease-in-out infinite alternate;
 
   @keyframes rise {
     from {
@@ -71,14 +95,31 @@
       background-position: -80% 0;
     }
   }
+  @keyframes ride {
+    to {
+      transform: translateY(-2px);
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-7px) rotate(-1.5deg);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {
   html {
     color: var(--color-ink);
-    background: var(--color-leaf-900);
+    background: var(--color-page);
     -webkit-tap-highlight-color: transparent;
     scroll-padding: 5rem 0 2rem; /* what the keyboard reaches is not hidden under a bar */
+    font-optical-sizing: auto;
   }
   @media (width < 64rem) {
     html {
@@ -90,7 +131,8 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    line-height: 1.15;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
@@ -132,12 +174,24 @@
 /* The place of something that is still loading. */
 @utility loading {
   border-radius: 1rem;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%)
-    var(--color-leaf-100);
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--color-surface) 70%, transparent) 50%,
+      transparent 70%
+    )
+    var(--color-tint);
   background-size: 200% 100%;
   animation: var(--animate-shine);
 }
 
 dialog::backdrop {
-  background: rgb(7 42 30 / 0.6);
+  background: rgb(6 30 21 / 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* Behind an open window the page stands still, wherever the pointer or a finger is. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+  padding-right: var(--scrollbar, 0);
 }

@@ -5,25 +5,21 @@ import { Link, useNavigate } from "react-router";
 
 import { ApiError, call } from "../api/client";
 import { queries, showOrder, useCart, useTogether } from "../api/queries";
-import type { CartLine, Person, PlacedOrder, Preview } from "../api/types";
+import type { Person, PlacedOrder, Preview } from "../api/types";
+import { Photo } from "../art/Photo";
 import { ForWhom } from "../together/ForWhom";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Problem } from "../ui/States";
-import { IN_TURN } from "./change";
+import { shower } from "../ui/motion";
+import { IN_TURN, isSame } from "./change";
 
 /** The same id can be sent again. */
 const canRepeat = (error: Error) => !(error instanceof ApiError) || error.isTemporary;
 
 /** Whether both have the same portions of the same dishes. */
-const isSame = (one: CartLine[], other: CartLine[]) =>
-  one.length === other.length &&
-  one.every((line) =>
-    other.some((dish) => dish.dish_id === line.dish_id && dish.quantity === line.quantity),
-  );
-
 interface Props {
   /** What a past order had, and this one can't have. */
   leftOut: string[];
@@ -43,7 +39,10 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
     onSuccess: ({ order }) => {
       if (!order)
         preview.mutate(); // above ₹2,000 it takes a second look and a second yes
-      else open(order.order_id, () => showOrder(order));
+      else {
+        shower(order.order_id);
+        open(order.order_id, () => showOrder(order));
+      }
     },
     onError: (error) => {
       if (canRepeat(error)) return;
@@ -57,7 +56,7 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
     before();
     void queries.invalidateQueries({ queryKey: ["cart"] });
     onClose();
-    void goTo(`/orders/${orderId}`);
+    void goTo(`/orders/${orderId}`, { viewTransition: true });
   }
 
   const { mutate: look } = preview;
@@ -112,7 +111,7 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
       ) : (
         <>
           {place.error && (
-            <p role="alert" className="mb-4 rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+            <p role="alert" className="mb-4 rounded-xl bg-alert px-4 py-3 text-danger">
               {place.error.message}{" "}
               {canRepeat(place.error)
                 ? "You can press again. It never orders twice."
@@ -120,17 +119,17 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
             </p>
           )}
           {isChanged && !place.error && (
-            <p role="status" className="mb-4 rounded-xl bg-leaf-100 px-4 py-3">
+            <p role="status" className="mb-4 rounded-xl bg-tint px-4 py-3">
               Your cart has just changed. This is the order as it is now.
             </p>
           )}
           {leftOut.length > 0 && (
-            <p className="mb-4 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
+            <p className="mb-4 rounded-xl bg-warm px-4 py-3 text-on-warm">
               Not like last time: {leftOut.join(" ")}
             </p>
           )}
           {shown.is_second_check && (
-            <p className="mb-4 flex gap-3 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
+            <p className="mb-4 flex gap-3 rounded-xl bg-warm px-4 py-3 text-on-warm">
               <TriangleAlert className="size-5 shrink-0" aria-hidden />
               This is a big order, so we ask twice. Nothing is ordered yet.
             </p>
@@ -156,8 +155,9 @@ export const Receipt = ({ preview, people, onLeave }: ReceiptProps) => (
     <ul className="space-y-1.5">
       {preview.items.map((line) => (
         <li key={line.dish_id} className="flex items-start gap-2">
-          <VegMark type={line.veg_type} className="mt-1 size-3.5" />
+          <Photo name={line.name} className="size-10 shrink-0 rounded-lg" />
           <span className="flex-1 leading-snug">
+            <VegMark type={line.veg_type} className="mr-1.5 inline size-3.5 align-[-2px]" />
             {line.quantity} x {line.name}
             <ForWhom dishId={line.dish_id} people={people} />
           </span>
@@ -177,7 +177,7 @@ export const Receipt = ({ preview, people, onLeave }: ReceiptProps) => (
           <Link
             to="/profile"
             onClick={onLeave}
-            className="font-semibold text-leaf-700 underline underline-offset-2"
+            className="font-semibold text-brand underline underline-offset-2"
           >
             Change
             <span className="sr-only"> the address</span>
@@ -202,7 +202,7 @@ export const Receipt = ({ preview, people, onLeave }: ReceiptProps) => (
         )}
       </p>
       {preview.over_budget_by > 0 && (
-        <p className="font-semibold text-turmeric-800">
+        <p className="font-semibold text-on-warm">
           {rupees(preview.over_budget_by)} over your usual budget
         </p>
       )}

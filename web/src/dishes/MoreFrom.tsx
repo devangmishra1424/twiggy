@@ -33,7 +33,7 @@ export function MoreFrom(props: Props) {
         {dishes.slice(0, most).map(({ dish }) => (
           <li
             key={dish.dish_id}
-            className="relative flex items-center gap-2 rounded-2xl border border-line bg-white p-2 pr-3"
+            className="relative flex items-center gap-2 rounded-2xl border border-line bg-surface p-2 pr-3"
           >
             <DishArt name={dish.name} className="size-12 shrink-0" />
             <div className="min-w-0 flex-1 leading-tight">

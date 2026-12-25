@@ -205,13 +205,15 @@ _SENTENCES = {
         rf"(?:add |get |i want |give me )?{_A_NUMBER} (?:more|extra){_UNIT}"
         r"(?: of (?:it|that|them|those))?",
         r"(?:add )?another(?: one)?(?! instead)",
-        r"ek aur(?: do| chahiye)?",
+        rf"(?:{_A_NUMBER} aur|aur ek)(?: (?:do|chahiye|dena|kar do|(?:add|laga|da+l|bhej|de) (?:do|"
+        r"karo|kar do|dena)))?",
     ],
     "less": [
         rf"{_A_NUMBER}{_UNIT} (?:less|fewer)|ek kam(?: kar do| karo)?",
         rf"(?:remove|take (?:away|out|off)|drop|minus) {_A_NUMBER}{_UNIT}"
         r"(?: of (?:it|them|those|these))?",
         rf"take {_A_NUMBER} (?:away|out|off)",
+        rf"{_A_NUMBER} (?:hata|nikal) ?(?:do|dena|o)",
     ],
     "times": [
         r"(?:make (?:it|that|them) (?:a )?|(?:order |get )?)(?P<word>double|triple)"
@@ -252,6 +254,8 @@ _SENTENCES = {
         r"(?:something|anything) (?:else|different)",
         r"(?:(?:show|give|suggest)(?: me)? |see )?(?:some |any |the )?(?:other|more|different) "
         r"(?:options?|choices|ones|dishes|suggestions|ideas)",
+        r"(?:(?:show|give|suggest)(?: me)? |see |(?:is|are) there |do you have )?"
+        r"(?:some |any |the |an )?alternatives?(?: (?:to|for) (?:it|this|that|these|those))?",
         r"what else(?: (?:do you have|have you got|is there|can i (?:get|have|order)))?",
         r"show (?:me )?more|(?:kuch )?aur (?:dikhao|batao|options?)|kuch (?:aur|alag)",
         r"none of (?:these|them|those)|not (?:these|those|(?:this|that)(?: one)?)|"

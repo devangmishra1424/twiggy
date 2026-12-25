@@ -1,0 +1,138 @@
+/* Movements that answer what people do: a page giving way to the next, a dish growing into its
+ * window, something flying into the cart, petals for a new order, smoke while Genie thinks. */
+
+/* The page in the middle glides to the next one, under a header and a bar that stay where they are.
+ * Not while a dish grows into its window (data-morphing), nor while a new sky opens (data-reveal). */
+:root:not([data-reveal], [data-morphing]):active-view-transition main#content {
+  view-transition-name: page;
+}
+:root:not([data-reveal], [data-morphing]):active-view-transition [data-masthead] {
+  view-transition-name: masthead;
+}
+:root:not([data-reveal], [data-morphing]):active-view-transition [data-tab-bar] {
+  view-transition-name: tab-bar;
+}
+::view-transition-old(page) {
+  animation: page-out 0.16s ease-in both;
+}
+::view-transition-new(page) {
+  animation: page-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* A dish's photo grows into the photo of its window, and back. */
+:root:not([data-reveal]) [data-morph="card"] {
+  view-transition-name: dish;
+}
+:root:has(dialog[open]) [data-morph="card"] {
+  view-transition-name: none;
+}
+dialog [data-morph="window"] {
+  view-transition-name: dish;
+}
+::view-transition-group(dish) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.25, 0.8, 0.2, 1);
+}
+::view-transition-old(dish),
+::view-transition-new(dish) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A sky held at another hour opens out from the button. */
+:root[data-reveal]::view-transition-old(root) {
+  animation: none;
+}
+:root[data-reveal]::view-transition-new(root) {
+  animation: reveal 0.8s cubic-bezier(0.45, 0, 0.25, 1);
+}
+@keyframes reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+  }
+  to {
+    clip-path: circle(160vmax at var(--reveal-x) var(--reveal-y));
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+.sky-menu {
+  position: fixed;
+  inset: auto;
+  top: 4.25rem;
+  right: 0.75rem;
+}
+.sky-menu:popover-open {
+  animation: var(--animate-rise);
+}
+
+/* What flies into the cart. */
+.flyer {
+  position: fixed;
+  z-index: 60;
+  border-radius: 50%;
+  box-shadow: var(--shadow-lift);
+  pointer-events: none;
+}
+
+/* Marigold petals, once, over a new order. */
+.petal {
+  position: absolute;
+  top: -2rem;
+  width: 0.8rem;
+  height: 1.05rem;
+  border-radius: 60% 10% 60% 10%;
+  animation: petal linear both;
+}
+@keyframes petal {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  100% {
+    translate: var(--drift) 112vh;
+    rotate: var(--turn);
+  }
+}
+
+/* A wisp of smoke from the lamp while Genie thinks. */
+.wisp {
+  fill: none;
+  stroke: rgb(220 255 232 / 0.75);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 14 26;
+  animation: smoke 1.6s ease-in-out infinite;
+}
+@keyframes smoke {
+  from {
+    stroke-dashoffset: 40;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

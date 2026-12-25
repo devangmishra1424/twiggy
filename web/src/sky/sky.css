@@ -1,0 +1,497 @@
+/* The hour and the weather outside colour the whole page. SkyTheme puts them on <html>:
+ * data-phase (night, dawn, day, golden, dusk), data-looks (clear ... storm) and data-theme
+ * (light or dark). Every mood has a page colour for either theme. */
+
+/* The sky behind the big dark panels. White words stand on every one of these. */
+:root {
+  --sky-top: #06251a;
+  --sky-mid: #0b3a2a;
+  --sky-low: #14604a;
+  --page-light: #f7f7f2;
+  --page-dark: #08130f;
+  --glow: rgb(255 196 64 / 0.24);
+}
+:root[data-phase="dawn"] {
+  --sky-top: #1d1a44;
+  --sky-mid: #5e2a58;
+  --sky-low: #a2492f;
+  --page-light: #fbf4f2;
+  --page-dark: #141019;
+  --glow: rgb(255 132 112 / 0.28);
+}
+:root[data-phase="day"] {
+  --sky-top: #062f47;
+  --sky-mid: #0a566e;
+  --sky-low: #19747a;
+}
+:root[data-phase="golden"] {
+  --sky-top: #2b1836;
+  --sky-mid: #78301f;
+  --sky-low: #9e5313;
+  --page-light: #fbf3e6;
+  --page-dark: #16110a;
+  --glow: rgb(255 138 36 / 0.32);
+}
+:root[data-phase="dusk"] {
+  --sky-top: #131132;
+  --sky-mid: #362257;
+  --sky-low: #7e3a5b;
+  --page-light: #f8f2f5;
+  --page-dark: #110f1d;
+  --glow: rgb(196 92 190 / 0.24);
+}
+:root[data-phase="night"] {
+  --sky-top: #040916;
+  --sky-mid: #0a1531;
+  --sky-low: #10283c;
+  --page-light: #f0f2fa;
+  --page-dark: #070d16;
+  --glow: rgb(104 136 255 / 0.2);
+}
+
+/* By day, clouds take the colour out of the sky. */
+:root:is([data-phase="dawn"], [data-phase="day"], [data-phase="golden"])[data-looks="overcast"] {
+  --sky-top: #1d2b33;
+  --sky-mid: #36474f;
+  --sky-low: #56686c;
+  --page-light: #f1f3f4;
+  --page-dark: #0f1315;
+  --glow: rgb(150 170 180 / 0.18);
+}
+:root:is([data-phase="dawn"], [data-phase="day"], [data-phase="golden"])[data-looks="rain"] {
+  --sky-top: #0f202b;
+  --sky-mid: #1f3b49;
+  --sky-low: #38606b;
+  --page-light: #edf3f5;
+  --page-dark: #09131a;
+  --glow: rgb(90 140 170 / 0.2);
+}
+:root:is([data-phase="dawn"], [data-phase="day"], [data-phase="golden"])[data-looks="storm"] {
+  --sky-top: #0c121c;
+  --sky-mid: #1e2939;
+  --sky-low: #3b4a5c;
+  --page-light: #eceef4;
+  --page-dark: #0a0e17;
+  --glow: rgb(96 110 160 / 0.22);
+}
+:root:is([data-phase="dawn"], [data-phase="day"], [data-phase="golden"])[data-looks="fog"] {
+  --sky-top: #26332f;
+  --sky-mid: #465853;
+  --sky-low: #6d807a;
+  --page-light: #f1f2f0;
+  --page-dark: #111514;
+  --glow: rgb(180 196 190 / 0.2);
+}
+:root:is([data-phase="dusk"], [data-phase="night"]):is([data-looks="rain"], [data-looks="storm"]) {
+  --page-light: #eceff6;
+  --page-dark: #070a12;
+  --glow: rgb(80 100 170 / 0.18);
+}
+:root:is([data-phase="dusk"], [data-phase="night"]):is(
+    [data-looks="overcast"],
+    [data-looks="fog"]
+  ) {
+  --page-light: #f0f2f3;
+  --page-dark: #0b0f12;
+  --glow: rgb(130 150 170 / 0.14);
+}
+
+/* Not in a layer, so these come before the theme's own values. */
+:root {
+  --color-page: var(--page-light);
+  --wash: 13%;
+  --cloud: 0.55;
+  --cloud-lead: 0.22; /* words stand in front of them */
+  --fog: rgb(150 172 166 / 0.34);
+}
+
+/* The dark theme. Cards and panels take the mood's colour with them, a step lighter. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wash: 42%;
+  --cloud: 0.3;
+  --cloud-lead: 0.3;
+  --fog: rgb(188 210 204 / 0.13);
+  --color-page: var(--page-dark);
+  --color-surface: color-mix(in oklab, var(--page-dark) 91%, #c4f2d9);
+  --color-wash: color-mix(in oklab, var(--page-dark) 87%, #c4f2d9);
+  --color-tint: color-mix(in oklab, var(--page-dark) 80%, #c4f2d9);
+  --color-tint-strong: color-mix(in oklab, var(--page-dark) 71%, #c4f2d9);
+  --color-line: color-mix(in oklab, var(--page-dark) 82%, #c4f2d9);
+  --color-ink: #e8f1eb;
+  --color-muted: #a6baae;
+  --color-brand: #8ed4a9;
+  --color-brand-deep: #b7e7ca;
+  --color-warm: #3a2f10;
+  --color-on-warm: #ffdc87;
+  --color-alert: #3d1b15;
+  --color-danger: #ff9a85;
+  --color-onyx: #2b4838;
+  --chevron: url("/chevron-night.svg");
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px -6px rgb(0 0 0 / 0.5);
+}
+
+.bg-sky {
+  background: linear-gradient(168deg, var(--sky-top), var(--sky-mid) 55%, var(--sky-low));
+}
+
+/* The sun or the moon. --across goes from rising to setting, --height from the horizon up. */
+.sky-orb {
+  position: absolute;
+  width: 3.75rem;
+  left: calc(70% + var(--across) * 18%);
+  top: calc(16% - var(--height) * 12%);
+}
+@media (width >= 40rem) {
+  .sky-orb {
+    width: 5.5rem;
+    left: calc(67% + var(--across) * 23%);
+    top: calc(40% - var(--height) * 34%);
+  }
+}
+/* On the first page the middle of the header is free, and so is the sky beside a form. */
+.sky-orb-page {
+  width: 3.25rem;
+  left: auto;
+  right: 2rem;
+  top: 6.25rem;
+}
+.sky-orb-door {
+  width: 3.5rem;
+  left: auto;
+  right: calc(1rem + (1 - var(--across)) * 1.5rem);
+  top: calc(2.5rem - var(--height) * 1.25rem);
+}
+@media (width < 40rem) {
+  [data-sky-scene="page"] .sky-cloud-1 {
+    width: 5.5rem;
+    top: 6rem;
+    right: -1rem;
+  }
+  [data-sky-scene="page"] :is(.sky-cloud-2, .sky-cloud-3) {
+    display: none;
+  }
+}
+@media (width >= 40rem) {
+  [data-sky-scene="page"] .sky-cloud-2 {
+    top: 20%;
+    right: -6%;
+  }
+}
+@media (width >= 40rem) {
+  .sky-orb-page {
+    width: 5.5rem;
+    right: auto;
+    left: calc(38% + var(--across) * 18%);
+    top: calc(5rem - var(--height) * 4rem);
+  }
+  .sky-orb-door {
+    width: 5.5rem;
+    right: auto;
+    left: calc(72% + var(--across) * 16%);
+    top: calc(12rem - var(--height) * 9rem);
+  }
+}
+.sky-sunlight,
+.sky-moonlight {
+  position: absolute;
+  inset: -110%;
+  border-radius: 50%;
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+.sky-sunlight {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 196 84 / 0.55),
+    rgb(255 150 40 / 0.16) 55%,
+    transparent
+  );
+}
+.sky-moonlight {
+  background: radial-gradient(
+    closest-side,
+    rgb(190 210 255 / 0.3),
+    rgb(140 170 255 / 0.08) 55%,
+    transparent
+  );
+}
+
+.sky-cloud {
+  position: absolute;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+.sky-cloud-1 {
+  width: 6.5rem;
+  top: 9%;
+  right: 4%;
+}
+.sky-cloud-2 {
+  width: 8.5rem;
+  top: 36%;
+  right: -7%;
+  animation-duration: 33s;
+  animation-delay: -12s;
+}
+.sky-cloud-3 {
+  width: 5rem;
+  top: 2%;
+  left: 46%;
+  opacity: 0.65;
+  animation-duration: 41s;
+  animation-delay: -25s;
+}
+/* On a phone the greeting fills the width, so the clouds stay at its edge. */
+@media (width < 40rem) {
+  .sky-cloud-1 {
+    width: 6rem;
+    top: 3%;
+    right: -7%;
+  }
+  .sky-cloud-3 {
+    display: none;
+  }
+}
+@media (width >= 40rem) {
+  .sky-cloud-1 {
+    width: 10rem;
+    top: 7%;
+    right: 24%;
+  }
+  .sky-cloud-2 {
+    width: 13rem;
+    top: -4%;
+    right: -3%;
+  }
+  .sky-cloud-3 {
+    width: 7rem;
+    top: 2%;
+    left: 47%;
+  }
+}
+:root[data-phase="night"] .sky-cloud {
+  filter: brightness(0.42) saturate(0.7);
+}
+:root:is([data-phase="golden"], [data-phase="dusk"], [data-phase="dawn"]) .sky-cloud {
+  filter: sepia(0.6) saturate(2) brightness(1.04) hue-rotate(-24deg);
+  opacity: 0.85;
+}
+
+.sky-rain {
+  position: absolute;
+  inset: -12% -6%;
+  rotate: 9deg;
+}
+.sky-rain i {
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  height: 100%;
+  animation: fall linear infinite;
+}
+.sky-rain i::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 1.2rem;
+  border-radius: 2px;
+  background: linear-gradient(transparent, rgb(205 228 255 / 0.75));
+}
+
+/* One soft flash now and then, far below what could harm anyone. */
+.sky-lightning {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 90% at 70% 0%, rgb(225 232 255 / 0.9), transparent);
+  opacity: 0;
+  animation: lightning 11s linear infinite;
+}
+
+.sky-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  animation: twinkle ease-in-out infinite alternate;
+}
+.sky-shooting-star {
+  position: absolute;
+  top: 8%;
+  left: 62%;
+  width: 6rem;
+  height: 1.5px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #fff);
+  rotate: 160deg;
+  opacity: 0;
+  animation: shoot 13s ease-out 4s infinite;
+}
+
+.sky-mist {
+  position: absolute;
+  left: -30%;
+  width: 90%;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(230 240 236 / 0.22), transparent);
+  animation: wander 26s ease-in-out infinite alternate;
+}
+
+.sky-haze {
+  position: absolute;
+  inset: 40% -10% -20%;
+  background: radial-gradient(closest-side, rgb(255 170 60 / 0.35), transparent);
+  animation: breathe 4s ease-in-out infinite alternate;
+}
+
+.sky-skyline {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 2.75rem;
+  translate: calc(var(--px, 0) * -5px) 0;
+}
+@media (width >= 40rem) {
+  .sky-skyline {
+    height: 4.5rem;
+  }
+}
+
+/* Against the pointer: far things a little, near things more. */
+.sky-far {
+  translate: calc(var(--px, 0) * -10px) calc(var(--py, 0) * -8px);
+  transition: translate 0.35s ease-out;
+}
+.sky-near {
+  translate: calc(var(--px, 0) * -18px) calc(var(--py, 0) * -10px);
+  transition: translate 0.35s ease-out;
+}
+
+/* The same weather over the whole page, behind what is on it (PageWeather). */
+.page-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(56rem 30rem at 88% -4rem, var(--glow), transparent 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--sky-mid) var(--wash), transparent),
+      transparent 36rem
+    );
+}
+.page-cloud {
+  position: absolute;
+  width: 24rem;
+  opacity: var(--cloud);
+  animation: roam 70s ease-in-out infinite alternate;
+}
+.page-cloud-lead {
+  opacity: var(--cloud-lead);
+}
+.page-fog {
+  position: absolute;
+  width: 70rem;
+  height: 15rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fog), transparent);
+  animation: roam 48s ease-in-out infinite alternate;
+}
+.page-veil {
+  position: absolute;
+  inset: auto 0 0;
+  height: 9rem;
+  background: linear-gradient(transparent, var(--fog));
+  opacity: 0.55;
+}
+.page-heat {
+  position: absolute;
+  inset: auto 0 0;
+  height: 40vh;
+  background: linear-gradient(transparent, rgb(255 150 50 / 0.16));
+  animation: breathe 5s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    translate: -1.5rem 0;
+  }
+  to {
+    translate: 1.5rem 0.25rem;
+  }
+}
+@keyframes roam {
+  from {
+    translate: -22vw 0;
+  }
+  to {
+    translate: 22vw 1rem;
+  }
+}
+@keyframes wander {
+  to {
+    translate: 55% 0;
+  }
+}
+@keyframes fall {
+  from {
+    translate: 0 -10%;
+  }
+  to {
+    translate: 0 110%;
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+@keyframes breathe {
+  from {
+    opacity: 0.75;
+    scale: 0.96;
+  }
+}
+@keyframes lightning {
+  0%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  93% {
+    opacity: 0.28;
+  }
+  95% {
+    opacity: 0.04;
+  }
+  96% {
+    opacity: 0.18;
+  }
+}
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  2% {
+    opacity: 0.9;
+  }
+  7% {
+    opacity: 0;
+    translate: -9rem 3.2rem;
+  }
+  100% {
+    opacity: 0;
+    translate: -9rem 3.2rem;
+  }
+}
+
+/* For those who asked for less motion, the sky stands still and nothing flashes. */
+@media (prefers-reduced-motion: reduce) {
+  .sky-rain,
+  .sky-lightning,
+  .sky-shooting-star {
+    display: none;
+  }
+}

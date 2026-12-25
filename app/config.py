@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,11 +29,12 @@ class Settings(BaseSettings):
     # dish leaves two real minutes to cancel, and a delivery takes 5 to 12 minutes to watch.
     order_sim_speed: float = 5
 
-    # Genie's models, tried from left to right. One without a key is skipped, and with no keys at
-    # all Genie works with plain rules only.
+    # Genie's models, tried from left to right: the quick one with 500 free calls a day, two quick
+    # ones with 100 each, and a slower one with 500. One without a key is skipped, and with no keys
+    # at all Genie works with plain rules only.
     genie_models: str = (
-        "gemini:gemini-3.5-flash-lite,gemini:gemini-3.1-flash-lite,"
-        "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b"
+        "gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,"
+        "gemini:gemini-3.1-flash-lite"
     )
     gemini_api_key: str = ""
     groq_api_key: str = ""
@@ -40,8 +42,9 @@ class Settings(BaseSettings):
     other_base_url: str = ""
     other_api_key: str = ""
 
-    # Empty turns the weather off, as the tests and the evals do.
-    weather_url: str = "https://api.open-meteo.com/v1/forecast"
+    # Where people open this app. The weather service wants to know who asks, so without an address
+    # there is no weather, as in the tests and the evals. Render names the address by itself.
+    app_url: str = Field("", validation_alias=AliasChoices("APP_URL", "RENDER_EXTERNAL_URL"))
 
     # From one address. The evals need more.
     chat_messages_per_minute: int = 60

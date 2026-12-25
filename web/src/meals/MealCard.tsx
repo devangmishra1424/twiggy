@@ -52,7 +52,7 @@ export function MealCard({ meal, people }: { meal: Meal; people: number }) {
   return (
     <article
       aria-label={`Meal from ${meal.restaurant_name}`}
-      className="overflow-hidden rounded-3xl bg-white shadow-card sm:grid sm:grid-cols-[17rem_minmax(0,1fr)]"
+      className="overflow-hidden rounded-3xl bg-surface shadow-card sm:grid sm:grid-cols-[17rem_minmax(0,1fr)]"
     >
       <Table dishes={dishes} />
       <div className="p-5">
@@ -63,7 +63,7 @@ export function MealCard({ meal, people }: { meal: Meal; people: number }) {
                 {meal.best_at.map((advantage) => (
                   <span
                     key={advantage}
-                    className="rounded-full bg-turmeric-100 px-2.5 text-sm font-semibold text-turmeric-800"
+                    className="rounded-full bg-warm px-2.5 text-sm font-semibold text-on-warm"
                   >
                     {advantage}
                   </span>
@@ -72,6 +72,7 @@ export function MealCard({ meal, people }: { meal: Meal; people: number }) {
             )}
             <h3 className="text-xl font-bold">
               <Link
+                viewTransition
                 to={`/restaurants/${meal.restaurant_id}`}
                 className="underline-offset-2 hover:underline"
               >
@@ -86,9 +87,7 @@ export function MealCard({ meal, people }: { meal: Meal; people: number }) {
                 {minutes} min
               </span>
             </p>
-            {meal.why[0] && (
-              <p className="mt-1 text-sm font-semibold text-leaf-700">{meal.why[0]}</p>
-            )}
+            {meal.why[0] && <p className="mt-1 text-sm font-semibold text-brand">{meal.why[0]}</p>}
           </div>
           <p className="shrink-0 text-right leading-tight">
             <strong className="block font-display text-2xl tabular-nums">{rupees(total)}</strong>
@@ -109,7 +108,7 @@ export function MealCard({ meal, people }: { meal: Meal; people: number }) {
                   {dish.name}
                 </DishLink>
                 {diets.size > 1 && dish.picked_for !== "nonveg" && (
-                  <span className="block w-fit rounded-md bg-leaf-100 px-1.5 text-sm text-leaf-700">
+                  <span className="block w-fit rounded-md bg-tint px-1.5 text-sm text-brand">
                     {DIETS[dish.picked_for].name}
                   </span>
                 )}
@@ -122,7 +121,7 @@ export function MealCard({ meal, people }: { meal: Meal; people: number }) {
                   title="Swap for another dish"
                   aria-label={`Swap ${dish.name} for another dish`}
                   onClick={() => swap(dish)}
-                  className="-mr-1.5 flex size-9 items-center justify-center rounded-full text-leaf-700 transition hover:bg-leaf-100 active:rotate-90"
+                  className="-mr-1.5 flex size-9 items-center justify-center rounded-full text-brand transition hover:bg-tint active:rotate-90"
                 >
                   <RefreshCw className="size-4" aria-hidden />
                 </button>
@@ -155,7 +154,7 @@ const Table = ({ dishes }: { dishes: PlannedDish[] }) => (
         <li key={dish_id} className="relative animate-rise">
           <DishArt name={name} className={dishes.length > 4 ? "w-18" : "w-24 sm:w-26"} />
           {quantity > 1 && (
-            <span className="absolute right-0 bottom-0 flex size-7 items-center justify-center rounded-full bg-turmeric-400 font-display text-sm font-bold text-ink">
+            <span className="absolute right-0 bottom-0 flex size-7 items-center justify-center rounded-full bg-turmeric-400 font-display text-sm font-bold text-on-accent">
               {quantity}
             </span>
           )}

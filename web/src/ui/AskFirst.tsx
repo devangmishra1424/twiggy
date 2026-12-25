@@ -47,7 +47,7 @@ export function AskFirst({ name, look, title, text, yes, no, action }: Props) {
           }
         >
           {action.error ? (
-            <p role="alert" className="text-chilli-600">
+            <p role="alert" className="text-danger">
               {action.error.message}
             </p>
           ) : (

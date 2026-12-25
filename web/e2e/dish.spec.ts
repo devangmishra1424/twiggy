@@ -106,3 +106,41 @@ test("a card says why it is there", async ({ logIn, page }) => {
   await expect(user.card(dish!)).toContainText("Ordered before");
   await expect(page.getByRole("article").filter({ hasText: /You order|Good for/ })).toHaveCount(0);
 });
+
+test("an open window scrolls by itself, and the page behind it stands still", async ({
+  logIn,
+  page,
+}) => {
+  const user = await logIn();
+  const [dish] = await user.dishes();
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 560 });
+  await page.goto(`/?dish=${dish!.dish_id}`);
+  const about = page.getByRole("dialog", { name: dish!.name });
+  await expect(about.getByRole("region", { name: /^More from/ })).toBeVisible();
+  await expect(page.getByRole("article").first()).toBeAttached();
+  const where = () => page.evaluate(() => window.scrollY);
+  const inWindow = () => about.locator("> div").evaluate((box) => box.scrollTop);
+  await page.evaluate(() => window.scrollTo(0, 300));
+  const before = await where();
+  expect(before).toBeGreaterThan(0);
+
+  // Over the photo, on past the end of the window, and back past its start.
+  await about.locator("[data-photo]").first().hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(inWindow).toBeGreaterThan(0);
+  await page.mouse.wheel(0, 4000);
+  await page.mouse.wheel(0, 4000);
+  await page.waitForTimeout(300);
+  expect(await where()).toBe(before);
+  await expect(about.getByRole("button", { name: /^Add to cart/ })).toBeInViewport({ ratio: 1 });
+  await page.mouse.wheel(0, -9000);
+  await expect.poll(inWindow).toBe(0);
+  await page.mouse.wheel(0, -4000);
+  await page.waitForTimeout(300);
+  expect(await where()).toBe(before);
+
+  await about.getByRole("button", { name: "Close" }).click();
+  await expect(about).toHaveCount(0);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(where).toBeGreaterThan(before); // free again
+});

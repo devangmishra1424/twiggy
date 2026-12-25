@@ -13,7 +13,7 @@ export function Strip({ together }: { together: Together }) {
     <button
       type="button"
       onClick={() => sharing.set(true)}
-      className="mx-3 mt-2 flex items-center gap-3 rounded-2xl bg-leaf-100 px-3 py-2 text-left leading-tight transition hover:bg-leaf-200"
+      className="mx-3 mt-2 flex items-center gap-3 rounded-2xl bg-tint px-3 py-2 text-left leading-tight transition hover:bg-tint-strong"
     >
       {friends.length ? <Faces people={friends} /> : <UsersRound className="size-6" aria-hidden />}
       <span className="min-w-0 flex-1">

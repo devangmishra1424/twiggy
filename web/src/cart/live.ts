@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { follow } from "../api/live";
 import { queries, showCart, showTogether } from "../api/queries";
 import type { CartNow, Together } from "../api/types";
-import { areAllDone, whatIsNew } from "../together/news";
+import { areAllDone, whatIsNew, whoPicked } from "../together/news";
 import { mention } from "../ui/notice";
 
 export function useLiveCart() {
@@ -17,7 +17,13 @@ function take({ cart, together }: CartNow) {
   showCart(cart);
   showTogether(together);
   if (!before || !together) return;
-  const news = [whatIsNew(before.people, together.people)];
+  const picker = whoPicked(together.people);
+  const hasPicked = !before.restaurant_id && together.restaurant_id && picker && !picker.is_you;
+  const news = [
+    hasPicked
+      ? `${picker.name} picked ${together.restaurant_name}.`
+      : whatIsNew(before.people, together.people),
+  ];
   if (areAllDone(together.people) && !areAllDone(before.people))
     news.push("Everyone is done. You can order now.");
   mention(news.join(" ").trim());
