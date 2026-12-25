@@ -51,7 +51,7 @@ export function OrderAgain() {
                 type="button"
                 aria-disabled={again.isPending}
                 onClick={() => again.isPending || again.mutate({ order, start_new_cart: false })}
-                className="group flex w-full items-center gap-3 rounded-3xl bg-white p-3 text-left shadow-card transition hover:shadow-lift active:scale-[0.98]"
+                className="group flex h-full w-full items-center gap-3 rounded-3xl bg-white p-3 text-left shadow-card transition hover:shadow-lift active:scale-[0.98]"
               >
                 <DishArt name={order.items[0]!.name} className="size-16 shrink-0" />
                 <span className="min-w-0 flex-1 leading-tight">
