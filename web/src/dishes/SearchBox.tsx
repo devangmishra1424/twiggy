@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { useCatalogue } from "../api/queries";
 import type { Catalogue } from "../api/types";
 import { DishArt } from "../art/DishArt";
+import { Lamp } from "../genie/Lamp";
 import { ask } from "../genie/chat";
 import { Button } from "../ui/Button";
 import { count, groupBy, kindOf, rupees } from "../ui/format";
@@ -44,6 +45,16 @@ export function SearchBox({ words }: { words: string }) {
     show(words);
     idea.go();
   }
+  const isWide = useWide();
+  const goTo = useNavigate();
+  /** What is in the box goes to Genie, or the cursor to Genie's own box. */
+  function askGenie() {
+    const said = text.trim();
+    show(words);
+    if (said) void ask(said);
+    if (!isWide) void goTo("/genie");
+    else document.querySelector<HTMLElement>("[data-say] input")?.focus();
+  }
 
   function onKeyDown(event: KeyboardEvent) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -58,7 +69,7 @@ export function SearchBox({ words }: { words: string }) {
   }
 
   return (
-    <search className="mb-6 block">
+    <search className="block">
       <div className="relative z-20">
         <form
           onSubmit={(event) => {
@@ -67,9 +78,9 @@ export function SearchBox({ words }: { words: string }) {
             if (idea) pick(idea);
             else search(text);
           }}
-          className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-card focus-within:ring-3 focus-within:ring-turmeric-400"
+          className="flex items-center gap-1.5 rounded-full bg-white p-1.5 pl-5 text-ink shadow-lift focus-within:ring-3 focus-within:ring-turmeric-400 sm:gap-2"
         >
-          <Search className="size-5 shrink-0 text-leaf-600" aria-hidden />
+          <Search className="size-5 shrink-0 text-leaf-600 max-sm:hidden" aria-hidden />
           <input
             ref={box}
             type="search"
@@ -81,7 +92,7 @@ export function SearchBox({ words }: { words: string }) {
             autoComplete="off"
             enterKeyHint="search"
             aria-label="Search for food in your own words"
-            placeholder="Search in your own words"
+            placeholder="Dosa under ₹200, something light…"
             maxLength={200}
             value={text}
             onChange={(event) => {
@@ -106,15 +117,25 @@ export function SearchBox({ words }: { words: string }) {
             </button>
           )}
           <Button type="submit" look="main" className="max-sm:px-4">
-            Search
+            <span className="max-sm:sr-only">Search</span>
+            <Search className="size-5 sm:hidden" aria-hidden />
           </Button>
+          <button
+            type="button"
+            onClick={askGenie}
+            aria-label="Ask Genie"
+            title="Ask Genie"
+            className="shrink-0 rounded-full transition hover:scale-105 active:scale-95"
+          >
+            <Lamp className="size-11" />
+          </button>
         </form>
         {isOpen && (
           <div
             id="ideas"
             role="listbox"
             aria-label="Suggestions"
-            className="absolute inset-x-0 top-full mt-2 animate-rise overflow-hidden rounded-3xl bg-white py-2 shadow-lift"
+            className="absolute inset-x-0 top-full mt-2 animate-rise overflow-hidden rounded-3xl bg-white py-2 text-ink shadow-lift"
           >
             {ideas.map((idea, i) => (
               <button

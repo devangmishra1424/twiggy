@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, call } from "../api/client";
 import { queries, showCart, showOrder, useCart, usePeople } from "../api/queries";
 import type { Order, Refilled } from "../api/types";
+import { Photo } from "../art/Photo";
 import { IN_TURN, useOrderAgain } from "../cart/change";
 import { isOver, useLiveOrder } from "../orders/live";
 import { Road } from "../orders/Road";
@@ -82,8 +83,9 @@ function Details({ order }: { order: Order }) {
           <ul className="mt-3 space-y-1.5">
             {order.items.map((line) => (
               <li key={line.dish_id} className="flex items-start gap-2">
-                <VegMark type={line.veg_type} className="mt-1 size-3.5" />
+                <Photo name={line.name} className="size-10 shrink-0 rounded-lg" />
                 <span className="flex-1 leading-snug">
+                  <VegMark type={line.veg_type} className="mr-1.5 inline size-3.5 align-[-2px]" />
                   {line.quantity} x {line.name}
                 </span>
                 <span className="tabular-nums">{rupees(line.line_total)}</span>

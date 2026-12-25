@@ -94,6 +94,18 @@ export const hourNow = () => Number(inIndia(new Date(), { hour: "numeric", hourC
 export const timeOf = (moment: string) =>
   inIndia(new Date(moment), { hour: "numeric", minute: "2-digit" }).replace(/\s/, "\u00a0");
 
+/** "10 am to 11 pm", from hours such as "10:00-23:00" or "18:00-02:00". */
+export function hoursOf(hours: string) {
+  const [from, till] = hours.split("-").map((time) => {
+    const [hour = 0, minute = 0] = time.split(":").map(Number);
+    const shown = minute
+      ? `${hour % 12 || 12}:${String(minute).padStart(2, "0")}`
+      : hour % 12 || 12;
+    return `${shown}\u00a0${hour % 24 < 12 ? "am" : "pm"}`;
+  });
+  return `${from} to ${till}`;
+}
+
 /** "Today, 7:42 pm" or "21 Dec, 7:42 pm" */
 export function when(moment: string): string {
   const [date, now] = [new Date(moment), new Date()];

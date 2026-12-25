@@ -4,7 +4,7 @@ import {
   MapPin,
   ReceiptText,
   ShoppingBag,
-  Sparkles,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
@@ -13,8 +13,10 @@ import { useCart, useMe } from "./api/queries";
 import { CartDialogs } from "./cart/CartDialogs";
 import { CartPanel } from "./cart/CartPanel";
 import { useLiveCart } from "./cart/live";
+import { CompareTray } from "./compare/Compare";
 import { DishWindow } from "./dishes/DishWindow";
 import { Genie } from "./genie/Genie";
+import { Lamp } from "./genie/Lamp";
 import { count, rupees } from "./ui/format";
 import { Logo } from "./ui/Logo";
 import { useWide } from "./ui/useWide";
@@ -36,7 +38,7 @@ export function Shell() {
       <div className="mx-auto max-w-[110rem] lg:grid lg:grid-cols-[minmax(0,1fr)_25rem]">
         <main
           id="content"
-          className="min-h-[calc(100dvh-4rem)] rounded-t-4xl bg-leaf-50 px-4 pt-6 pb-44 sm:px-7 lg:rounded-tl-none lg:pb-12"
+          className="min-h-[calc(100dvh-4rem)] px-4 pt-4 pb-44 sm:px-7 sm:pt-6 lg:pb-12"
         >
           <Outlet />
         </main>
@@ -51,7 +53,15 @@ export function Shell() {
           </aside>
         )}
       </div>
-      {!isWide && <BottomBar />}
+      {isWide ? (
+        <div className="pointer-events-none fixed bottom-6 left-0 z-20 flex w-[calc(100%-25rem)] justify-center">
+          <div className="w-full max-w-xl px-6">
+            <CompareTray />
+          </div>
+        </div>
+      ) : (
+        <BottomBar />
+      )}
       <DishWindow />
       <CartDialogs />
       <ScrollRestoration />
@@ -62,15 +72,19 @@ export function Shell() {
 function Header({ isWide }: { isWide: boolean }) {
   const { data: me } = useMe();
   return (
-    <header className="sticky top-0 z-30 bg-leaf-900 text-white">
+    <header className="sticky top-0 z-30 border-b border-line bg-white/92 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[110rem] items-center gap-2 px-4 sm:px-7">
-        <Link to="/" className="mr-4 flex items-center gap-2 font-display text-2xl font-bold">
+        <Link
+          to="/"
+          className="mr-4 flex items-center gap-2 font-display text-2xl font-extrabold text-leaf-800"
+        >
           <Logo /> Twiggy
         </Link>
         {isWide && (
           <nav aria-label="Pages" className="flex gap-1">
             {[
               { to: "/", name: "Explore" },
+              { to: "/plan", name: "Plan a meal" },
               { to: "/orders", name: "Orders" },
               { to: "/genie", name: "Genie" },
             ].map(({ to, name }) => (
@@ -79,7 +93,7 @@ function Header({ isWide }: { isWide: boolean }) {
                 to={to}
                 end={to === "/"}
                 className={({ isActive }) =>
-                  `rounded-full px-4 py-2 font-semibold transition ${isActive ? "bg-leaf-800 text-turmeric-400" : "hover:bg-leaf-800"}`
+                  `rounded-full px-4 py-2 font-semibold transition ${isActive ? "bg-leaf-100 text-leaf-800" : "text-muted hover:bg-leaf-50 hover:text-ink"}`
                 }
               >
                 {name}
@@ -90,10 +104,10 @@ function Header({ isWide }: { isWide: boolean }) {
         {me && (
           <Link
             to="/profile"
-            className="ml-auto flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1 pl-3 hover:bg-leaf-800"
+            className="ml-auto flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1 pl-3 hover:bg-leaf-50"
           >
-            <MapPin className="size-4 shrink-0 text-turmeric-400" aria-hidden />
-            <span className="min-w-0 truncate text-sm">
+            <MapPin className="size-4 shrink-0 text-leaf-600" aria-hidden />
+            <span className="min-w-0 truncate text-sm font-semibold">
               <span className="sr-only">Your profile. Delivering to </span>
               {me.address}
             </span>
@@ -115,29 +129,56 @@ function BottomBar() {
   const { pathname } = useLocation();
   const portions = cart?.items.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const isChoosing = ["/", "/plan"].includes(pathname) || pathname.startsWith("/restaurants/");
+  const hasStrip = isChoosing && portions > 0;
+  // Above the bar, and clear of Genie's lamp, which stands out of it: the way to the cart, and
+  // over it the dishes to compare.
   return (
-    <nav
-      aria-label="Pages"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-leaf-800 bg-leaf-900 pb-[env(safe-area-inset-bottom)] text-white"
-    >
-      {isChoosing && portions > 0 && (
-        <Link
-          to="/cart"
-          className="absolute inset-x-4 bottom-[calc(100%+0.5rem)] flex animate-rise items-center justify-between rounded-full bg-turmeric-400 px-5 py-3 font-semibold text-ink shadow-lift"
+    <div className="fixed inset-x-0 bottom-0 z-30">
+      <div
+        className={`pointer-events-none absolute inset-x-3 ${hasStrip ? "bottom-[calc(100%+4.75rem)]" : "bottom-[calc(100%+1.25rem)]"}`}
+      >
+        <CompareTray />
+      </div>
+      <nav
+        aria-label="Pages"
+        className="grid grid-cols-5 bg-white pb-[env(safe-area-inset-bottom)] shadow-bar"
+      >
+        {hasStrip && (
+          <Link
+            to="/cart"
+            className="absolute inset-x-3 bottom-[calc(100%+1.25rem)] flex animate-rise items-center justify-between rounded-full bg-turmeric-400 px-5 py-3 font-semibold text-ink shadow-lift"
+          >
+            <span>
+              {count(portions, "portion")}, {rupees(cart!.total)}
+            </span>
+            <span className="flex items-center gap-1">
+              View cart <ChevronRight className="size-5" aria-hidden />
+            </span>
+          </Link>
+        )}
+        <Tab to="/" icon={Compass} name="Explore" />
+        <Tab to="/plan" icon={UsersRound} name="Plan" />
+        <NavLink
+          to="/genie"
+          className={({ isActive }) =>
+            `flex h-17 flex-col items-center justify-end gap-0.5 pb-1.5 text-sm ${isActive ? "font-semibold text-leaf-700" : "text-muted"}`
+          }
         >
-          <span>
-            {count(portions, "portion")}, {rupees(cart!.total)}
-          </span>
-          <span className="flex items-center gap-1">
-            View cart <ChevronRight className="size-5" aria-hidden />
-          </span>
-        </Link>
-      )}
-      <Tab to="/" icon={Compass} name="Explore" />
-      <Tab to="/genie" icon={Sparkles} name="Genie" />
-      <Tab to="/cart" icon={ShoppingBag} name="Cart" badge={portions} />
-      <Tab to="/orders" icon={ReceiptText} name="Orders" />
-    </nav>
+          {({ isActive }) => (
+            <>
+              <span
+                className={`-mt-7 rounded-full bg-white p-1 transition ${isActive ? "shadow-lift ring-2 ring-turmeric-400" : "shadow-card"}`}
+              >
+                <Lamp className="size-12" />
+              </span>
+              Genie
+            </>
+          )}
+        </NavLink>
+        <Tab to="/cart" icon={ShoppingBag} name="Cart" badge={portions} />
+        <Tab to="/orders" icon={ReceiptText} name="Orders" />
+      </nav>
+    </div>
   );
 }
 
@@ -153,7 +194,7 @@ const Tab = ({ to, icon: Icon, name, badge = 0 }: TabProps) => (
     to={to}
     end={to === "/"}
     className={({ isActive }) =>
-      `flex h-17 flex-col items-center justify-center gap-0.5 text-sm ${isActive ? "font-semibold text-turmeric-400" : "text-leaf-200"}`
+      `flex h-17 flex-col items-center justify-end gap-0.5 pb-1.5 text-sm ${isActive ? "font-semibold text-leaf-700" : "text-muted"}`
     }
   >
     <span className="relative">

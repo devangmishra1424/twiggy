@@ -8,7 +8,6 @@ import { Button } from "../ui/Button";
 import { count, groupBy, kindOf } from "../ui/format";
 import { Empty } from "../ui/States";
 import { Toggle } from "../ui/Toggle";
-import { Cuisines } from "./Cuisines";
 import { DishCard, DishGrid } from "./DishCard";
 import { FilterBar } from "./FilterBar";
 import {
@@ -20,6 +19,7 @@ import {
   withoutFilters,
   withWord,
 } from "./filters";
+import { Moods } from "./Moods";
 import { RestaurantCard } from "./RestaurantCard";
 
 const PAGE = 24;
@@ -52,7 +52,13 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
   return (
     <>
       <h2 className="sr-only">Food for you</h2>
-      {!matches && <Cuisines dishes={mine} cuisineOf={(dish) => place(dish).cuisine} />}
+      {!matches && (
+        <Moods
+          dishes={mine}
+          cuisineOf={(dish) => place(dish).cuisine}
+          choose={(kind) => changeAddress((now) => withWord(now, "q", kind))}
+        />
+      )}
       {matches && <Understood matches={matches} />}
       {nothingFound ? (
         matches.closest.length > 0 && (
@@ -63,7 +69,12 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
           </DishGrid>
         )
       ) : (
-        <FilterBar dishes={found} left={shown.length} budget={me?.budget}>
+        <FilterBar
+          dishes={found}
+          left={shown.length}
+          budget={me?.budget}
+          cuisines={[...new Set(found.map((dish) => place(dish).cuisine))]}
+        >
           <Toggle
             on={showsPlaces}
             onChange={(isOn) =>

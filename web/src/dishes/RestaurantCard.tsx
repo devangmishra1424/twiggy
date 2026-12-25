@@ -1,11 +1,13 @@
-import { Bike, Clock } from "lucide-react";
-import { Link } from "react-router";
+import { Bike, ChevronRight, Clock } from "lucide-react";
+import { Link, useNavigate } from "react-router";
 
 import type { CatalogueDish, Restaurant } from "../api/types";
-import { DishArt } from "../art/DishArt";
+import { Photo } from "../art/Photo";
+import { ask } from "../genie/chat";
+import { Lamp } from "../genie/Lamp";
 import { count, kindOf, rupees } from "../ui/format";
 import { Rating } from "../ui/marks";
-import { tintOf } from "./tints";
+import { useWide } from "../ui/useWide";
 
 interface Props {
   place: Restaurant;
@@ -13,36 +15,68 @@ interface Props {
   dishes: CatalogueDish[];
 }
 
+/** Photos of what it serves, and a way to ask Genie about it. */
 export function RestaurantCard({ place, dishes }: Props) {
-  const drawn = [...new Map(dishes.map((d) => [kindOf(d.name), d.name])).values()];
+  const goTo = useNavigate();
+  const isWide = useWide();
   return (
-    <Link
-      to={`/restaurants/${place.restaurant_id}`}
-      className="group flex overflow-hidden rounded-3xl bg-white shadow-card transition hover:shadow-lift"
-    >
-      <div
-        className={`flex w-36 shrink-0 items-center justify-center sm:w-44 ${tintOf(place.cuisine)} ${place.is_open ? "" : "opacity-50 grayscale"}`}
+    <div className="relative">
+      <Link
+        to={`/restaurants/${place.restaurant_id}`}
+        className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-card transition hover:shadow-lift"
       >
-        {drawn.slice(0, 3).map((name, i) => (
-          <DishArt
-            key={name}
-            name={name}
-            className={`w-16 shrink-0 transition group-hover:rotate-6 sm:w-20 ${i ? "-ml-8 sm:-ml-10" : ""}`}
-          />
-        ))}
-      </div>
-      <div className="min-w-0 flex-1 p-4">
-        <h3 className="text-lg font-semibold">{place.name}</h3>
-        <Facts place={place} />
-        <p
-          className={`mt-2 text-sm font-semibold ${place.is_open ? "text-leaf-700" : "text-chilli-600"}`}
+        <Cover place={place} dishes={dishes} />
+        <div className="flex flex-1 flex-col p-4">
+          <h3 className="text-xl font-bold">{place.name}</h3>
+          <Facts place={place} />
+          <p
+            className={`mt-3 flex items-center gap-1 border-t border-line pt-3 text-sm font-semibold ${place.is_open ? "text-leaf-700" : "text-chilli-600"}`}
+          >
+            {place.is_open ? (
+              <>
+                {count(dishes.length, "dish", "dishes")} for you, from{" "}
+                {rupees(Math.min(...dishes.map((d) => d.price)))}
+                <ChevronRight className="size-4" aria-hidden />
+              </>
+            ) : (
+              "Closed now"
+            )}
+          </p>
+        </div>
+      </Link>
+      {place.is_open && (
+        <button
+          type="button"
+          aria-label={`Ask Genie about ${place.name}`}
+          onClick={() => {
+            void ask(`What's good at ${place.name}?`);
+            if (!isWide) void goTo("/genie");
+          }}
+          className="absolute right-3 bottom-2.5 inline-flex min-h-10 items-center gap-2 rounded-full bg-leaf-950 py-1 pr-4 pl-1.5 text-sm font-semibold text-white transition hover:bg-leaf-800 active:scale-95"
         >
-          {place.is_open
-            ? `${count(dishes.length, "dish", "dishes")} for you, from ${rupees(Math.min(...dishes.map((d) => d.price)))}`
-            : "Closed now"}
-        </p>
-      </div>
-    </Link>
+          <Lamp className="size-7" />
+          Ask Genie
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Up to three of the dishes, side by side. */
+export function Cover({ place, dishes }: Props) {
+  const kinds = [...new Map(dishes.map((d) => [kindOf(d.name), d.name])).values()].slice(0, 3);
+  return (
+    <div
+      className={`flex h-36 gap-0.5 overflow-hidden bg-leaf-100 ${place.is_open ? "" : "opacity-50 grayscale"}`}
+    >
+      {kinds.map((name) => (
+        <Photo
+          key={name}
+          name={name}
+          className="h-full min-w-0 flex-1 transition duration-500 group-hover:brightness-105"
+        />
+      ))}
+    </div>
   );
 }
 

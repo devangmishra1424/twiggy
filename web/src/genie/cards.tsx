@@ -1,11 +1,12 @@
 /** What Genie shows with its words. It all comes straight from the tools, never from a model. */
 
-import { Clock, Plus, QrCode } from "lucide-react";
+import { Check, Clock, Plus, QrCode } from "lucide-react";
 import { Link } from "react-router";
 
 import { useCart, useTogether } from "../api/queries";
 import type { CardDish, Order, Person, PlanChoice, PlannedDish, Preview } from "../api/types";
 import { DishArt } from "../art/DishArt";
+import { Photo } from "../art/Photo";
 import { Leaf } from "../art/Leaf";
 import { Receipt } from "../cart/ReviewOrder";
 import { isWarning } from "../dishes/DishFrame";
@@ -16,6 +17,7 @@ import { SendLink } from "../together/SendLink";
 import { sharing } from "../together/share";
 import { Strip } from "../together/Strip";
 import { Button } from "../ui/Button";
+import { Carousel } from "../ui/Carousel";
 import { count, DIETS, rupees, stageOf } from "../ui/format";
 import { Spice, VegMark } from "../ui/marks";
 import { ask } from "./chat";
@@ -24,60 +26,100 @@ interface DishesProps {
   dishes: CardDish[];
   /** Only the newest cards can be chosen from. Genie has moved on from the others. */
   canChoose: boolean;
+  /** The order stands below them, so they make way for it. */
+  order?: Preview;
 }
 
-export const DishChoices = ({ dishes, canChoose }: DishesProps) => (
-  <ol className="space-y-2">
-    {dishes.map((dish, i) => {
-      const isOnlyOne = dishes.filter(({ name }) => name === dish.name).length === 1;
-      return (
-        <li
-          key={dish.dish_id}
-          className="flex animate-rise items-center gap-3 rounded-2xl bg-white p-2.5 text-ink"
-        >
-          <DishArt name={dish.name} className="size-14 shrink-0" />
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="flex items-start gap-1.5 font-semibold">
-              <VegMark type={dish.veg_type} className="mt-0.5 size-3.5" />
-              <span>
-                <span className="text-muted">{i + 1}.</span>{" "}
-                <DishLink id={dish.dish_id} className="underline-offset-2 hover:underline">
-                  {dish.name}
-                </DishLink>
-              </span>
-            </p>
-            <Link
-              to={`/restaurants/${dish.restaurant_id}`}
-              className="block truncate text-sm text-muted hover:underline"
-            >
-              {dish.restaurant_name}
-            </Link>
-            <p className="flex flex-wrap items-center gap-x-2.5 text-sm text-muted">
-              <strong className="text-ink">{rupees(dish.price)}</strong>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="size-3.5" aria-hidden />
-                {dish.eta_minutes} min
-              </span>
-              <Spice level={dish.spice_level} />
-            </p>
-            {dish.why?.[0] && (
-              <p
-                className={`text-sm font-semibold ${isWarning(dish.why[0]) ? "" : "text-leaf-700"}`}
+/** What is in the order: of the newest cards in the cart, of older ones in the order below them. */
+function useTaken(canChoose: boolean, order?: Preview) {
+  const { data: cart } = useCart();
+  return new Set(((canChoose ? cart : order)?.items ?? []).map((line) => line.dish_id));
+}
+
+/** Every dish that fits, side by side. Once one is in the order, the others stay one tap away. */
+export function DishChoices({ dishes, canChoose, order }: DishesProps) {
+  const taken = useTaken(canChoose, order);
+  const isCompact = Boolean(order);
+  return (
+    <div>
+      {isCompact && (
+        <p className="mb-2 text-sm text-leaf-200">
+          {canChoose ? "Or take one of these instead" : "All that fit"}
+        </p>
+      )}
+      <Carousel isDark className="gap-2.5 pb-1">
+        <ol className="contents">
+          {dishes.map((dish, i) => {
+            const isOnlyOne = dishes.filter(({ name }) => name === dish.name).length === 1;
+            const isTaken = taken.has(dish.dish_id);
+            const choose = canChoose && !isTaken && (
+              <Choose
+                what={`${dish.name} from ${dish.restaurant_name}`}
+                onClick={() => ask(isOnlyOne ? dish.name : `Option ${i + 1}`)}
+              />
+            );
+            return (
+              <li
+                key={dish.dish_id}
+                className={`relative flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white text-ink ${isCompact ? "w-30" : "w-46"} ${isTaken ? "ring-3 ring-turmeric-400 ring-inset" : ""}`}
               >
-                {dish.why[0]}
-              </p>
-            )}
-          </div>
-          {canChoose && (
-            <Choose
-              what={`${dish.name} from ${dish.restaurant_name}`}
-              onClick={() => ask(isOnlyOne ? dish.name : `Option ${i + 1}`)}
-            />
-          )}
-        </li>
-      );
-    })}
-  </ol>
+                <div className="relative">
+                  <Photo name={dish.name} className={isCompact ? "h-19" : "h-30"} />
+                  <VegMark type={dish.veg_type} className="absolute top-2 left-2 size-4" />
+                  {isTaken && <InOrder />}
+                  <span className="absolute right-1.5 bottom-1.5">{choose}</span>
+                </div>
+                <div className="flex flex-1 flex-col gap-0.5 p-2.5 leading-tight">
+                  <p className={`font-semibold ${isCompact ? "line-clamp-2 text-sm" : ""}`}>
+                    <span className="text-muted">{i + 1}.</span>{" "}
+                    <DishLink id={dish.dish_id} className="underline-offset-2 hover:underline">
+                      {dish.name}
+                    </DishLink>
+                  </p>
+                  {!isCompact && (
+                    <Link
+                      to={`/restaurants/${dish.restaurant_id}`}
+                      className="truncate text-sm text-muted hover:underline"
+                    >
+                      {dish.restaurant_name}
+                    </Link>
+                  )}
+                  <p className="mt-auto flex items-center justify-between gap-2 pt-1 text-sm text-muted">
+                    <strong className="text-ink">{rupees(dish.price)}</strong>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="size-3.5" aria-hidden />
+                      {dish.eta_minutes} min
+                    </span>
+                  </p>
+                  {!isCompact && (
+                    <>
+                      <Spice level={dish.spice_level} />
+                      {dish.why?.[0] && (
+                        <p
+                          className={`line-clamp-2 text-sm font-semibold ${isWarning(dish.why[0]) ? "text-turmeric-800" : "text-leaf-700"}`}
+                        >
+                          {dish.why[0]}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </Carousel>
+    </div>
+  );
+}
+
+const InOrder = () => (
+  <span className="absolute top-1.5 right-1.5 flex animate-pop items-center gap-1 rounded-full bg-turmeric-400 px-2 py-0.5 text-xs font-bold text-ink">
+    <Check className="size-3" aria-hidden />
+    <span>
+      In <span className="sr-only">your </span>order
+    </span>
+  </span>
 );
 
 const Choose = ({ what, onClick }: { what: string; onClick: () => void }) => (
@@ -85,75 +127,91 @@ const Choose = ({ what, onClick }: { what: string; onClick: () => void }) => (
     type="button"
     aria-label={`Choose ${what}`}
     onClick={onClick}
-    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 transition hover:bg-turmeric-300 active:scale-95"
+    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-ink shadow-lift transition hover:bg-turmeric-300 active:scale-95"
   >
     <Plus className="size-5" aria-hidden />
   </button>
 );
 
+interface MealsProps {
+  meals: PlanChoice[];
+  canChoose: boolean;
+  order?: Preview;
+}
+
 /** Whole meals for several people, each from one kitchen. */
-export const MealChoices = ({ meals, canChoose }: { meals: PlanChoice[]; canChoose: boolean }) => (
-  <ol className="space-y-2">
-    {meals.map((meal, i) => {
-      const diets = new Set(meal.dishes.map((dish) => dish.picked_for));
-      return (
-        <li key={meal.restaurant_id} className="animate-rise rounded-2xl bg-white p-2.5 text-ink">
-          <div className="flex items-center gap-3">
-            <OnALeaf dishes={meal.dishes} />
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="font-semibold">
-                <span className="text-muted">{i + 1}.</span>{" "}
-                <Link
-                  to={`/restaurants/${meal.restaurant_id}`}
-                  className="underline-offset-2 hover:underline"
-                >
-                  {meal.restaurant_name}
-                </Link>
-              </p>
-              <p className="flex flex-wrap items-center gap-x-2.5 text-sm text-muted">
-                <strong className="text-ink">{rupees(meal.total)}</strong>
-                {rupees(meal.each)} each
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3.5" aria-hidden />
-                  {meal.eta_minutes} min
-                </span>
-              </p>
-              {(meal.best_at[0] ?? meal.why[0]) && (
-                <p className="text-sm font-semibold text-leaf-700">
-                  {meal.best_at[0] ?? meal.why[0]}
+export function MealChoices({ meals, canChoose, order }: MealsProps) {
+  const { data: cart } = useCart();
+  const taken = (canChoose ? cart : order)?.restaurant_id;
+  return (
+    <ol className="space-y-2">
+      {meals.map((meal, i) => {
+        const diets = new Set(meal.dishes.map((dish) => dish.picked_for));
+        const isTaken = Boolean(order) && taken === meal.restaurant_id;
+        return (
+          <li
+            key={meal.restaurant_id}
+            className={`animate-rise rounded-2xl bg-white p-2.5 text-ink ${isTaken ? "ring-3 ring-turmeric-400" : ""}`}
+          >
+            <div className="flex items-center gap-3">
+              <OnALeaf dishes={meal.dishes} />
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="font-semibold">
+                  <span className="text-muted">{i + 1}.</span>{" "}
+                  <Link
+                    to={`/restaurants/${meal.restaurant_id}`}
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {meal.restaurant_name}
+                  </Link>
                 </p>
+                <p className="flex flex-wrap items-center gap-x-2.5 text-sm text-muted">
+                  <strong className="text-ink">{rupees(meal.total)}</strong>
+                  {rupees(meal.each)} each
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="size-3.5" aria-hidden />
+                    {meal.eta_minutes} min
+                  </span>
+                </p>
+                {(meal.best_at[0] ?? meal.why[0]) && (
+                  <p className="text-sm font-semibold text-leaf-700">
+                    {meal.best_at[0] ?? meal.why[0]}
+                  </p>
+                )}
+              </div>
+              {canChoose && !isTaken && (
+                <Choose
+                  what={`the meal from ${meal.restaurant_name}`}
+                  onClick={() => ask(`The meal from ${meal.restaurant_name}`)}
+                />
               )}
             </div>
-            {canChoose && (
-              <Choose
-                what={`the meal from ${meal.restaurant_name}`}
-                onClick={() => ask(`The meal from ${meal.restaurant_name}`)}
-              />
+            {!order && (
+              <ul className="mt-2 space-y-0.5 text-sm leading-snug">
+                {meal.dishes.map((dish) => (
+                  <li key={dish.dish_id} className="flex items-start gap-1.5">
+                    <VegMark type={dish.veg_type} className="mt-0.5 size-3.5" />
+                    <span className="min-w-0 flex-1">
+                      {dish.quantity} x{" "}
+                      <DishLink id={dish.dish_id} className="underline-offset-2 hover:underline">
+                        {dish.name}
+                      </DishLink>
+                    </span>
+                    {diets.size > 1 && dish.picked_for !== "nonveg" && (
+                      <span className="rounded-md bg-leaf-100 px-1.5 text-leaf-700">
+                        {DIETS[dish.picked_for].name}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
-          <ul className="mt-2 space-y-0.5 text-sm leading-snug">
-            {meal.dishes.map((dish) => (
-              <li key={dish.dish_id} className="flex items-start gap-1.5">
-                <VegMark type={dish.veg_type} className="mt-0.5 size-3.5" />
-                <span className="min-w-0 flex-1">
-                  {dish.quantity} x{" "}
-                  <DishLink id={dish.dish_id} className="underline-offset-2 hover:underline">
-                    {dish.name}
-                  </DishLink>
-                </span>
-                {diets.size > 1 && dish.picked_for !== "nonveg" && (
-                  <span className="rounded-md bg-leaf-100 px-1.5 text-leaf-700">
-                    {DIETS[dish.picked_for].name}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </li>
-      );
-    })}
-  </ol>
-);
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 const OnALeaf = ({ dishes }: { dishes: PlannedDish[] }) => (
   <div className="relative flex size-20 shrink-0 flex-wrap items-center justify-center overflow-hidden rounded-xl bg-leaf-900">
@@ -168,7 +226,7 @@ const OnALeaf = ({ dishes }: { dishes: PlannedDish[] }) => (
 export function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswer: boolean }) {
   const together = useTogether();
   return (
-    <div className="animate-rise rounded-2xl bg-white p-4 text-ink">
+    <div data-preview className="animate-rise rounded-2xl bg-white p-4 text-ink">
       <Receipt preview={preview} people={canAnswer ? together?.people : undefined} />
       <p className="mt-3 font-semibold">
         {preview.is_second_check
@@ -203,7 +261,7 @@ function QuickChanges() {
     <div
       role="group"
       aria-label="Change the order"
-      className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3"
+      className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3"
     >
       {changes.map((change) => (
         <button

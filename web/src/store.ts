@@ -17,6 +17,8 @@ export function store<T>(value: T) {
       for (const tell of listeners) tell();
     },
     use: () => useSyncExternalStore(subscribe, () => value),
+    /** Only what `pick` takes from it, so a change elsewhere draws nothing anew. */
+    useOne: <S>(pick: (value: T) => S) => useSyncExternalStore(subscribe, () => pick(value)),
   };
 }
 

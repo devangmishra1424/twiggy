@@ -60,10 +60,12 @@ interface Props {
   left: number;
   /** What someone usually spends, which is worth a button of its own. */
   budget?: number | null;
+  /** The kitchens of these dishes, each with a button. */
+  cuisines?: string[];
   children?: ReactNode;
 }
 
-export function FilterBar({ dishes, left, budget, children }: Props) {
+export function FilterBar({ dishes, left, budget, cuisines = [], children }: Props) {
   const [address, changeAddress] = useAddress();
   const [isOpen, setOpen] = useState(false);
   const filters = readFilters(address);
@@ -106,6 +108,11 @@ export function FilterBar({ dishes, left, budget, children }: Props) {
         >
           Rated 4+
         </Toggle>
+        <Several
+          chosen={filters.cuisines}
+          options={cuisines.map((cuisine) => ({ value: cuisine, name: cuisine }))}
+          onToggle={(cuisine) => change((now) => ({ cuisines: toggled(now.cuisines, cuisine) }))}
+        />
         {on > 0 && (
           <Button
             look="quiet"

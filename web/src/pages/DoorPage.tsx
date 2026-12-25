@@ -16,7 +16,7 @@ interface Props {
 export function DoorPage({ name, title, isWide = false, children }: Props) {
   useTitle(name);
   return (
-    <div className="min-h-dvh px-4 py-6">
+    <div className="min-h-dvh bg-leaf-900 px-4 py-6">
       <header>
         <Link
           to="/"

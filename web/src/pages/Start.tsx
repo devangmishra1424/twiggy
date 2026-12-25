@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { enter, useMeta } from "../api/queries";
 import { reason } from "../api/session";
 import type { Persona } from "../api/types";
+import lamp from "../assets/3d/lamp.webp";
 import { DishArt } from "../art/DishArt";
 import { Leaf } from "../art/Leaf";
 import { Button } from "../ui/Button";
@@ -18,7 +19,7 @@ export function Start() {
   const why = reason.use();
   useTitle("");
   return (
-    <div className="min-h-dvh overflow-hidden text-white">
+    <div className="min-h-dvh overflow-hidden bg-leaf-900 text-white">
       <div className="mx-auto max-w-6xl px-5 pb-16">
         <header className="relative z-10 flex items-center justify-between py-5">
           <span className="flex items-center gap-2 font-display text-2xl font-bold">
@@ -48,6 +49,11 @@ export function Start() {
           <Hero />
           <People />
         </main>
+        <footer className="pt-6 text-center text-sm text-leaf-300">
+          <Link to="/photos" className="underline underline-offset-2 hover:text-white">
+            Photo credits
+          </Link>
+        </footer>
       </div>
     </div>
   );
@@ -101,6 +107,11 @@ const Sample = () => (
         <span className="rounded-full border border-leaf-300/50 px-4 py-1.5">Something else</span>
       </div>
     </div>
+    <img
+      src={lamp}
+      alt=""
+      className="absolute -top-12 -left-6 w-32 animate-float drop-shadow-[0_14px_16px_rgb(0_0_0/0.4)] sm:-top-20 sm:-left-24 sm:w-56"
+    />
   </div>
 );
 

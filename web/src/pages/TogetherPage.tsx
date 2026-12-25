@@ -64,7 +64,7 @@ interface FrameProps {
 }
 
 const Frame = ({ top, corner, children }: FrameProps) => (
-  <div className="flex min-h-dvh flex-col">
+  <div className="flex min-h-dvh flex-col bg-leaf-900">
     <header className="mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-4 text-white sm:px-7">
       <Link to="/" className="flex items-center gap-2 font-display text-2xl font-bold">
         <Logo /> Twiggy
@@ -217,9 +217,7 @@ function Seated({ seat, onGone }: SeatedProps) {
               dishes={menu.data}
               cuisine={view.cuisine}
               nothing={`Nothing on this menu fits both your food and ${view.host}'s order.`}
-              renderCard={(dish) => (
-                <FriendCard key={dish.dish_id} dish={dish} cuisine={view.cuisine} seat={seat} />
-              )}
+              renderCard={(dish) => <FriendCard key={dish.dish_id} dish={dish} seat={seat} />}
             />
           ) : menu.error ? (
             <Problem error={menu.error} onRetry={menu.refetch} />

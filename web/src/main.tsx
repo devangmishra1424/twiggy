@@ -1,7 +1,8 @@
 import "@fontsource/mukta/400.css";
 import "@fontsource/mukta/600.css";
 import "@fontsource/mukta/700.css";
-import "@fontsource-variable/baloo-2";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/figtree";
 import "./index.css";
 
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -37,6 +38,10 @@ const TogetherPage = lazy(async () => ({
   default: (await import("./pages/TogetherPage")).TogetherPage,
 }));
 
+const PhotoCredits = lazy(async () => ({
+  default: (await import("./pages/PhotoCredits")).PhotoCredits,
+}));
+
 const router = createBrowserRouter([
   { path: "/login", element: <Door to={LogIn} />, errorElement: <Broken /> },
   { path: "/signup", element: <Door to={SignUp} />, errorElement: <Broken /> },
@@ -45,6 +50,15 @@ const router = createBrowserRouter([
     element: (
       <Suspense>
         <TogetherPage />
+      </Suspense>
+    ),
+    errorElement: <Broken />,
+  },
+  {
+    path: "/photos",
+    element: (
+      <Suspense>
+        <PhotoCredits />
       </Suspense>
     ),
     errorElement: <Broken />,

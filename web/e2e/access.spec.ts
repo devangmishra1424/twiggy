@@ -61,7 +61,7 @@ test("ordering with the keyboard alone", async ({ logIn, page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
 
-  await user.card(dish!).getByRole("button").focus();
+  await user.card(dish!).getByRole("button", { name: "Add" }).focus(); // beside "Why this?"
   await enter();
   await expect(user.card(dish!).getByRole("status")).toHaveText("1");
   await user.card(dish!).getByRole("button", { name: "Remove" }).focus();

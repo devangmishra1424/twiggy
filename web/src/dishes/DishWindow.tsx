@@ -7,7 +7,8 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { useCatalogue, useMe } from "../api/queries";
 import type { Catalogue, CatalogueDish } from "../api/types";
-import { DishArt } from "../art/DishArt";
+import { Photo } from "../art/Photo";
+import { photoOf } from "../art/photos";
 import { AddToCart } from "../cart/AddToCart";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -17,7 +18,6 @@ import { differences, orderable, sameDish, type Choice } from "./compare";
 import { DishLink } from "./DishLink";
 import { withWord } from "./filters";
 import { MoreFrom } from "./MoreFrom";
-import { tintOf } from "./tints";
 
 export function DishWindow() {
   const [address] = useSearchParams();
@@ -84,28 +84,31 @@ function About({ dish, catalogue, onClose }: AboutProps) {
     <Dialog
       title={dish.name}
       onClose={onClose}
-      tint={tintOf(place.cuisine)}
-      head={
+      cover={
         <>
-          <p className="mt-1 max-w-[70%]">
-            <Link
-              to={`/restaurants/${place.restaurant_id}`}
-              className="font-semibold underline-offset-2 hover:underline"
-            >
-              {place.name}
-            </Link>
-            <span className="block text-sm">
-              {place.cuisine}, {place.distance_km} km away
-            </span>
-          </p>
-          <div className="h-16 sm:h-20" />
+          <Photo
+            name={dish.name}
+            className={`h-48 sm:h-64 ${canOrder ? "" : "opacity-60 grayscale"}`}
+          />
+          {photoOf(dish.name) && (
+            <p className="absolute bottom-2 left-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs text-white">
+              Photo for illustration
+            </p>
+          )}
         </>
       }
-      picture={
-        <DishArt
-          name={dish.name}
-          className={`absolute -right-4 -bottom-10 w-48 sm:right-10 sm:-bottom-14 sm:w-64 ${canOrder ? "" : "opacity-60 grayscale"}`}
-        />
+      head={
+        <p className="mt-1">
+          <Link
+            to={`/restaurants/${place.restaurant_id}`}
+            className="font-semibold underline-offset-2 hover:underline"
+          >
+            {place.name}
+          </Link>
+          <span className="block text-sm text-muted">
+            {place.cuisine}, {place.distance_km} km away
+          </span>
+        </p>
       }
       actions={
         <div className="flex flex-1 items-center justify-between gap-4 pt-3">

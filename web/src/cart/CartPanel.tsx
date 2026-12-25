@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import { useCart, useTogether } from "../api/queries";
 import type { Cart, CartLine, Person } from "../api/types";
+import { Photo } from "../art/Photo";
 import { DishLink } from "../dishes/DishLink";
 import { ForWhom } from "../together/ForWhom";
 import { useShare } from "../together/share";
@@ -133,8 +134,9 @@ const Lines = ({ cart, people }: { cart: Cart; people?: Person[] }) => (
   <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5 [@container(height<31rem)]:hidden">
     {cart.items.map((line) => (
       <li key={line.dish_id} className="flex items-center gap-3 py-2">
-        <VegMark type={line.veg_type} />
+        <Photo name={line.name} className="size-12 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1 leading-tight">
+          <VegMark type={line.veg_type} className="mr-1.5 inline size-3.5 align-[-2px]" />
           <DishLink id={line.dish_id} className="font-semibold underline-offset-2 hover:underline">
             {line.name}
           </DishLink>

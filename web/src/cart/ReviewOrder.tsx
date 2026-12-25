@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router";
 import { ApiError, call } from "../api/client";
 import { queries, showOrder, useCart, useTogether } from "../api/queries";
 import type { CartLine, Person, PlacedOrder, Preview } from "../api/types";
+import { Photo } from "../art/Photo";
 import { ForWhom } from "../together/ForWhom";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -156,8 +157,9 @@ export const Receipt = ({ preview, people, onLeave }: ReceiptProps) => (
     <ul className="space-y-1.5">
       {preview.items.map((line) => (
         <li key={line.dish_id} className="flex items-start gap-2">
-          <VegMark type={line.veg_type} className="mt-1 size-3.5" />
+          <Photo name={line.name} className="size-10 shrink-0 rounded-lg" />
           <span className="flex-1 leading-snug">
+            <VegMark type={line.veg_type} className="mr-1.5 inline size-3.5 align-[-2px]" />
             {line.quantity} x {line.name}
             <ForWhom dishId={line.dish_id} people={people} />
           </span>
