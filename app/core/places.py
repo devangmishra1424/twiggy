@@ -5,6 +5,7 @@ real coordinates, and that is what makes delivery times differ. The points are a
 """
 
 import re
+from statistics import mean
 
 _OTHER_NAMES = {
     "bangalore": "bengaluru",
@@ -91,6 +92,12 @@ def take_out_places(text: str, home: str) -> tuple[str, str | None]:
             elsewhere = names[name]
         text = without
     return text, elsewhere
+
+
+def centre(city: str) -> tuple[float, float]:
+    """The middle of a city's areas."""
+    lat, lng = map(mean, zip(*AREAS[city].values(), strict=True))
+    return lat, lng
 
 
 def city_key(name: str) -> str:

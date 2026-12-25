@@ -14,15 +14,14 @@ A request holds the coordinates of a city, and nothing about any user.
 import asyncio
 import logging
 from datetime import datetime, timedelta
-from statistics import mean
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 import httpx2
 
 from app.config import get_settings
 from app.core import clock
 from app.core.moods import Weather
-from app.core.places import AREAS
+from app.core.places import AREAS, centre
 
 logger = logging.getLogger(__name__)
 
@@ -33,12 +32,15 @@ _SERVICE = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
 # In °C, as it feels. At 20 much of India takes out its sweaters.
 _HOT, _COLD = 34, 20
 _NOT_AS_EXPECTED = (ValueError, TypeError, LookupError, AttributeError, OverflowError)
+# What one sees above, as the web app paints it.
+Looks = Literal["clear", "cloudy", "overcast", "fog", "rain", "storm"]
 
 
 class Reading(NamedTuple):
     city: str
     degrees: int
     kind: Weather | None  # None if it is neither wet, hot nor cold
+    looks: Looks | None = None
 
     def __str__(self) -> str:
         if self.kind == "rain":
@@ -84,11 +86,11 @@ async def read_what_is_old() -> None:
     who_asks = {"User-Agent": f"Twiggy/1.0 {get_settings().app_url}"}
     try:
         async with httpx2.AsyncClient(timeout=10, headers=who_asks) as http:
-            for city, areas in AREAS.items():
+            for city in AREAS:
                 known = _forecasts.get(city)
                 if known and clock.now() - known.read_at < READ_AGAIN:
                     continue
-                lat, lng = map(mean, zip(*areas.values(), strict=True))
+                lat, lng = centre(city)
                 where = {"lat": f"{lat:.2f}", "lon": f"{lng:.2f}"}
                 reply = await http.get(_SERVICE, params=where)
                 reply.raise_for_status()
@@ -117,4 +119,17 @@ def _reading(city: str, data: dict) -> Reading:
         kind = "rain"
     else:
         kind = "heat" if feels >= _HOT else "cold" if feels <= _COLD else None
-    return Reading(city, round(degrees), kind)
+    return Reading(city, round(degrees), kind, _looks(sky))
+
+
+def _looks(sky: str) -> Looks:
+    """From MET Norway's names, such as "partlycloudy_night" or "lightrainandthunder"."""
+    if "thunder" in sky:
+        return "storm"
+    if "rain" in sky or "sleet" in sky:
+        return "rain"
+    if sky == "fog":
+        return "fog"
+    if sky == "cloudy" or "snow" in sky:
+        return "overcast"
+    return "cloudy" if sky.startswith("partlycloudy") else "clear"

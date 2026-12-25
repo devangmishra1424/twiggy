@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app import db
 from app.api import streams
 from app.api.deps import CurrentUser
-from app.core import again, cart, catalog, checkout, diet, guests, ideas, orders, plan, wording
+from app.core import again, cart, catalog, checkout, diet, guests, ideas, orders, plan, sky, wording
 from app.core.diet import ALLERGENS, DIETS
 from app.core.errors import RuleError
 from app.core.places import AREAS
@@ -87,6 +87,12 @@ async def choices() -> Meta:
         people=guests.personas(),
         can_hear=ears.can_hear(),
     )
+
+
+@router.get("/sky")
+async def the_sky(city: Annotated[str, Query(max_length=40)] = "Bengaluru") -> sky.Sky:
+    """The sky over a city now. Needs no login, as the start page shows it too."""
+    return sky.over(city)
 
 
 @router.get("/ideas")
