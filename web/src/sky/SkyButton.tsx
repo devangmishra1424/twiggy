@@ -13,10 +13,16 @@ import {
   Sunset,
 } from "lucide-react";
 import { useId } from "react";
-import { flushSync } from "react-dom";
 
-import { isCalm } from "../ui/motion";
+import { reveal } from "./reveal";
 import { held, HELD, inWords, useSky, type HeldName, type Sky } from "./sky";
+import { themeChoice, type Theme } from "./theme";
+
+const THEMES = [
+  ["light", "Light"],
+  ["dark", "Dark"],
+  ["", "Auto"],
+] as const;
 
 const SIGNS = {
   rain: CloudRain,
@@ -40,22 +46,13 @@ function signOf({ phase, looks }: Sky): keyof typeof SIGNS {
   return looks === "clear" ? "sun" : "cloudySun";
 }
 
-/** The new sky opens out in a circle from the button. */
-function change(to: "" | HeldName, from: Element) {
-  const apply = () => held.set(to);
-  if (!document.startViewTransition || isCalm()) return apply();
-  const { left, top, width, height } = from.getBoundingClientRect();
-  const root = document.documentElement;
-  root.style.setProperty("--reveal-x", `${left + width / 2}px`);
-  root.style.setProperty("--reveal-y", `${top + height / 2}px`);
-  root.dataset.reveal = "";
-  const done = () => delete root.dataset.reveal;
-  void document.startViewTransition(() => flushSync(apply)).finished.then(done, done);
-}
+const chipLook = (isChosen: boolean) =>
+  `flex min-h-10 items-center justify-center rounded-full border px-2 text-center text-sm font-semibold transition has-focus-visible:outline-3 has-focus-visible:outline-turmeric-500 ${isChosen ? "border-leaf-700 bg-leaf-700 text-white" : "border-line hover:border-leaf-500"}`;
 
 export function SkyButton() {
   const sky = useSky();
   const choice = held.use();
+  const theme = themeChoice.use();
   const menu = useId();
   const Sign = SIGNS[signOf(sky)];
   const degrees = sky.degrees === null ? "" : `, ${sky.degrees}°`;
@@ -85,13 +82,36 @@ export function SkyButton() {
             ? `Held at ${HELD[choice].name.toLowerCase()}, to see how the app looks then.`
             : `${inWords(sky)}${degrees}. The app follows it.`}
         </p>
+        <fieldset className="mb-3">
+          <legend className="mb-1.5 text-sm font-semibold">Theme</legend>
+          <div className="grid grid-cols-3 gap-1.5">
+            {THEMES.map(([value, name]) => (
+              <label key={name} className={chipLook(value === theme)}>
+                <input
+                  type="radio"
+                  name={`${menu}-theme`}
+                  className="sr-only"
+                  checked={value === theme}
+                  onChange={(event) =>
+                    reveal(
+                      () => themeChoice.set(value as "" | Theme),
+                      event.target.closest("[popover]")!,
+                    )
+                  }
+                />
+                {name}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted">Auto turns dark when the sun has set.</p>
+        </fieldset>
         <fieldset className="grid grid-cols-2 gap-1.5">
           <legend className="sr-only">Show the app</legend>
           {[["", { name: "As it is outside" }] as const, ...Object.entries(HELD)].map(
             ([value, { name }]) => (
               <label
                 key={value}
-                className={`flex min-h-10 items-center justify-center rounded-full border px-2 text-center text-sm font-semibold transition has-focus-visible:outline-3 has-focus-visible:outline-turmeric-500 ${value === choice ? "border-leaf-700 bg-leaf-700 text-white" : "border-line hover:border-leaf-500"} ${value === "" ? "col-span-2" : ""}`}
+                className={`${chipLook(value === choice)} ${value === "" ? "col-span-2" : ""}`}
               >
                 <input
                   type="radio"
@@ -99,7 +119,10 @@ export function SkyButton() {
                   className="sr-only"
                   checked={value === choice}
                   onChange={(event) =>
-                    change(value as "" | HeldName, event.target.closest("[popover]")!)
+                    reveal(
+                      () => held.set(value as "" | HeldName),
+                      event.target.closest("[popover]")!,
+                    )
                   }
                 />
                 {name}

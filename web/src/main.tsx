@@ -24,6 +24,7 @@ import { SignUp } from "./pages/SignUp";
 import { Broken, CartPage, GeniePage, NotFound } from "./pages/small";
 import { Start } from "./pages/Start";
 import { Shell } from "./Shell";
+import { PageWeather } from "./sky/PageWeather";
 import { SkyTheme } from "./sky/SkyTheme";
 import { Notices } from "./ui/notice";
 
@@ -85,6 +86,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
       <SkyTheme />
+      <PageWeather />
       <Paints />
       <RouterProvider router={router} />
       <Notices />

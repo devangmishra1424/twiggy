@@ -38,7 +38,9 @@ export const HELD = {
   dawn: { name: "Sunrise", phase: "dawn", looks: "clear", feels: null, across: 0.05 },
   day: { name: "Midday", phase: "day", looks: "cloudy", feels: null, across: 0.45 },
   golden: { name: "Golden hour", phase: "golden", looks: "clear", feels: null, across: 0.93 },
+  dusk: { name: "Dusk", phase: "dusk", looks: "clear", feels: null, across: 1 },
   night: { name: "Night", phase: "night", looks: "clear", feels: null, across: 0.4 },
+  fog: { name: "Foggy morning", phase: "dawn", looks: "fog", feels: null, across: 0.1 },
   rain: { name: "Rainy day", phase: "day", looks: "rain", feels: "rain", across: 0.6 },
   storm: { name: "Thunderstorm", phase: "night", looks: "storm", feels: "rain", across: 0.3 },
 } satisfies Record<string, Held>;

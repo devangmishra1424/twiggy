@@ -131,7 +131,9 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | The sky of their city behind the greeting and on the first page: sun or moon on its way, clouds, rain, stars, roofs | The whole app takes its colours from it, and turns dark after sunset | Sunrise and sunset are worked out for the city, the weather comes from MET Norway. Without it, a clear sky | done |
-| The weather sign in the header | The sky in words, and a look at sunrise, midday, golden hour, night, rain or a storm | The browser remembers it. "As it is outside" goes back | done |
+| The same weather over the whole page: clouds and fog behind, rain, lightning, birds, evening dust and falling stars in front | | Nothing of it takes a tap. Whoever asks for less motion gets a still page | done |
+| The switch in the header | Light or dark, whatever the sun does, with colours for every weather in both | The browser remembers it. "Auto" leaves it to the sun again | done |
+| The weather sign in the header | The sky in words, and a look at sunrise, midday, golden hour, dusk, night, fog, rain or a storm | The browser remembers it. "As it is outside" goes back | done |
 | A page, a dish, the cart | Pages glide, a dish's photo grows into its window, an added dish flies to the cart, which hops | Not for those who ask their system for less motion | done |
 | A new order | Marigold petals fall once | Also for an order that Genie places | done |
 | Genie at work | Smoke rises from the lamp | | done |

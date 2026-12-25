@@ -30,6 +30,7 @@ import { DishWindow } from "./dishes/DishWindow";
 import { Genie } from "./genie/Genie";
 import { Lamp } from "./genie/Lamp";
 import { SkyButton } from "./sky/SkyButton";
+import { ThemeSwitch } from "./sky/ThemeSwitch";
 import { count, rupees } from "./ui/format";
 import { Logo } from "./ui/Logo";
 import { bump } from "./ui/motion";
@@ -124,7 +125,7 @@ function Header({ isWide }: { isWide: boolean }) {
             viewTransition
             className="mr-2 flex shrink-0 items-center gap-2 font-display text-2xl font-extrabold text-brand-deep xl:mr-4"
           >
-            <Logo /> Twiggy
+            <Logo /> <span className="max-sm:sr-only">Twiggy</span>
           </Link>
         )}
         {isWide && (
@@ -156,8 +157,9 @@ function Header({ isWide }: { isWide: boolean }) {
         )}
         {isRoomy && (
           <>
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
               <SkyButton />
+              <ThemeSwitch />
             </div>
             {me && (
               <Link

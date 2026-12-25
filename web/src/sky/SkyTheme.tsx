@@ -1,19 +1,19 @@
 import { useLayoutEffect } from "react";
 
+import { remember } from "../store";
 import { useSky } from "./sky";
+import { useTheme } from "./theme";
 
-/** Puts the hour and the weather on the page itself, where the stylesheet picks the colours. */
+/** Puts the hour, the weather and the theme on the page itself, where the stylesheet picks the
+ * colours. What was shown is kept, so that the next visit starts in it (public/theme.js). */
 export function SkyTheme() {
   const { phase, looks } = useSky();
+  const theme = useTheme();
   useLayoutEffect(() => {
-    const isNight = phase === "night";
-    Object.assign(document.documentElement.dataset, {
-      phase,
-      looks,
-      theme: isNight ? "night" : "day",
-    });
+    Object.assign(document.documentElement.dataset, { phase, looks, theme });
+    remember("twiggy-look", `${theme} ${phase} ${looks}`);
     const bar = document.querySelector('meta[name="theme-color"]');
-    bar?.setAttribute("content", isNight ? "#08140f" : "#0b3a2a");
-  }, [phase, looks]);
+    bar?.setAttribute("content", theme === "dark" ? "#08140f" : "#0b3a2a");
+  }, [phase, looks, theme]);
   return null;
 }

@@ -173,9 +173,11 @@ folder next to it.
 `core/sky.py` with NOAA's solar equations, and the weather from the forecast described below, as one of
 six looks. The page finds the moment itself (night, dawn, day, golden hour, dusk) and looks again each
 minute. Until the report has arrived it shows the last one, or usual Indian times. After sunset the
-whole app turns dark. The sky behind the greeting and the first page is drawn with a few images
-rendered in 3D, a skyline drawn by code, and rain, stars and mist in CSS. Anyone can hold it at
-another hour, to look.
+whole app turns dark, unless the person has set the theme themselves with the switch beside it. Every
+mood has colours for both themes. The sky behind the greeting and the first page is drawn with a few
+images rendered in 3D, a skyline drawn by code, and rain, stars and mist in CSS. Over the whole page
+go clouds and fog, and on a canvas the stars, birds, rain and lightning (`web/src/sky/weather.ts`).
+Anyone can hold the sky at another hour, to look.
 
 **Motion answers what people do.** A page gives way to the next, the photo of a dish grows into its
 window, an added dish flies to the cart, and marigold petals fall on a new order. It uses the View

@@ -35,7 +35,7 @@ test.describe("as it is outside", () => {
       await logIn();
       await page.goto("/");
       await expect(theme(page)).toHaveAttribute("data-phase", phase);
-      await expect(theme(page)).toHaveAttribute("data-theme", phase === "night" ? "night" : "day");
+      await expect(theme(page)).toHaveAttribute("data-theme", phase === "night" ? "dark" : "light");
       await expect(theSky(page)).toHaveAccessibleName(new RegExp(`^The sky: ${sky}\\.`));
       await expect(page.getByRole("heading", { level: 1 })).toContainText(greeting);
     });
@@ -48,6 +48,7 @@ test.describe("as it is outside", () => {
     await page.goto("/");
     await expect(theme(page)).toHaveAttribute("data-looks", "rain");
     await expect(page.locator(".sky-rain")).toBeVisible();
+    await expect(page.locator("[data-weather=front] canvas")).toBeVisible(); // and on the page
     await theSky(page).click();
     const menu = page.getByRole("dialog", { name: "The sky" });
     await expect(menu).toContainText("The sky in Bengaluru");
@@ -65,16 +66,61 @@ test.describe("held at another hour", () => {
     await page.clock.setFixedTime("2026-12-24T05:00:00Z");
     await logIn();
     await page.goto("/");
-    await expect(theme(page)).toHaveAttribute("data-theme", "day");
+    await expect(theme(page)).toHaveAttribute("data-theme", "light");
     await theSky(page).click();
     await page.getByText("Night", { exact: true }).click();
-    await expect(theme(page)).toHaveAttribute("data-theme", "night");
+    await expect(theme(page)).toHaveAttribute("data-theme", "dark");
     await page.reload(); // this browser remembers it
-    await expect(theme(page)).toHaveAttribute("data-theme", "night");
+    await expect(theme(page)).toHaveAttribute("data-theme", "dark");
     await theSky(page).click();
     await page.getByText("As it is outside", { exact: true }).click();
-    await expect(theme(page)).toHaveAttribute("data-theme", "day");
+    await expect(theme(page)).toHaveAttribute("data-theme", "light");
   });
+
+  test("the switch turns the lights off, and Auto gives them back to the sun", async ({
+    logIn,
+    page,
+  }) => {
+    await page.route("/api/sky**", (route) => route.fulfill({ json: report() }));
+    await page.clock.setFixedTime("2026-12-24T05:00:00Z");
+    await logIn();
+    await page.goto("/");
+    const lights = page.getByRole("switch", { name: "Dark theme" });
+    await expect(lights).not.toBeChecked();
+    await lights.click();
+    await expect(lights).toBeChecked();
+    await expect(theme(page)).toHaveAttribute("data-theme", "dark");
+    await expect(theme(page)).toHaveAttribute("data-phase", "day"); // the sky is as it was
+    await page.reload();
+    await expect(theme(page)).toHaveAttribute("data-theme", "dark");
+    await theSky(page).click();
+    await page.getByText("Auto", { exact: true }).click();
+    await expect(theme(page)).toHaveAttribute("data-theme", "light");
+  });
+});
+
+test.describe("every mood, in either theme", () => {
+  test.use({ sky: "" });
+
+  for (const lights of ["light", "dark"])
+    test(`can be read in the ${lights} theme`, async ({ logIn, page }) => {
+      test.slow();
+      await logIn();
+      for (const mood of ["dawn", "day", "golden", "dusk", "night", "fog", "rain", "storm"]) {
+        await page.goto("/icon.svg");
+        await page.evaluate(
+          ([held, chosen]) => {
+            localStorage.setItem("twiggy-sky", held!);
+            localStorage.setItem("twiggy-theme", chosen!);
+          },
+          [mood, lights],
+        );
+        await page.goto("/");
+        await expect(theme(page)).toHaveAttribute("data-theme", lights);
+        await expect(page.getByRole("article").first()).toBeVisible();
+        expect(await findings(page), mood).toEqual([]);
+      }
+    });
 });
 
 test.describe("at night", () => {
@@ -87,7 +133,7 @@ test.describe("at night", () => {
       await user.post("/api/cart", { dish_id: dish!.dish_id });
       await page.goto(path);
       await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-      await expect(theme(page)).toHaveAttribute("data-theme", "night");
+      await expect(theme(page)).toHaveAttribute("data-theme", "dark");
       expect(await findings(page)).toEqual([]);
     });
 
@@ -124,7 +170,7 @@ test.describe("at night", () => {
     test(`everyone can use ${path} before logging in, in the dark`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(theme(page)).toHaveAttribute("data-theme", "night");
+      await expect(theme(page)).toHaveAttribute("data-theme", "dark");
       expect(await findings(page)).toEqual([]);
     });
 });
@@ -138,6 +184,7 @@ test.describe("less motion", () => {
     await page.goto("/");
     await expect(page.locator(".sky-rain")).toBeAttached();
     await expect(page.locator(".sky-rain")).toBeHidden();
+    await expect(page.locator("[data-weather=front] canvas")).toHaveCount(0);
     await page.goto(`/restaurants/${dish!.restaurant_id}`);
     await user.card(dish!).getByRole("button", { name: "Add" }).click();
     await expect(page.locator(".flyer")).toHaveCount(0);

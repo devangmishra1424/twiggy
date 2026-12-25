@@ -1,17 +1,23 @@
 /* The hour and the weather outside colour the whole page. SkyTheme puts them on <html>:
- * data-phase (night, dawn, day, golden, dusk), data-looks (clear ... storm) and data-theme. */
+ * data-phase (night, dawn, day, golden, dusk), data-looks (clear ... storm) and data-theme
+ * (light or dark). Every mood has a page colour for either theme. */
 
 /* The sky behind the big dark panels. White words stand on every one of these. */
 :root {
   --sky-top: #06251a;
   --sky-mid: #0b3a2a;
   --sky-low: #14604a;
+  --page-light: #f7f7f2;
+  --page-dark: #08130f;
+  --glow: rgb(255 196 64 / 0.24);
 }
 :root[data-phase="dawn"] {
   --sky-top: #1d1a44;
   --sky-mid: #5e2a58;
   --sky-low: #a2492f;
-  --color-page: #fbf6f3;
+  --page-light: #fbf4f2;
+  --page-dark: #141019;
+  --glow: rgb(255 132 112 / 0.28);
 }
 :root[data-phase="day"] {
   --sky-top: #062f47;
@@ -22,18 +28,25 @@
   --sky-top: #2b1836;
   --sky-mid: #78301f;
   --sky-low: #9e5313;
-  --color-page: #fbf5eb;
+  --page-light: #fbf3e6;
+  --page-dark: #16110a;
+  --glow: rgb(255 138 36 / 0.32);
 }
 :root[data-phase="dusk"] {
   --sky-top: #131132;
   --sky-mid: #362257;
   --sky-low: #7e3a5b;
-  --color-page: #f9f4f1;
+  --page-light: #f8f2f5;
+  --page-dark: #110f1d;
+  --glow: rgb(196 92 190 / 0.24);
 }
 :root[data-phase="night"] {
   --sky-top: #040916;
   --sky-mid: #0a1531;
   --sky-low: #10283c;
+  --page-light: #f0f2fa;
+  --page-dark: #070d16;
+  --glow: rgb(104 136 255 / 0.2);
 }
 
 /* By day, clouds take the colour out of the sky. */
@@ -41,38 +54,72 @@
   --sky-top: #1d2b33;
   --sky-mid: #36474f;
   --sky-low: #56686c;
-  --color-page: #f3f5f5;
+  --page-light: #f1f3f4;
+  --page-dark: #0f1315;
+  --glow: rgb(150 170 180 / 0.18);
 }
 :root:is([data-phase="dawn"], [data-phase="day"], [data-phase="golden"])[data-looks="rain"] {
   --sky-top: #0f202b;
   --sky-mid: #1f3b49;
   --sky-low: #38606b;
-  --color-page: #f1f5f6;
+  --page-light: #edf3f5;
+  --page-dark: #09131a;
+  --glow: rgb(90 140 170 / 0.2);
 }
 :root:is([data-phase="dawn"], [data-phase="day"], [data-phase="golden"])[data-looks="storm"] {
   --sky-top: #0c121c;
   --sky-mid: #1e2939;
   --sky-low: #3b4a5c;
-  --color-page: #f1f3f6;
+  --page-light: #eceef4;
+  --page-dark: #0a0e17;
+  --glow: rgb(96 110 160 / 0.22);
 }
 :root:is([data-phase="dawn"], [data-phase="day"], [data-phase="golden"])[data-looks="fog"] {
   --sky-top: #26332f;
   --sky-mid: #465853;
   --sky-low: #6d807a;
-  --color-page: #f4f5f3;
+  --page-light: #f1f2f0;
+  --page-dark: #111514;
+  --glow: rgb(180 196 190 / 0.2);
+}
+:root:is([data-phase="dusk"], [data-phase="night"]):is([data-looks="rain"], [data-looks="storm"]) {
+  --page-light: #eceff6;
+  --page-dark: #070a12;
+  --glow: rgb(80 100 170 / 0.18);
+}
+:root:is([data-phase="dusk"], [data-phase="night"]):is(
+    [data-looks="overcast"],
+    [data-looks="fog"]
+  ) {
+  --page-light: #f0f2f3;
+  --page-dark: #0b0f12;
+  --glow: rgb(130 150 170 / 0.14);
 }
 
-/* After sunset the whole app turns dark, quietly. */
-:root[data-theme="night"] {
+/* Not in a layer, so these come before the theme's own values. */
+:root {
+  --color-page: var(--page-light);
+  --wash: 13%;
+  --cloud: 0.55;
+  --cloud-lead: 0.22; /* words stand in front of them */
+  --fog: rgb(150 172 166 / 0.34);
+}
+
+/* The dark theme. Cards and panels take the mood's colour with them, a step lighter. */
+:root[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #08130f;
-  --color-surface: #111f19;
+  --wash: 42%;
+  --cloud: 0.3;
+  --cloud-lead: 0.3;
+  --fog: rgb(188 210 204 / 0.13);
+  --color-page: var(--page-dark);
+  --color-surface: color-mix(in oklab, var(--page-dark) 91%, #c4f2d9);
+  --color-wash: color-mix(in oklab, var(--page-dark) 87%, #c4f2d9);
+  --color-tint: color-mix(in oklab, var(--page-dark) 80%, #c4f2d9);
+  --color-tint-strong: color-mix(in oklab, var(--page-dark) 71%, #c4f2d9);
+  --color-line: color-mix(in oklab, var(--page-dark) 82%, #c4f2d9);
   --color-ink: #e8f1eb;
-  --color-muted: #a2b6aa;
-  --color-line: #24382e;
-  --color-wash: #172a21;
-  --color-tint: #1e382b;
-  --color-tint-strong: #2b4d3b;
+  --color-muted: #a6baae;
   --color-brand: #8ed4a9;
   --color-brand-deep: #b7e7ca;
   --color-warm: #3a2f10;
@@ -319,12 +366,64 @@
   transition: translate 0.35s ease-out;
 }
 
+/* The same weather over the whole page, behind what is on it (PageWeather). */
+.page-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(56rem 30rem at 88% -4rem, var(--glow), transparent 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--sky-mid) var(--wash), transparent),
+      transparent 36rem
+    );
+}
+.page-cloud {
+  position: absolute;
+  width: 24rem;
+  opacity: var(--cloud);
+  animation: roam 70s ease-in-out infinite alternate;
+}
+.page-cloud-lead {
+  opacity: var(--cloud-lead);
+}
+.page-fog {
+  position: absolute;
+  width: 70rem;
+  height: 15rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fog), transparent);
+  animation: roam 48s ease-in-out infinite alternate;
+}
+.page-veil {
+  position: absolute;
+  inset: auto 0 0;
+  height: 9rem;
+  background: linear-gradient(transparent, var(--fog));
+  opacity: 0.55;
+}
+.page-heat {
+  position: absolute;
+  inset: auto 0 0;
+  height: 40vh;
+  background: linear-gradient(transparent, rgb(255 150 50 / 0.16));
+  animation: breathe 5s ease-in-out infinite alternate;
+}
+
 @keyframes drift {
   from {
     translate: -1.5rem 0;
   }
   to {
     translate: 1.5rem 0.25rem;
+  }
+}
+@keyframes roam {
+  from {
+    translate: -22vw 0;
+  }
+  to {
+    translate: 22vw 1rem;
   }
 }
 @keyframes wander {
