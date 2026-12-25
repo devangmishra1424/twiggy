@@ -47,6 +47,10 @@ function Window({ id }: { id: string }) {
     if (isClosing.current) return; // a second click would go back one more page
     isClosing.current = true;
     holdPage();
+    // Scrolled out of sight, the photo has nowhere to shrink back from.
+    const photo = document.querySelector<HTMLElement>("dialog [data-morph=window]");
+    if (photo && photo.closest("dialog > div")!.scrollTop > photo.clientHeight / 2)
+      delete photo.dataset.morph;
     if (state?.isWindow) void goTo(-1);
     else
       setAddress((now) => withWord(now, "dish", ""), { replace: true, preventScrollReset: true });

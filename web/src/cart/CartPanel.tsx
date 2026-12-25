@@ -133,7 +133,7 @@ export function CartPanel({ isAside = false }: Props) {
 }
 
 const Lines = ({ cart, people }: { cart: Cart; people?: Person[] }) => (
-  <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5 [@container(height<31rem)]:hidden">
+  <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain px-5 [@container(height<31rem)]:hidden">
     {cart.items.map((line) => (
       <li key={line.dish_id} className="flex items-center gap-3 py-2">
         <Photo name={line.name} className="size-12 shrink-0 rounded-xl" />
