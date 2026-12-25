@@ -1,6 +1,14 @@
-import { ChevronDown, ChevronUp, Plus, ShoppingBag, Trash2, UsersRound } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useMatch } from "react-router";
 
 import { useCart, useTogether } from "../api/queries";
 import type { Cart, CartLine, Person, Together } from "../api/types";
@@ -30,6 +38,8 @@ export function CartPanel({ isAside = false, isBrief = false, onShow, onHide }: 
   const { data: cart, error, refetch } = useCart();
   const together = useTogether();
   const share = useShare();
+  // A restaurant's page has a button of its own for this, which shares that menu.
+  const isAtRestaurant = useMatch("/restaurants/:id") !== null;
   const change = useCartChange();
   const [emptied, setEmptied] = useState<CartLine[]>([]);
   if (emptied.length > 0 && cart?.items.length) setEmptied([]); // there is something new in it
@@ -62,19 +72,24 @@ export function CartPanel({ isAside = false, isBrief = false, onShow, onHide }: 
         )
       ) : cart.items.length === 0 ? (
         <>
-          <p className="flex items-center gap-3 px-5 py-4 text-muted">
-            <ShoppingBag className="size-5 text-leaf-600" aria-hidden />
-            Your cart is empty.
-            {emptied.length > 0 && (
-              <button
-                type="button"
-                onClick={undo}
-                className="-my-2 ml-auto rounded-full px-3 py-2 font-semibold text-brand underline underline-offset-2 hover:bg-tint"
-              >
-                Undo
-              </button>
-            )}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 pr-3 pl-5 text-muted">
+            <p className="flex items-center gap-3">
+              <ShoppingBag className="size-5 text-leaf-600" aria-hidden />
+              Your cart is empty.
+            </p>
+            <span className="flex flex-wrap items-center gap-1">
+              {emptied.length > 0 && (
+                <button
+                  type="button"
+                  onClick={undo}
+                  className="rounded-full px-3 py-2 font-semibold text-brand underline underline-offset-2 hover:bg-tint"
+                >
+                  Undo
+                </button>
+              )}
+              {!together && !isAtRestaurant && <Gather share={share} />}
+            </span>
+          </div>
           {together && (
             <div className="-mt-3 mb-3 flex flex-col">
               <Strip together={together} />
@@ -146,6 +161,33 @@ export function CartPanel({ isAside = false, isBrief = false, onShow, onHide }: 
         </>
       )}
     </section>
+  );
+}
+
+/** A table with two free seats: a shared order can start before anything is in the cart. */
+function Gather({ share }: { share: ReturnType<typeof useShare> }) {
+  return (
+    <button
+      type="button"
+      aria-disabled={share.isPending}
+      onClick={() => share.isPending || share.mutate(undefined)}
+      className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 font-semibold text-brand transition hover:bg-tint aria-disabled:opacity-60"
+    >
+      <span className="flex -space-x-1" aria-hidden>
+        <span className="relative flex size-7 items-center justify-center rounded-full bg-leaf-600 text-white ring-2 ring-surface">
+          <UserRound className="size-4" />
+        </span>
+        {[0, 1].map((seat) => (
+          <span
+            key={seat}
+            className="flex size-7 items-center justify-center rounded-full border-2 border-dashed border-leaf-500 bg-surface"
+          >
+            <Plus className="size-3.5" />
+          </span>
+        ))}
+      </span>
+      Order together
+    </button>
   );
 }
 

@@ -325,7 +325,6 @@ export const OrderCard = ({ order }: { order: Order }) => {
 /** The link to the cart, and what everyone takes, as it is now and not as it was then. */
 export function FriendsCard() {
   const together = useTogether();
-  const { data: cart } = useCart();
   if (!together) return null;
   const { people, is_open } = together;
   return (
@@ -343,7 +342,7 @@ export function FriendsCard() {
       )}
       {is_open && (
         <div className="px-3 pt-3">
-          <SendLink together={together} place={cart?.restaurant_name ?? "Twiggy"}>
+          <SendLink together={together}>
             <Button onClick={() => sharing.set(true)}>
               <QrCode className="size-4" aria-hidden /> Show the code
             </Button>

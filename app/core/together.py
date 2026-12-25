@@ -4,6 +4,9 @@ It stays one cart, and it belongs to the person who shared it. Only they can ord
 of a cart holds for friends too. Above all, whatever a friend changes makes the last confirmation
 worthless, so nobody orders something that they have not seen.
 
+A link can be made before anyone knows where to order from. Then whoever adds the first dish picks
+the restaurant for everyone, and if every dish is taken out again, anyone can pick anew.
+
 What friends asked for is kept beside the cart, and `shares` works out who gets what of the things
 in it. So the owner can change the cart in any way, also through Genie or an MCP client, and nothing
 has to be kept in step.
@@ -104,14 +107,16 @@ class Together(BaseModel):
     is_open: bool
     open_until: datetime
     people: list[Person] = Field(description="The owner first, then the friends as they came")
+    restaurant_id: str | None = Field(description="None until somebody has picked one")
+    restaurant_name: str | None
 
 
 class Invitation(BaseModel):
     """What the link shows before someone has joined."""
 
     host: str
-    restaurant_name: str
-    cuisine: str
+    restaurant_name: str | None = Field(description="None until somebody has picked one")
+    cuisine: str | None
     state: State
     open_until: datetime
 
@@ -123,9 +128,9 @@ class FriendView(BaseModel):
     state: State
     host: str
     open_until: datetime
-    restaurant_id: str
-    restaurant_name: str
-    cuisine: str
+    restaurant_id: str | None
+    restaurant_name: str | None
+    cuisine: str | None
     name: str
     diet: str
     allergens: list[str]
@@ -134,6 +139,18 @@ class FriendView(BaseModel):
     total: int
     order: OrderProgress | None
     taken_out: list[str] = Field(default=[], description="What no longer fits a changed profile")
+
+
+class Place(BaseModel):
+    """A restaurant that the order could come from, as a friend sees it while nobody has picked."""
+
+    restaurant_id: str
+    name: str
+    cuisine: str
+    rating: float
+    price_band: int
+    dishes: int = Field(description="How many of its dishes this friend can have")
+    best: list[str] = Field(description="Names of a few of them, for their pictures")
 
 
 class FriendMenu(BaseModel):
@@ -252,8 +269,13 @@ async def _lay(session: AsyncSession, shared: SharedCart, host: User) -> _Table:
     else:
         lines = [cart_line(item) for item in await load_items(session, host)]
         table = _Table(shared, host, cart, lines)
-        place_id = cart.restaurant_id if table.is_shared else None
-    table.place = await get_restaurant(session, place_id or shared.restaurant_id)
+        # An emptied cart still says where it was last. A link that was made without a
+        # restaurant is free again then.
+        is_free = not lines and shared.restaurant_id is None
+        is_theirs = table.is_shared and not is_free
+        place_id = (is_theirs and cart.restaurant_id) or shared.restaurant_id
+    if place_id:
+        table.place = await get_restaurant(session, place_id)
     return table
 
 
@@ -263,25 +285,25 @@ async def _lay(session: AsyncSession, shared: SharedCart, host: User) -> _Table:
 async def share(session: AsyncSession, user: User, restaurant_id: str | None = None) -> Together:
     """Makes a link that works for an hour, or opens the one there is for another hour.
 
-    `restaurant_id` is only for an empty cart. Otherwise friends see the menu of its restaurant.
+    With something in the cart, friends see the menu of its restaurant. With nothing in it they see
+    that of `restaurant_id`, or else what the link led to when friends joined it. With neither, the
+    first dish that anyone adds picks the restaurant.
     """
     cart = await lock_cart(session, user)
     shared = await _current(session, user)
-    where = cart.restaurant_id
-    if not await load_items(session, user):
-        where = restaurant_id or (shared and shared.restaurant_id)
-    if where is None:
-        raise RuleError(
-            "EMPTY_CART",
-            "The cart is empty. Add a dish first, so that friends see the right menu.",
-        )
-    check_place(user, await get_restaurant(session, where))
-    cart.restaurant_id = where
+    if await load_items(session, user):
+        where = cart.restaurant_id
+    else:
+        where = restaurant_id or (shared.restaurant_id if shared and shared.friends else None)
+    if where:
+        check_place(user, await get_restaurant(session, where))
+        cart.restaurant_id = where
     if shared is None:
         code = secrets.token_urlsafe(16)
-        shared = SharedCart(code=code, user_id=user.id, version=0, friends=[])
+        shared = SharedCart(code=code, user_id=user.id, restaurant_id=where, version=0, friends=[])
         session.add(shared)
-    shared.restaurant_id = cart.restaurant_id
+    elif restaurant_id or shared.restaurant_id:  # a free link stays free
+        shared.restaurant_id = where
     shared.open_until = clock.now() + OPEN_FOR
     _changed(session, shared)
     await session.flush()
@@ -332,6 +354,8 @@ def _for_owner(table: _Table) -> Together:
         is_open=table.state == "open",
         open_until=table.shared.open_until,
         people=table.people(_OWNER),
+        restaurant_id=table.place and table.place.id,
+        restaurant_name=table.place and table.place.name,
     )
 
 
@@ -414,8 +438,8 @@ async def invitation(session: AsyncSession, code: str) -> Invitation:
     table = await _by_code(session, code)
     return Invitation(
         host=_first_name(table.host),
-        restaurant_name=table.place.name,
-        cuisine=table.place.cuisine,
+        restaurant_name=table.place and table.place.name,
+        cuisine=table.place and table.place.cuisine,
         state=table.state,
         open_until=table.shared.open_until,
     )
@@ -460,9 +484,9 @@ def _for_friend(table: _Table, friend: Friend, taken_out: Iterable[str] = ()) ->
         state=table.state,
         host=_first_name(table.host),
         open_until=table.shared.open_until,
-        restaurant_id=table.place.id,
-        restaurant_name=table.place.name,
-        cuisine=table.place.cuisine,
+        restaurant_id=table.place and table.place.id,
+        restaurant_name=table.place and table.place.name,
+        cuisine=table.place and table.place.cuisine,
         name=friend.name,
         diet=friend.diet,
         allergens=friend.allergens,
@@ -488,10 +512,55 @@ def seconds_open(until: datetime) -> float:
     return left + 0.05 if left > 0 else 24 * 3600
 
 
-async def menu(session: AsyncSession, token: str) -> FriendMenu:
-    """The whole menu, the best first. A dish that this friend can't have says why."""
+async def places(session: AsyncSession, token: str) -> list[Place]:
+    """Where the order could come from, while nobody has picked: what is open in the owner's city,
+    the best rated first. Nothing says how far a place is from the owner."""
+    table, friend = await _joined(session, token)
+    query = select(Restaurant).where(Restaurant.city == table.host.city, Restaurant.is_open)
+    found = []
+    for place in await session.scalars(query.order_by(Restaurant.rating.desc(), Restaurant.name)):
+        dishes = menus.current().dishes[place.id]
+        fitting = [dish for dish in dishes if not _why_not(table, friend, dish, place)]
+        if fitting:
+            best = sorted(fitting, key=lambda dish: (-dish.rating, dish.id))[:3]
+            found.append(
+                Place(
+                    restaurant_id=place.id,
+                    name=place.name,
+                    cuisine=place.cuisine,
+                    rating=place.rating,
+                    price_band=place.price_band,
+                    dishes=len(fitting),
+                    best=[dish.name for dish in best],
+                )
+            )
+    return found
+
+
+async def _where(session: AsyncSession, table: _Table, restaurant_id: str) -> Restaurant:
+    """A restaurant that the owner could order from. The reason it isn't one stays with them."""
+    place = await get_restaurant(session, restaurant_id)
+    try:
+        check_place(table.host, place)
+    except RuleError:
+        name = _first_name(table.host)
+        raise RuleError(
+            "NOT_IN_THIS_ORDER", f"{place.name} can't be part of {name}'s order."
+        ) from None
+    return place
+
+
+async def menu(session: AsyncSession, token: str, restaurant_id: str | None = None) -> FriendMenu:
+    """The whole menu, the best first. A dish that this friend can't have says why.
+
+    `restaurant_id` is which menu to look at while nobody has picked one. After that, everyone
+    sees the menu of the restaurant that was picked."""
     table, friend = await _joined(session, token)
     host, place = table.host, table.place
+    if place is None:
+        if restaurant_id is None:
+            raise RuleError("NO_PLACE_YET", "Pick a restaurant first.")
+        place = await _where(session, table, restaurant_id)
     travel = eta.travel_minutes(place.lat, place.lng, host.lat, host.lng)
     outside = weather.now_in(host.city)
     # What the owner has ordered before is nobody's business, so this knows nothing about it.
@@ -506,17 +575,17 @@ async def menu(session: AsyncSession, token: str) -> FriendMenu:
             **dish_fields(dish, minutes),
             why=[reason for reason in why if not reason.startswith(recommend.PLAIN_FACTS)],
             restaurant_id=place.id,
-            blocked=_why_not(table, friend, dish),
+            blocked=_why_not(table, friend, dish, place),
         )
         ranked.append((-points, dish.id, view))
     return FriendMenu(restaurant_id=place.id, dishes=[view for _, _, view in sorted(ranked)])
 
 
-def _why_not(table: _Table, friend: Friend, dish: Dish) -> str | None:
+def _why_not(table: _Table, friend: Friend, dish: Dish, place: Restaurant) -> str | None:
     if block := diet.why_blocked(friend, dish):
         return wording.for_person(block.reason)
     try:
-        check_orderable(table.host, dish, table.place)
+        check_orderable(table.host, dish, place)
     except RuleError:
         return f"it can't be part of {_first_name(table.host)}'s order"
     return None
@@ -527,6 +596,8 @@ async def choose(session: AsyncSession, token: str, dish_id: str, quantity: int)
     table, friend = await _joined(session, token, to_change=True)
     dish = await get_dish(session, dish_id)
     if quantity:
+        if table.place is None:  # the first dish picks the restaurant for everyone
+            table.place = await _where(session, table, dish.restaurant_id)
         _check_for_both(table, friend, dish)
     await _set(session, table, friend, dish.id, quantity)
     friend.is_done = False
@@ -537,7 +608,8 @@ async def choose(session: AsyncSession, token: str, dish_id: str, quantity: int)
 def _check_for_both(table: _Table, friend: Friend, dish: Dish) -> None:
     name = _first_name(table.host)
     if dish.restaurant_id != table.place.id:
-        raise RuleError("DIFFERENT_RESTAURANT", f"{name} is ordering from {table.place.name}.")
+        whose = "This order is" if table.shared.restaurant_id is None else f"{name} is ordering"
+        raise RuleError("DIFFERENT_RESTAURANT", f"{whose} from {table.place.name}.")
     check_diet(friend, dish)
     try:
         check_orderable(table.host, dish, table.place)
@@ -573,6 +645,8 @@ async def _set(
         mine.quantity = quantity
         others.append(mine)
     friend.wishes = others
+    if not table.lines and table.shared.restaurant_id is None:
+        table.place = None  # with nothing left in it, anyone can pick again
 
 
 async def change_friend(session: AsyncSession, token: str, form: FriendUpdate) -> FriendView:

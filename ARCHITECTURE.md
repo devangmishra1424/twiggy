@@ -174,10 +174,17 @@ folder next to it.
 six looks. The page finds the moment itself (night, dawn, day, golden hour, dusk) and looks again each
 minute. Until the report has arrived it shows the last one, or usual Indian times. After sunset the
 whole app turns dark, unless the person has set the theme themselves with the switch beside it. Every
-mood has colours for both themes. The sky behind the greeting and the first page is drawn with a few
-images rendered in 3D, a skyline drawn by code, and rain, stars and mist in CSS. Over the whole page
-go clouds and fog, and on a canvas the stars, birds, rain and lightning (`web/src/sky/weather.ts`).
-Anyone can hold the sky at another hour, to look.
+mood has colours for both themes. Over the whole page go clouds and fog, and on a canvas the stars,
+birds, rain and lightning (`web/src/sky/weather.ts`). Anyone can hold the sky at another hour, to
+look.
+
+**A city to look at.** Behind the greeting, and full screen at `/city`, stands a small city made with
+three.js (`web/src/city/`): a building with its name for each of the nearest restaurants, the person's
+home, the roads between them, and the sun, lamps, lit windows and rain of the same sky. An order is
+drawn riding along the roads from the kitchen to the door, at the pace of its timeline. The library is
+loaded only where a city is shown, and reduced motion draws still pictures. Without WebGL, and on the
+first page, the sky is drawn instead with a few images rendered in 3D, a skyline drawn by code, and
+rain, stars and mist in CSS.
 
 **Motion answers what people do.** A page gives way to the next, the photo of a dish grows into its
 window, an added dish flies to the cart, and marigold petals fall on a new order. It uses the View
@@ -271,6 +278,11 @@ web app does. If nothing fits all the limits, it gives up as few of them as it c
 
 **One cart for friends** (`core/together.py`). Whoever opens the link adds food to the same cart from
 their own phone, without an account. Only the owner can order.
+
+- **No restaurant is needed to start.** A link made from an empty cart shows friends what is open in
+  the owner's city, and each menu to look at. The first dish anyone adds picks the restaurant for
+  everyone, under the cart's lock, so two who pick at once get one answer. With the last dish taken
+  out, anyone can pick again.
 
 - **Who gets what is worked out, and not stored in the cart.** We keep what each friend asked for, and
   the rest is the owner's. So the owner can change the cart in any way, also through Genie or another
@@ -410,7 +422,7 @@ erDiagram
 | One restaurant per cart | One kitchen and one delivery per order | A switch has to be confirmed with `start_new_cart` |
 | Neon Postgres, SQLite locally | The free web host wipes its disk; a fresh clone needs no setup | Tests must run on both, so CI does |
 | No map service | No extra key or limit | Travel time is an estimate |
-| No migrations | The tables are created once and the catalogue reloads itself | A later column change needs a manual step |
+| No migration tool | The tables are created once and the catalogue reloads itself. The one column that changed later is changed at startup (`app/seed.py`) | Each such change needs a few lines of its own |
 
 An uptime ping keeps the web host awake. It calls `/healthz`, which never touches the database,
 because a database kept awake all month would use up Neon's free hours.

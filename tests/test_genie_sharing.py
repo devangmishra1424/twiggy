@@ -149,11 +149,12 @@ async def test_a_friend_who_adds_something_makes_an_old_yes_worthless(shared):
     assert answer.last("preview")["total"] == 240 and (await me.get("/api/orders")) == []
 
 
-async def test_an_empty_cart_needs_a_first_dish(chat):
+async def test_with_an_empty_cart_the_first_dish_picks_the_restaurant(chat):
     me = await chat()
     answer = await me.say("share my cart with my friends")
-    assert "add a first dish" in answer.text and answer.last("together") is None
-    assert answer.last("question")["options"]
+    table = answer.last("together")
+    assert table["is_open"] and table["restaurant_id"] is None
+    assert "the first dish picks it" in answer.text
 
 
 async def test_without_a_link_it_offers_one(chat):

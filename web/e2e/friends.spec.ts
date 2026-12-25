@@ -389,3 +389,57 @@ test("Genie makes the link, and knows who wants what", async ({ logIn, page, fri
   await user.chat.getByRole("button", { name: /^Yes, order for/ }).click();
   await expect(friend.getByText("Eval has ordered from")).toBeVisible();
 });
+
+test("an order can start before anyone has picked a restaurant", async ({
+  logIn,
+  page,
+  friend,
+}) => {
+  const user = await logIn();
+  await page.goto("/cart");
+  await user.cartPanel.getByRole("button", { name: "Order together" }).click();
+  const window = page.getByRole("dialog", { name: "Order together" });
+  await expect(window).toContainText("Any restaurant");
+  await expect(window.getByRole("button", { name: "Choose your food" })).toBeVisible();
+  await expect(window.getByRole("button", { name: "Invite a friend" })).toBeVisible();
+  expect(await findings(page)).toEqual([]);
+  const link = await window.getByText(/\/together\//).innerText();
+
+  await friend.goto(link);
+  await friend.getByLabel("Your name").fill("Priya");
+  await friend.getByRole("button", { name: "Join and see restaurants" }).click();
+  await expect(friend.getByRole("heading", { name: "Where shall we eat?" })).toBeVisible();
+  expect(await findings(friend)).toEqual([]);
+  const places = friend.getByRole("region", { name: "Restaurants" }).getByRole("button");
+  const name = await places.first().locator("strong").innerText();
+  await places.first().click();
+  await expect(friend.getByRole("button", { name: "All restaurants" })).toBeVisible();
+  const first = friend.getByRole("article").first();
+  await first.getByRole("button", { name: /^Add / }).click();
+
+  // The first dish picks the restaurant, for everyone.
+  await expect(friend.getByText(`You picked ${name} for everyone.`)).toBeVisible();
+  await expect(friend.getByRole("button", { name: "All restaurants" })).toHaveCount(0);
+  await expect(page.getByText(`Priya picked ${name}.`)).toBeVisible();
+  await expect(window).toContainText(name);
+  await expect(window.getByRole("button", { name: /^Review order/ })).toBeVisible();
+  await window.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(user.cartPanel).toContainText(name);
+  await expect(user.cartPanel).toContainText("For Priya");
+
+  // With nothing left, anyone can pick again.
+  await first.getByRole("button", { name: /^Remove / }).click();
+  await expect(friend.getByText("anyone can pick the restaurant again")).toBeVisible();
+  await expect(friend.getByRole("button", { name: "All restaurants" })).toBeVisible();
+  await friend.getByRole("button", { name: "All restaurants" }).click();
+  await expect(places.nth(1)).toBeVisible();
+});
+
+test("a restaurant's page has the one button for ordering together", async ({ logIn, page }) => {
+  await logIn();
+  await page.goto("/restaurants/R001");
+  await expect(page.getByRole("button", { name: "Order together" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Order together" }).click();
+  const window = page.getByRole("dialog", { name: "Order together" });
+  await expect(window).not.toContainText("Any restaurant");
+});

@@ -118,8 +118,9 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| "Order together", in the cart and on a restaurant's page | A link to send, to copy or to scan | Works for an hour, or until the order is placed. Asking again keeps the same link for another hour | done |
+| "Order together", in the cart, empty or not, and on a restaurant's page | A table with a free seat, and a link to send, to copy or to scan | Works for an hour, or until the order is placed. Asking again keeps the same link for another hour | done |
 | The link, on a friend's phone | The menu of this restaurant, after a name and what they can't eat. No account | Shows no address, budget or email. The owner isn't told what a friend can't eat, and the other way round | done |
+| A link from an empty cart, before anyone has picked | The restaurants of the owner's city with pictures, each with its menu. The first dish anyone adds picks one for everyone | Only places with something for this friend. With the last dish taken out, anyone can pick again | done |
 | "+" on a dish | It lands in the one cart, with their name | It has to fit the friend and the owner. Two people who tap at the same moment both count | done |
 | "For me, too", on what others take | The same dish once more | Only if it fits this friend | done |
 | "I'm done" or "Nothing for me" | The owner sees who is still choosing | Can be taken back | done |
@@ -131,6 +132,8 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | The sky of their city behind the greeting and on the first page: sun or moon on its way, clouds, rain, stars, roofs | The whole app takes its colours from it, and turns dark after sunset | Sunrise and sunset are worked out for the city, the weather comes from MET Norway. Without it, a clear sky | done |
+| A 3D city behind the greeting and at "Explore in 3D": their home, and the restaurants around it with their names, lit and rained on as it is outside | A tap on a building shows the place and leads to its menu | Without WebGL, the sky stays as before. Reduced motion draws it still | done |
+| An order on its way, on its page, the home page and in the city | A rider on the road from the kitchen to their door | At the pace of the order's timeline | done |
 | The same weather over the whole page: clouds and fog behind, rain, lightning, birds, evening dust and falling stars in front | | Nothing of it takes a tap. Whoever asks for less motion gets a still page | done |
 | The switch in the header | Light or dark, whatever the sun does, with colours for every weather in both | The browser remembers it. "Auto" leaves it to the sun again | done |
 | The weather sign in the header | The sky in words, and a look at sunrise, midday, golden hour, dusk, night, fog, rain or a storm | The browser remembers it. "As it is outside" goes back | done |

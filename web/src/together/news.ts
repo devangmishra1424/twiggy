@@ -19,6 +19,9 @@ export function whatIsNew(before: Person[], now: Person[]): string {
   return news.join(" ");
 }
 
+/** Who chose the first dish, for when that is what picked the restaurant. */
+export const whoPicked = (people: Person[]) => people.find((person) => person.dishes.length > 0);
+
 /** The owner isn't asked. They decide when to order. */
 export const areAllDone = (people: Person[]) =>
   people.length > 1 && people.slice(1).every((friend) => friend.is_done);

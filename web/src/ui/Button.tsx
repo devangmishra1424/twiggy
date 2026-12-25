@@ -1,5 +1,5 @@
 import { LoaderCircle } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, RefAttributes } from "react";
 
 const LOOKS = {
   main: "bg-turmeric-400 text-on-accent hover:bg-turmeric-300 shadow-card",
@@ -9,7 +9,7 @@ const LOOKS = {
   danger: "border border-chilli-600/40 bg-surface text-danger hover:bg-alert",
 };
 
-interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface Props extends ButtonHTMLAttributes<HTMLButtonElement>, RefAttributes<HTMLButtonElement> {
   look?: keyof typeof LOOKS;
   /** While its work is going on it can't be pressed again. */
   busy?: boolean;

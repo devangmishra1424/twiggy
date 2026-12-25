@@ -1,5 +1,5 @@
 import { Copy, Share2 } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type Ref } from "react";
 
 import type { Together } from "../api/types";
 import { Button } from "../ui/Button";
@@ -8,16 +8,17 @@ import { linkOf } from "./share";
 
 interface Props {
   together: Together;
-  /** The restaurant, for the message that goes with the link. */
-  place: string;
   hint?: string;
+  /** The button that passes the link on, for whatever else wants to press it. */
+  sendRef?: Ref<HTMLButtonElement>;
   /** More buttons. */
   children?: ReactNode;
 }
 
 /** The link, and how to pass it on. */
-export function SendLink({ together, place, hint = "", children }: Props) {
+export function SendLink({ together, hint = "", sendRef, children }: Props) {
   const link = linkOf(together);
+  const { restaurant_name: place } = together;
   const text = useRef<HTMLParagraphElement>(null);
   const [note, setNote] = useState("");
 
@@ -28,7 +29,9 @@ export function SendLink({ together, place, hint = "", children }: Props) {
     try {
       await navigator.share({
         title: "Order together",
-        text: `I'm ordering from ${place}. Choose what you want:`,
+        text: place
+          ? `I'm ordering from ${place}. Choose what you want:`
+          : "Let's order together. Choose what you want:",
         url: link,
       });
     } catch (error) {
@@ -44,11 +47,15 @@ export function SendLink({ together, place, hint = "", children }: Props) {
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {canShare && (
-          <Button look="main" onClick={share}>
+          <Button look="main" ref={sendRef} onClick={share}>
             <Share2 className="size-4" aria-hidden /> Send the link
           </Button>
         )}
-        <Button look={canShare ? "line" : "main"} onClick={take}>
+        <Button
+          look={canShare ? "line" : "main"}
+          ref={canShare ? undefined : sendRef}
+          onClick={take}
+        >
           <Copy className="size-4" aria-hidden /> Copy the link
         </Button>
         {children}

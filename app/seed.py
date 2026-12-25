@@ -8,14 +8,14 @@ import json
 import re
 from pathlib import Path
 
-from sqlalchemy import insert, select, text, update
+from sqlalchemy import insert, inspect, select, text, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app import db
 from app.config import get_settings
 from app.core import guests, menus
 from app.core.diet import ALLERGENS
-from app.models import Base, Dish, Restaurant, SeedInfo
+from app.models import Base, Dish, Friend, FriendDish, Restaurant, SeedInfo, SharedCart
 
 FILES = ("restaurants.json", "dishes.json")
 _VEG_TYPES = {"veg", "egg", "nonveg"}
@@ -39,6 +39,7 @@ async def _load_dataset() -> None:
             # During a deploy the old and new server overlap. Only one may load data.
             await conn.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _SEED_LOCK})
         await conn.run_sync(Base.metadata.create_all)
+        await upgrade(conn)
         loaded = await conn.scalar(select(SeedInfo.checksum))
         if loaded == checksum:
             return
@@ -48,6 +49,23 @@ async def _load_dataset() -> None:
             await conn.execute(insert(SeedInfo).values(id=1, checksum=checksum))
         else:
             await conn.execute(update(SeedInfo).values(checksum=checksum))
+
+
+async def upgrade(conn: AsyncConnection) -> None:
+    """`create_all` adds new tables and never changes one. What has changed since a database was
+    made is changed here."""
+    columns = await conn.run_sync(lambda sync: inspect(sync).get_columns("shared_carts"))
+    if all(column["nullable"] for column in columns if column["name"] == "restaurant_id"):
+        return
+    if conn.dialect.name == "postgresql":
+        change = "ALTER TABLE shared_carts ALTER COLUMN restaurant_id DROP NOT NULL"
+        await conn.execute(text(change))
+        return
+    # SQLite can't change a column. It is only used on a developer's own machine, and a link lasts
+    # an hour, so the three tables of the links are made anew.
+    for model in (FriendDish, Friend, SharedCart):
+        await conn.run_sync(model.__table__.drop)
+    await conn.run_sync(Base.metadata.create_all)
 
 
 async def _upsert(conn: AsyncConnection, model: type[Base], rows: list[dict]) -> None:

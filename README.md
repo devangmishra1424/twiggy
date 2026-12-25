@@ -21,8 +21,9 @@ How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md). The challenge's brief,
 On the start page, choose one of four people. You get a new account of your own with their taste
 and a few past orders, and there is no form to fill in.
 
-To order with friends, put a dish into the cart, choose **Order together** and open the link in a
-private window or on a phone. Friends need no account.
+To order with friends, choose **Order together** in the cart, even an empty one, and open the link in
+a private window or on a phone. Friends need no account. With nothing in the cart yet, the first dish
+that anyone adds picks the restaurant for everyone.
 
 ### Test logins
 

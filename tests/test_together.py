@@ -547,8 +547,6 @@ async def test_no_link_to_food_that_can_no_longer_be_ordered(owner):
 
 async def test_sharing_an_empty_cart(http, owner, friend, run):
     asha = await owner()
-    message = await asha("POST", "/together", {}, fails="EMPTY_CART")
-    assert message == "Your cart is empty. Add a dish first, so that friends see the right menu."
     await asha("POST", "/together", {"restaurant_id": "R903"}, fails="RESTAURANT_CLOSED")
     await asha("POST", "/together", {"restaurant_id": "R905"}, fails="OUT_OF_AREA")
     await asha("POST", "/together", {"restaurant_id": "R000"}, fails="UNKNOWN_RESTAURANT")
@@ -573,6 +571,108 @@ async def test_sharing_an_empty_cart(http, owner, friend, run):
     await asha("POST", "/together", {"restaurant_id": "R901"})
     seen = await priya("GET", "/friend")
     assert seen["restaurant_name"] == "Masala Street 1" and who(seen) == {"Asha": {}, "Priya": {}}
+
+
+def where(view):
+    return view["restaurant_id"], view["restaurant_name"]
+
+
+async def test_a_link_before_anyone_knows_where_to_order_from(http, owner, friend):
+    asha = await owner()
+    shared = await asha("POST", "/together", {})
+    assert shared["is_open"] and where(shared) == (None, None) and who(shared) == {"Asha": {}}
+    invited = await Phone(http)("GET", f"/together/{shared['code']}")
+    assert (invited["restaurant_name"], invited["cuisine"]) == (None, None)
+
+    priya = await friend(shared["code"])
+    seen = await priya("GET", "/friend")
+    assert where(seen) == (None, None) and who(seen) == {"Asha": {}, "Priya": {}}
+    await priya("GET", "/friend/menu", fails="NO_PLACE_YET")
+    # What is open in Asha's city, the best rated first: R903 is closed, and R905 in Mumbai.
+    places = await priya("GET", "/friend/places")
+    assert [place["restaurant_id"] for place in places] == ["R901", "R902", "R904"]
+    assert places[1]["dishes"] == 2 and len(places[1]["best"]) == 2
+    menu = await priya("GET", "/friend/menu?restaurant_id=R902")
+    assert {dish["dish_id"] for dish in menu["dishes"]} == {"D9021", "D9022"}
+    message = await priya("GET", "/friend/menu?restaurant_id=R903", fails="NOT_IN_THIS_ORDER")
+    assert message == "Curry Palace 3 can't be part of Asha's order."
+    await priya("GET", "/friend/menu?restaurant_id=R905", fails="NOT_IN_THIS_ORDER")
+    await priya("GET", "/friend/menu?restaurant_id=R000", fails="UNKNOWN_RESTAURANT")
+    await priya.take("D9031", fails="NOT_IN_THIS_ORDER")
+    await priya.take("D9051", fails="NOT_IN_THIS_ORDER")
+    assert where(await priya("GET", "/friend")) == (None, None)
+
+    # The first dish picks the restaurant for everyone, also for the owner.
+    assert where(await priya.take("D9021")) == ("R902", "Dosa Junction 2")
+    assert await asha.cart() == {"D9021": 1}
+    ravi = await friend(shared["code"], name="Ravi")
+    message = await ravi.take("D9001", fails="DIFFERENT_RESTAURANT")
+    assert message == "This order is from Dosa Junction 2."
+    # With nothing left, anyone can pick again.
+    assert where(await priya.take("D9021", 0)) == (None, None)
+    assert where(await ravi.take("D9001")) == ("R901", "Masala Street 1")
+    await ravi.take("D9001", 0)
+    await asha.add("D9022")
+    assert where(await priya("GET", "/friend")) == ("R902", "Dosa Junction 2")
+
+    # Opening it again keeps it free, so it opens up when the cart is emptied.
+    await asha("DELETE", "/together")
+    again = await asha("POST", "/together", {})
+    assert again["code"] == shared["code"] and again["restaurant_id"] == "R902"
+    await asha.add("D9022", 0, mode="set")
+    assert where(await priya("GET", "/friend")) == (None, None)
+    # Shared from a restaurant's page, the link leads there.
+    assert (await asha("POST", "/together", {"restaurant_id": "R901"}))["restaurant_id"] == "R901"
+    assert where(await priya("GET", "/friend")) == ("R901", "Masala Street 1")
+
+    await priya.take("D9001")
+    await asha.order()
+    seen = await priya("GET", "/friend")
+    assert seen["state"] == "ordered" and where(seen) == ("R901", "Masala Street 1")
+
+
+async def test_two_friends_who_pick_at_once_get_one_restaurant(owner, friend):
+    asha = await owner()
+    code = (await asha("POST", "/together", {}))["code"]
+    priya, ravi = await friend(code), await friend(code, name="Ravi")
+
+    def pick(who, dish_id):
+        body = {"dish_id": dish_id, "quantity": 1}
+        return who._http.post("/api/friend/cart", json=body, headers=who.headers)
+
+    replies = await asyncio.gather(pick(priya, "D9021"), pick(ravi, "D9001"))
+    assert sorted(reply.status_code for reply in replies) == [200, 409]
+    picked = (await priya("GET", "/friend"))["restaurant_id"]
+    assert list(await asha.cart()) == [{"R901": "D9001", "R902": "D9021"}[picked]]
+
+
+async def test_without_friends_an_empty_cart_starts_over(owner):
+    asha = await owner()
+    first = await asha("POST", "/together", {"restaurant_id": "R902"})
+    assert first["restaurant_id"] == "R902"
+    again = await asha("POST", "/together", {})
+    assert again["code"] == first["code"] and again["restaurant_id"] is None
+
+
+async def test_an_old_database_takes_a_link_without_a_restaurant(owner):
+    from sqlalchemy import inspect
+
+    from app import db, seed
+
+    async with db.engine().begin() as conn:
+        if conn.dialect.name != "postgresql":
+            pytest.skip("only a kept database has tables from before")
+        # As it was, with every link leading somewhere.
+        fill = "UPDATE shared_carts SET restaurant_id = 'R901' WHERE restaurant_id IS NULL"
+        await conn.exec_driver_sql(fill)
+        await conn.exec_driver_sql(
+            "ALTER TABLE shared_carts ALTER COLUMN restaurant_id SET NOT NULL"
+        )
+        await seed.upgrade(conn)
+        columns = await conn.run_sync(lambda sync: inspect(sync).get_columns("shared_carts"))
+    assert next(c for c in columns if c["name"] == "restaurant_id")["nullable"]
+    asha = await owner()
+    assert (await asha("POST", "/together", {}))["restaurant_id"] is None
 
 
 async def test_changing_an_order_gives_the_names_back(table):

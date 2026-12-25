@@ -1,17 +1,20 @@
+import { ChevronLeft, Plus } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
 import { ApiError } from "../api/client";
-import type { CartLine, FriendView } from "../api/types";
+import type { CartLine, CatalogueDish, FriendView } from "../api/types";
 import { LoadingDishes } from "../dishes/DishCard";
 import { Menu } from "../dishes/Menu";
 import { isOver } from "../orders/live";
 import { Road } from "../orders/Road";
 import { Bar } from "../together/Bar";
+import { Face } from "../together/Faces";
 import {
   portionsNow,
   useChoose,
   useFriendMenu,
+  useFriendPlaces,
   useFriendView,
   useInvitation,
   useLeave,
@@ -20,7 +23,9 @@ import {
 import { FriendCard } from "../together/FriendCard";
 import { JoinForm } from "../together/JoinForm";
 import { MyRules } from "../together/MyRules";
+import { PlacePicker } from "../together/PlacePicker";
 import { Places, SameForMe } from "../together/Places";
+import { PlaceSign } from "../together/PlaceSign";
 import { AskFirst } from "../ui/AskFirst";
 import { Button } from "../ui/Button";
 import { headline, rupees, stageOf, timeOf } from "../ui/format";
@@ -120,14 +125,9 @@ function Invited({ code, wasTakenOff, onJoined }: InvitedProps) {
     <Frame
       top={
         <>
-          <Title>
-            {host} is ordering from {place}
-          </Title>
-          {state === "open" && (
-            <p className="mt-1 text-lg text-leaf-200">
-              Choose what you want. It lands in the same order, and {host} places it for everyone.
-            </p>
-          )}
+          <Title>{place ? `${host} is ordering from ${place}` : `Order with ${host}`}</Title>
+          {state === "open" && <Seats host={host} />}
+          {state === "open" && !place && <PlaceSign name={null} className="mt-3" />}
         </>
       }
     >
@@ -138,7 +138,7 @@ function Invited({ code, wasTakenOff, onJoined }: InvitedProps) {
               You are not on the list any more. If that was a mistake, just join again.
             </p>
           )}
-          <JoinForm code={code} host={host} onJoined={onJoined} />
+          <JoinForm code={code} host={host} isFree={!place} onJoined={onJoined} />
         </div>
       ) : (
         <Empty
@@ -160,6 +160,21 @@ function Invited({ code, wasTakenOff, onJoined }: InvitedProps) {
   );
 }
 
+/** The host's seat, and the one that is waiting for whoever has the link. */
+const Seats = ({ host }: { host: string }) => (
+  <p className="mt-3 flex items-center gap-3 text-lg text-leaf-100">
+    <Face person={{ name: host, is_you: false, is_done: false, dishes: [], total: 0 }} />
+    <span className="h-px w-6 shrink-0 bg-white/40" aria-hidden />
+    <span
+      className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-white/70"
+      aria-hidden
+    >
+      <Plus className="size-4" />
+    </span>
+    <span>{host} places the order for everyone</span>
+  </p>
+);
+
 interface SeatedProps {
   seat: string;
   onGone: (isTheirWish: boolean) => void;
@@ -168,7 +183,10 @@ interface SeatedProps {
 function Seated({ seat, onGone }: SeatedProps) {
   const { data: view, error, refetch } = useFriendView(seat);
   const choose = useChoose(seat);
-  const menu = useFriendMenu(seat, view);
+  // The menu that is looked at while nobody has picked a restaurant.
+  const [looking, setLooking] = useState<string | null>(null);
+  const menu = useFriendMenu(seat, view, looking);
+  const places = useFriendPlaces(seat, view);
   const isGone = error instanceof ApiError && error.code === "NOT_JOINED";
   useEffect(() => {
     if (isGone) onGone(false);
@@ -192,7 +210,13 @@ function Seated({ seat, onGone }: SeatedProps) {
   }
 
   const isOpen = view.state === "open";
-  const menuNow = isOpen ? menu.data : undefined;
+  const isFree = view.restaurant_id === null;
+  const looked = places.data?.find((place) => place.restaurant_id === looking);
+  const menuNow = isOpen && (!isFree || looking) ? menu.data : undefined;
+  const look = (restaurantId: string | null) => {
+    setLooking(restaurantId);
+    window.scrollTo(0, 0);
+  };
   const possible = new Set(menuNow?.flatMap((dish) => (dish.blocked ? [] : dish.dish_id)));
   const take = ({ dish_id }: CartLine) =>
     choose({ dish_id, quantity: portionsNow(seat, dish_id) + 1 });
@@ -214,19 +238,42 @@ function Seated({ seat, onGone }: SeatedProps) {
     >
       {isOpen ? (
         <>
-          {menu.data ? (
-            <Menu
-              dishes={menu.data}
-              cuisine={view.cuisine}
-              nothing={`Nothing on this menu fits both your food and ${view.host}'s order.`}
-              renderCard={(dish) => <FriendCard key={dish.dish_id} dish={dish} seat={seat} />}
-            />
-          ) : menu.error ? (
-            <Problem error={menu.error} onRetry={menu.refetch} />
+          {isFree && !looking ? (
+            places.data ? (
+              <PlacePicker places={places.data} onLook={look} />
+            ) : places.error ? (
+              <Problem error={places.error} onRetry={places.refetch} />
+            ) : (
+              <Loading>
+                <LoadingDishes />
+              </Loading>
+            )
           ) : (
-            <Loading>
-              <LoadingDishes />
-            </Loading>
+            <>
+              {isFree && (
+                <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <Button onClick={() => look(null)}>
+                    <ChevronLeft className="size-4" aria-hidden />
+                    All restaurants
+                  </Button>
+                  {looked && <p className="font-display text-xl font-bold">{looked.name}</p>}
+                </div>
+              )}
+              {menuNow ? (
+                <FriendMenu
+                  seat={seat}
+                  host={view.host}
+                  dishes={menuNow}
+                  cuisine={view.cuisine ?? looked?.cuisine ?? ""}
+                />
+              ) : menu.error ? (
+                <Problem error={menu.error} onRetry={menu.refetch} />
+              ) : (
+                <Loading>
+                  <LoadingDishes />
+                </Loading>
+              )}
+            </>
           )}
           <Leave seat={seat} view={view} onLeft={() => onGone(true)} />
           <Bar seat={seat} view={view} />
@@ -237,6 +284,22 @@ function Seated({ seat, onGone }: SeatedProps) {
     </Frame>
   );
 }
+
+interface FriendMenuProps {
+  seat: string;
+  host: string;
+  dishes: CatalogueDish[];
+  cuisine: string;
+}
+
+const FriendMenu = ({ seat, host, dishes, cuisine }: FriendMenuProps) => (
+  <Menu
+    dishes={dishes}
+    cuisine={cuisine}
+    nothing={`Nothing on this menu fits both your food and ${host}'s order.`}
+    renderCard={(dish) => <FriendCard key={dish.dish_id} dish={dish} seat={seat} />}
+  />
+);
 
 function Heading({ view }: { view: FriendView }) {
   const { host, restaurant_name: place, order, people } = view;
@@ -257,10 +320,10 @@ function Heading({ view }: { view: FriendView }) {
   return (
     <div className="mb-4">
       <Title>Eating with {host}</Title>
-      <p className="mt-1 flex flex-wrap gap-x-4 text-leaf-200">
-        <span>
-          {place}, {view.cuisine}
-        </span>
+      {(place || view.state === "open") && (
+        <PlaceSign name={place} cuisine={view.cuisine} className="mt-3" />
+      )}
+      <p className="mt-2 flex flex-wrap gap-x-4 text-leaf-200">
         {view.state === "open" && <span>Open until {timeOf(view.open_until)}</span>}
         {people.length > 0 && <span>{rupees(view.total)} in all</span>}
       </p>

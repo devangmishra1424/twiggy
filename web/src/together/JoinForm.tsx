@@ -24,10 +24,12 @@ function fromLastTime(): Joining | null {
 interface Props {
   code: string;
   host: string;
+  /** Nobody has picked a restaurant yet, so there is no menu to see. */
+  isFree: boolean;
   onJoined: (seat: string) => void;
 }
 
-export function JoinForm({ code, host, onJoined }: Props) {
+export function JoinForm({ code, host, isFree, onJoined }: Props) {
   const { data: me } = useMe();
   const [typed, setTyped] = useState<Partial<Joining>>(() => fromLastTime() ?? {});
   const isOwner = me?.name.split(" ")[0] === host;
@@ -80,7 +82,7 @@ export function JoinForm({ code, host, onJoined }: Props) {
       )}
       <div>
         <Button type="submit" look="main" busy={joining.isPending} className="w-full sm:w-auto">
-          Join and see the menu
+          {isFree ? "Join and see restaurants" : "Join and see the menu"}
         </Button>
         <p className="mt-3 text-sm text-muted">
           Nobody is told what you can&apos;t eat, not even {host}.
