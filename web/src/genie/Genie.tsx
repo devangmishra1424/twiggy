@@ -4,15 +4,21 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { queries, useIdeas, useMe } from "../api/queries";
 import type { ChatEvent, ChatLine } from "../api/types";
 import lamp from "../assets/3d/lamp.webp";
+import { AskBar } from "../ask/AskBar";
 import { DIETS, listed } from "../ui/format";
 import { Problem } from "../ui/States";
 import { ask, startNewChat, useChat } from "./chat";
 import { Lamp, Smoke } from "./Lamp";
 import { Message } from "./Message";
-import { Say } from "./Say";
 import { aloud, canSpeak, hush, read, whileOnScreen } from "./speak";
 
-export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
+interface Props {
+  heading?: "h1" | "h2";
+  /** On its own page. Elsewhere the one bar of the page talks to Genie. */
+  withInput?: boolean;
+}
+
+export function Genie({ heading: Heading = "h2", withInput = false }: Props) {
   const { data: chat, error, refetch } = useChat();
   const isAnswering = chat?.answering ?? false;
   const messages = chat?.lines.length ?? 0;
@@ -131,7 +137,7 @@ export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
         </div>
       </div>
 
-      <Say isAnswering={isAnswering} />
+      {withInput && <AskBar place="chat" />}
     </section>
   );
 }

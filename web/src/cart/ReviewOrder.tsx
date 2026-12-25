@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router";
 
 import { ApiError, call } from "../api/client";
 import { queries, showOrder, useCart, useTogether } from "../api/queries";
-import type { CartLine, Person, PlacedOrder, Preview } from "../api/types";
+import type { Person, PlacedOrder, Preview } from "../api/types";
 import { Photo } from "../art/Photo";
 import { ForWhom } from "../together/ForWhom";
 import { Button } from "../ui/Button";
@@ -14,18 +14,12 @@ import { listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Problem } from "../ui/States";
 import { shower } from "../ui/motion";
-import { IN_TURN } from "./change";
+import { IN_TURN, isSame } from "./change";
 
 /** The same id can be sent again. */
 const canRepeat = (error: Error) => !(error instanceof ApiError) || error.isTemporary;
 
 /** Whether both have the same portions of the same dishes. */
-const isSame = (one: CartLine[], other: CartLine[]) =>
-  one.length === other.length &&
-  one.every((line) =>
-    other.some((dish) => dish.dish_id === line.dish_id && dish.quantity === line.quantity),
-  );
-
 interface Props {
   /** What a past order had, and this one can't have. */
   leftOut: string[];

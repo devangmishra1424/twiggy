@@ -44,13 +44,33 @@ export class User {
       .toSorted((a, b) => a.price - b.price);
   }
 
-  /** The cart and Genie stand beside every page, or have a tab of their own on a phone. */
+  /** The cart and Genie stand beside every page, or have a tab of their own on a phone. Beside a
+   * page, the cart is brief until it is opened. */
   async open(what: "Cart" | "Genie") {
-    if (this.isPhone) await this.page.getByRole("link", { name: what }).last().click();
+    if (this.isPhone) {
+      await this.page.getByRole("link", { name: what }).last().click();
+      if (what === "Genie") await expect(this.page.getByLabel("Message to Genie")).toBeVisible();
+    } else if (what === "Cart") {
+      const panel = this.cartPanel;
+      const brief = panel.getByRole("button", { name: /Show your cart/ });
+      const whole = panel.getByRole("button", { name: "Empty the cart" });
+      if (!(await this.cart()).items.length) return;
+      await expect(brief.or(whole).first()).toBeVisible();
+      if (await brief.count()) await brief.click();
+    }
   }
+  /** Into Genie's own box on its page, or elsewhere into the one bar, sent to Genie. */
   async say(text: string) {
-    await this.page.getByLabel("Message to Genie").fill(text);
-    await this.page.getByLabel("Message to Genie").press("Enter");
+    const own = this.page.getByLabel("Message to Genie");
+    const bar = this.page.getByLabel("Search for food, or ask Genie");
+    await expect(own.or(bar).first()).toBeVisible();
+    if (await own.count()) {
+      await own.fill(text);
+      await own.press("Enter");
+    } else {
+      await bar.fill(text);
+      await this.page.getByRole("search").getByRole("button", { name: "Ask Genie" }).click();
+    }
     await this.said(text);
   }
   /** Waits until this stands in the chat as the user's own words, typed or from a button. */

@@ -102,7 +102,7 @@ test("choices are read from their beginning, and stay where someone scrolls to",
   await expect((await user.answer()).getByRole("button", { name: /^Yes, order/ })).toBeInViewport();
 });
 
-test("the question stays in view when the cart above it grows", async ({
+test("a growing cart neither squeezes Genie nor hides its question", async ({
   logIn,
   page,
   isMobile,
@@ -123,8 +123,12 @@ test("the question stays in view when the cart above it grows", async ({
     await user.card(dish).getByRole("button", { name: "Add" }).click();
     await expect(user.cartPanel).toContainText(dish.name);
   }
-  expect(await height()).toBeLessThan(before);
-  await expect(yes).toBeInViewport({ ratio: 1 });
+  expect(await height()).toBe(before);
+  // The yes was for the cart as it was, so it makes way for another look at it.
+  await expect(yes).toHaveCount(0);
+  const card = await user.answer();
+  await expect(card).toContainText("Your cart has changed since");
+  await expect(card.getByRole("button", { name: /^Review order/ })).toBeInViewport({ ratio: 1 });
 });
 
 test("the question stays in view when the keyboard of a phone opens", async ({ logIn, page }) => {

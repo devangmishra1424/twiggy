@@ -1,9 +1,9 @@
-import { Plus, ShoppingBag, Trash2, UsersRound } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, ShoppingBag, Trash2, UsersRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { useCart, useTogether } from "../api/queries";
-import type { Cart, CartLine, Person } from "../api/types";
+import type { Cart, CartLine, Person, Together } from "../api/types";
 import { Photo } from "../art/Photo";
 import { DishLink } from "../dishes/DishLink";
 import { ForWhom } from "../together/ForWhom";
@@ -19,10 +19,14 @@ import { reviewing, useCartChange } from "./change";
 interface Props {
   /** Beside another page, where it has less room and needs a heading. */
   isAside?: boolean;
+  /** Under Genie there is only room for the gist, until it is opened. */
+  isBrief?: boolean;
+  onShow?: () => void;
+  onHide?: () => void;
 }
 
 /** The same cart that Genie and every MCP client work on. */
-export function CartPanel({ isAside = false }: Props) {
+export function CartPanel({ isAside = false, isBrief = false, onShow, onHide }: Props) {
   const { data: cart, error, refetch } = useCart();
   const together = useTogether();
   const share = useShare();
@@ -77,6 +81,8 @@ export function CartPanel({ isAside = false }: Props) {
             </div>
           )}
         </>
+      ) : isBrief ? (
+        <Brief cart={cart} together={together} onShow={onShow!} />
       ) : (
         <>
           <header className="flex items-start gap-3 pt-3 pr-3 pl-5">
@@ -122,6 +128,17 @@ export function CartPanel({ isAside = false }: Props) {
             >
               <Trash2 className="size-4" aria-hidden />
             </button>
+            {onHide && (
+              <button
+                type="button"
+                aria-label="Hide the cart"
+                title="Hide the cart"
+                onClick={onHide}
+                className="rounded-full p-2 text-muted hover:bg-tint"
+              >
+                <ChevronDown className="size-4" aria-hidden />
+              </button>
+            )}
           </header>
           {together && <Strip together={together} />}
           <Lines cart={cart} people={together?.people} />
@@ -129,6 +146,64 @@ export function CartPanel({ isAside = false }: Props) {
         </>
       )}
     </section>
+  );
+}
+
+interface BriefProps {
+  cart: Cart;
+  together?: Together | null;
+  onShow: () => void;
+}
+
+/** What is in the cart, what it costs, and the way on. */
+function Brief({ cart, together, onShow }: BriefProps) {
+  const names = cart.items
+    .map(({ name, quantity }) => (quantity > 1 ? `${quantity} x ${name}` : name))
+    .join(", ");
+  const portions = cart.items.reduce((sum, line) => sum + line.quantity, 0);
+  return (
+    <>
+      {together && <Strip together={together} />}
+      <div className="flex items-center gap-2 p-2">
+        <button
+          type="button"
+          onClick={onShow}
+          aria-expanded={false}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1.5 text-left hover:bg-wash"
+        >
+          <span className="flex shrink-0 -space-x-4">
+            {cart.items.slice(0, 2).map((line) => (
+              <Photo
+                key={line.dish_id}
+                name={line.name}
+                className="size-10 rounded-full ring-2 ring-surface"
+              />
+            ))}
+          </span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="sr-only">Show your cart: </span>
+            <span className="block truncate text-sm font-semibold">{names}</span>
+            <span className="block truncate text-sm text-muted tabular-nums">
+              <strong className="text-ink">{rupees(cart.total)}</strong>,{" "}
+              {count(portions, "portion")}
+            </span>
+          </span>
+          <ChevronUp className="size-5 shrink-0 text-muted" aria-hidden />
+        </button>
+        <Button
+          look="main"
+          className="shrink-0 !px-4"
+          onClick={() => reviewing.set({ leftOut: [] })}
+        >
+          Review order
+        </Button>
+      </div>
+      {cart.note && (
+        <p className="mx-2 mb-2 line-clamp-2 rounded-xl bg-warm px-3 py-1.5 text-sm leading-snug text-on-warm">
+          {cart.note}
+        </p>
+      )}
+    </>
   );
 }
 

@@ -40,6 +40,7 @@ test("ideas while typing", async ({ logIn, page }) => {
   await ideas.filter({ hasText: "Chaat Hub 1" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chaat Hub 1");
   await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Good");
 
   // Words that begin nothing on a menu are still something that Genie understands.
   await box.fill("surprise me");

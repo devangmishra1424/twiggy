@@ -7,11 +7,22 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
+import { useEffect, useRef, useLayoutEffect } from "react";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useSearchParams,
+} from "react-router";
 
 import { useCart, useMe } from "./api/queries";
+import { AskBar } from "./ask/AskBar";
+import { followAddress } from "./ask/search";
+import { skyBar } from "./ask/where";
 import { CartDialogs } from "./cart/CartDialogs";
+import { CartDock } from "./cart/CartDock";
 import { CartPanel } from "./cart/CartPanel";
 import { useLiveCart } from "./cart/live";
 import { CompareTray } from "./compare/Compare";
@@ -47,13 +58,17 @@ export function Shell() {
           <Outlet />
         </main>
         {isWide && (
-          <aside className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col gap-3 px-3 pb-3 [container-type:size]">
-            {pathname !== "/cart" && (
-              <div className="flex max-h-1/2 shrink-0 flex-col">
+          <aside className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col gap-3 p-3 [container-type:size]">
+            {pathname === "/genie" ? (
+              <div className="flex max-h-full flex-col">
                 <CartPanel isAside />
               </div>
+            ) : (
+              <>
+                <Genie />
+                {pathname !== "/cart" && <CartDock />}
+              </>
             )}
-            {pathname !== "/genie" && <Genie />}
           </aside>
         )}
       </div>
@@ -89,21 +104,31 @@ function useCartHop() {
 
 function Header({ isWide }: { isWide: boolean }) {
   const { data: me } = useMe();
+  const { pathname } = useLocation();
+  const [address] = useSearchParams();
+  const isBarPassed = skyBar.use() === false;
+  const words = pathname === "/" ? (address.get("q") ?? "") : "";
+  useLayoutEffect(() => followAddress(words), [words]);
+  // The one bar stands here wherever the sky's bar doesn't. Genie's own page has it at the foot.
+  const hasBar = pathname === "/" ? isBarPassed : isWide && pathname !== "/genie";
+  const isRoomy = isWide || !hasBar; // on a phone the bar takes the header for itself
   return (
     <header
       data-masthead
       className="sticky top-0 z-30 border-b border-line bg-surface/92 backdrop-blur-md"
     >
       <div className="mx-auto flex h-16 max-w-[110rem] items-center gap-2 px-4 sm:px-7">
-        <Link
-          to="/"
-          viewTransition
-          className="mr-4 flex items-center gap-2 font-display text-2xl font-extrabold text-brand-deep"
-        >
-          <Logo /> Twiggy
-        </Link>
+        {isRoomy && (
+          <Link
+            to="/"
+            viewTransition
+            className="mr-2 flex shrink-0 items-center gap-2 font-display text-2xl font-extrabold text-brand-deep xl:mr-4"
+          >
+            <Logo /> Twiggy
+          </Link>
+        )}
         {isWide && (
-          <nav aria-label="Pages" className="flex gap-1">
+          <nav aria-label="Pages" className="flex shrink-0 gap-1">
             {[
               { to: "/", name: "Explore" },
               { to: "/plan", name: "Plan a meal" },
@@ -116,7 +141,7 @@ function Header({ isWide }: { isWide: boolean }) {
                 end={to === "/"}
                 viewTransition
                 className={({ isActive }) =>
-                  `rounded-full px-4 py-2 font-semibold transition ${isActive ? "bg-tint text-brand-deep" : "text-muted hover:bg-wash hover:text-ink"}`
+                  `rounded-full px-3 py-2 font-semibold whitespace-nowrap transition xl:px-4 ${isActive ? "bg-tint text-brand-deep" : "text-muted hover:bg-wash hover:text-ink"}`
                 }
               >
                 {name}
@@ -124,27 +149,38 @@ function Header({ isWide }: { isWide: boolean }) {
             ))}
           </nav>
         )}
-        <div className="ml-auto">
-          <SkyButton />
-        </div>
-        {me && (
-          <Link
-            to="/profile"
-            viewTransition
-            className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1 pl-3 hover:bg-wash"
-          >
-            <MapPin className="size-4 shrink-0 text-leaf-600" aria-hidden />
-            <span className="min-w-0 truncate text-sm font-semibold">
-              <span className="sr-only">Your profile. Delivering to </span>
-              {me.address}
-            </span>
-            <span
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-turmeric-400 font-display text-lg font-bold text-on-accent"
-              aria-hidden
-            >
-              {me.name[0]?.toUpperCase()}
-            </span>
-          </Link>
+        {hasBar && (
+          <search className="mx-auto block w-full max-w-md min-w-0 animate-rise">
+            <AskBar place="header" words={words} />
+          </search>
+        )}
+        {isRoomy && (
+          <>
+            <div className="ml-auto">
+              <SkyButton />
+            </div>
+            {me && (
+              <Link
+                to="/profile"
+                viewTransition
+                className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1 pl-3 hover:bg-wash"
+              >
+                <MapPin className="size-4 shrink-0 text-leaf-600" aria-hidden />
+                <span
+                  className={`min-w-0 truncate text-sm font-semibold ${hasBar ? "max-xl:sr-only" : ""}`}
+                >
+                  <span className="sr-only">Your profile. Delivering to </span>
+                  {me.address}
+                </span>
+                <span
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-turmeric-400 font-display text-lg font-bold text-on-accent"
+                  aria-hidden
+                >
+                  {me.name[0]?.toUpperCase()}
+                </span>
+              </Link>
+            )}
+          </>
         )}
       </div>
     </header>

@@ -1,14 +1,18 @@
 import { MapPin } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useCatalogue, useDishSearch, useIdeas, useMe, useOrders } from "../api/queries";
+import { AskBar } from "../ask/AskBar";
+import { useSearch } from "../ask/search";
+import { seeTheSky, skyBar } from "../ask/where";
 import type { Profile } from "../api/types";
 import lamp from "../assets/3d/lamp.webp";
 import { DishArt } from "../art/DishArt";
 import { Leaf } from "../art/Leaf";
 import { LoadingDishes } from "../dishes/DishCard";
 import { Results } from "../dishes/Results";
-import { SearchBox } from "../dishes/SearchBox";
+import { TryThis } from "../dishes/TryThis";
 import { useSky, type Sky } from "../sky/sky";
 import { SkyScene } from "../sky/SkyScene";
 import { OrderAgain } from "../orders/Again";
@@ -67,8 +71,9 @@ export function Explore() {
   );
 }
 
-/** The greeting, and one box that searches or asks Genie. The lamp stands beside it. */
+/** The greeting, and the one bar that searches or asks Genie. The lamp stands beside it. */
 function Hero({ me, words }: { me?: Profile; words: string }) {
+  const { search } = useSearch();
   return (
     <section
       aria-label="Find food"
@@ -85,11 +90,24 @@ function Hero({ me, words }: { me?: Profile; words: string }) {
       )}
       <div className="relative">
         <Greeting me={me} isSmall={Boolean(words)} />
-        <div className={words ? "" : "sm:max-w-[68%]"}>
-          <SearchBox words={words} />
-        </div>
+        <search className={`block ${words ? "" : "sm:max-w-[68%]"}`}>
+          <HeroBar words={words} />
+          {!words && <TryThis search={search} />}
+        </search>
       </div>
     </section>
+  );
+}
+
+/** Scrolled past, the bar moves up into the header, and its place stays here. */
+function HeroBar({ words }: { words: string }) {
+  const place = useRef<HTMLDivElement>(null);
+  const isShown = skyBar.use() !== false;
+  useEffect(() => seeTheSky(place.current!), []);
+  return (
+    <div ref={place} className="min-h-14">
+      {isShown && <AskBar place="sky" words={words} />}
+    </div>
   );
 }
 

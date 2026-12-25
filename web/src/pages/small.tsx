@@ -18,7 +18,7 @@ export function GeniePage() {
   useTitle("Genie");
   return (
     <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-4 max-lg:-mb-44 max-lg:sm:-mx-7 max-lg:sm:-mt-6 lg:h-[calc(100dvh-7.5rem)]">
-      <Genie heading="h1" />
+      <Genie heading="h1" withInput />
     </div>
   );
 }

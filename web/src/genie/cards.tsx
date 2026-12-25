@@ -8,6 +8,7 @@ import type { CardDish, Order, Person, PlanChoice, PlannedDish, Preview } from "
 import { DishArt } from "../art/DishArt";
 import { Photo } from "../art/Photo";
 import { Leaf } from "../art/Leaf";
+import { isSame, reviewing } from "../cart/change";
 import { Receipt } from "../cart/ReviewOrder";
 import { isWarning } from "../dishes/DishFrame";
 import { DishLink } from "../dishes/DishLink";
@@ -88,7 +89,7 @@ export function DishChoices({ dishes, isNear, canChoose, order }: DishesProps) {
                   )}
                   <p className="mt-auto flex items-center justify-between gap-2 pt-1 text-sm text-muted">
                     <strong className="text-ink">{rupees(dish.price)}</strong>
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <Clock className="size-3.5" aria-hidden />
                       {dish.eta_minutes} min
                     </span>
@@ -228,6 +229,10 @@ const OnALeaf = ({ dishes }: { dishes: PlannedDish[] }) => (
 /** The buttons only say yes or no for the person. The server reads the word and decides. */
 export function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswer: boolean }) {
   const together = useTogether();
+  const { data: cart } = useCart();
+  // A yes is for the cart as it was shown. Once that has changed, it needs another look.
+  if (canAnswer && cart && !isSame(preview.items, cart.items))
+    return <Outdated preview={preview} total={cart.items.length ? cart.total : null} />;
   return (
     <div data-preview className="animate-rise rounded-2xl bg-surface p-4 text-ink">
       <Receipt preview={preview} people={canAnswer ? together?.people : undefined} />
@@ -245,6 +250,22 @@ export function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswe
         </div>
       )}
       {canAnswer && !preview.is_second_check && <QuickChanges />}
+    </div>
+  );
+}
+
+function Outdated({ preview, total }: { preview: Preview; total: number | null }) {
+  return (
+    <div data-preview className="animate-rise rounded-2xl bg-surface p-4 text-ink">
+      <div className="opacity-60">
+        <Receipt preview={preview} />
+      </div>
+      <p className="mt-3 font-semibold">Your cart has changed since.</p>
+      {total !== null && (
+        <Button look="main" className="mt-3 w-full" onClick={() => reviewing.set({ leftOut: [] })}>
+          Review order for {rupees(total)}
+        </Button>
+      )}
     </div>
   );
 }

@@ -279,6 +279,7 @@ test("friends first, and then the food", async ({ logIn, page, friend }) => {
   await window.getByRole("button", { name: "Close", exact: true }).click();
   await join(friend, link, "Priya");
   await add(friend, dish!);
+  await expect(bar(friend)).toContainText("1 portion for you"); // the server has it
   await user.open("Cart");
   await expect(user.cartPanel).toContainText(`${dish!.name}For Priya`);
 });
