@@ -57,7 +57,7 @@ export function Spice({ level }: { level: number }) {
 
 export function Rating({ value }: { value: number }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-leaf-100 px-1.5 text-sm font-semibold text-leaf-700">
+    <span className="inline-flex items-center gap-1 rounded-md bg-tint px-1.5 text-sm font-semibold text-brand">
       <Star className="size-3 fill-current" aria-hidden />
       <span className="sr-only">Rating</span>
       {value.toFixed(1)}

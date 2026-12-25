@@ -2,11 +2,11 @@ import { LoaderCircle } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
 
 const LOOKS = {
-  main: "bg-turmeric-400 text-ink hover:bg-turmeric-300 shadow-card",
+  main: "bg-turmeric-400 text-on-accent hover:bg-turmeric-300 shadow-card",
   leaf: "bg-leaf-600 text-white hover:bg-leaf-700",
-  line: "border border-line bg-white text-ink hover:border-leaf-500",
-  quiet: "text-leaf-700 hover:bg-leaf-100",
-  danger: "border border-chilli-600/40 bg-white text-chilli-600 hover:bg-chilli-50",
+  line: "border border-line bg-surface text-ink hover:border-leaf-500",
+  quiet: "text-brand hover:bg-tint",
+  danger: "border border-chilli-600/40 bg-surface text-danger hover:bg-alert",
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

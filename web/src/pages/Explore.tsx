@@ -9,6 +9,8 @@ import { Leaf } from "../art/Leaf";
 import { LoadingDishes } from "../dishes/DishCard";
 import { Results } from "../dishes/Results";
 import { SearchBox } from "../dishes/SearchBox";
+import { useSky, type Sky } from "../sky/sky";
+import { SkyScene } from "../sky/SkyScene";
 import { OrderAgain } from "../orders/Again";
 import { Underway } from "../orders/Underway";
 import { DIETS, hourNow, listed, rupees } from "../ui/format";
@@ -43,7 +45,7 @@ export function Explore() {
           />
           {!words && <PlanAMeal />}
           <p className="mt-10 text-center text-sm text-muted">
-            <Link to="/photos" className="underline underline-offset-2 hover:text-leaf-700">
+            <Link to="/photos" className="underline underline-offset-2 hover:text-brand">
               Photo credits
             </Link>
           </p>
@@ -70,22 +72,17 @@ function Hero({ me, words }: { me?: Profile; words: string }) {
   return (
     <section
       aria-label="Find food"
-      className={`relative z-10 mb-6 rounded-[2rem] bg-leaf-950 px-5 text-white shadow-card sm:px-8 ${words ? "py-4 sm:py-5" : "py-6 sm:py-8"}`}
+      className={`bg-sky relative z-10 mb-6 rounded-[2rem] px-5 text-white shadow-card sm:px-8 ${words ? "py-4 sm:py-5" : "py-6 sm:py-9"}`}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]"
-      >
-        <div className="absolute -top-24 -right-16 size-96 rounded-full bg-[radial-gradient(closest-side,rgb(255_180_60/0.28),transparent)]" />
-        <div className="absolute -bottom-40 left-1/4 size-96 rounded-full bg-[radial-gradient(closest-side,rgb(59_143_90/0.35),transparent)]" />
-        {!words && (
-          <img
-            src={lamp}
-            alt=""
-            className="absolute top-4 right-1 w-24 animate-float sm:top-6 sm:right-4 sm:w-56 xl:right-10 xl:w-72"
-          />
-        )}
-      </div>
+      <SkyScene />
+      {!words && (
+        <img
+          src={lamp}
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute right-4 bottom-8 hidden w-44 animate-float drop-shadow-[0_10px_18px_rgb(255_190_70/0.25)] sm:block xl:right-8 xl:w-56"
+        />
+      )}
       <div className="relative">
         <Greeting me={me} isSmall={Boolean(words)} />
         <div className={words ? "" : "sm:max-w-[68%]"}>
@@ -119,15 +116,25 @@ const PlanAMeal = () => (
   </Link>
 );
 
-function partOfDay() {
+/** Of the hour in India, or of the sky that the user has held, so that the two agree. */
+function partOfDay({ isHeld, phase }: Sky) {
+  if (isHeld) return HELD_PARTS[phase];
   const hour = hourNow();
   if (hour < 5) return "night";
   if (hour < 12) return "morning";
   return hour < 17 ? "afternoon" : "evening";
 }
 
+const HELD_PARTS = {
+  dawn: "morning",
+  day: "afternoon",
+  golden: "evening",
+  dusk: "evening",
+  night: "night",
+};
+
 function Greeting({ me, isSmall }: { me?: Profile; isSmall: boolean }) {
-  const part = partOfDay();
+  const part = partOfDay(useSky());
   return (
     <header className={`flex flex-col gap-1.5 ${isSmall ? "mb-3" : "mb-5 max-sm:pr-20"}`}>
       <h1
@@ -139,7 +146,7 @@ function Greeting({ me, isSmall }: { me?: Profile; isSmall: boolean }) {
       {me ? (
         <Link
           to="/profile"
-          className="flex w-fit gap-1.5 text-sm text-leaf-200 underline-offset-2 hover:text-white hover:underline"
+          className="flex w-fit gap-1.5 text-sm text-white/80 underline-offset-2 hover:text-white hover:underline"
         >
           <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>

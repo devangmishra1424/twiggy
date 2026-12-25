@@ -61,7 +61,8 @@ export function DishChoices({ dishes, isNear, canChoose, order }: DishesProps) {
             return (
               <li
                 key={dish.dish_id}
-                className={`relative flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white text-ink ${isCompact ? "w-30" : "w-46"} ${isTaken ? "ring-3 ring-turmeric-400 ring-inset" : ""}`}
+                data-dish
+                className={`relative flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface text-ink ${isCompact ? "w-30" : "w-46"} ${isTaken ? "ring-3 ring-turmeric-400 ring-inset" : ""}`}
               >
                 <div className="relative">
                   <Photo name={dish.name} className={isCompact ? "h-19" : "h-30"} />
@@ -78,6 +79,7 @@ export function DishChoices({ dishes, isNear, canChoose, order }: DishesProps) {
                   </p>
                   {!isCompact && (
                     <Link
+                      viewTransition
                       to={`/restaurants/${dish.restaurant_id}`}
                       className="truncate text-sm text-muted hover:underline"
                     >
@@ -96,7 +98,7 @@ export function DishChoices({ dishes, isNear, canChoose, order }: DishesProps) {
                       <Spice level={dish.spice_level} />
                       {dish.why?.[0] && (
                         <p
-                          className={`line-clamp-2 text-sm font-semibold ${isWarning(dish.why[0]) ? "text-turmeric-800" : "text-leaf-700"}`}
+                          className={`line-clamp-2 text-sm font-semibold ${isWarning(dish.why[0]) ? "text-on-warm" : "text-brand"}`}
                         >
                           {dish.why[0]}
                         </p>
@@ -114,7 +116,7 @@ export function DishChoices({ dishes, isNear, canChoose, order }: DishesProps) {
 }
 
 const InOrder = () => (
-  <span className="absolute top-1.5 right-1.5 flex animate-pop items-center gap-1 rounded-full bg-turmeric-400 px-2 py-0.5 text-xs font-bold text-ink">
+  <span className="absolute top-1.5 right-1.5 flex animate-pop items-center gap-1 rounded-full bg-turmeric-400 px-2 py-0.5 text-xs font-bold text-on-accent">
     <Check className="size-3" aria-hidden />
     <span>
       In <span className="sr-only">your </span>order
@@ -127,7 +129,7 @@ const Choose = ({ what, onClick }: { what: string; onClick: () => void }) => (
     type="button"
     aria-label={`Choose ${what}`}
     onClick={onClick}
-    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-ink shadow-lift transition hover:bg-turmeric-300 active:scale-95"
+    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-on-accent shadow-lift transition hover:bg-turmeric-300 active:scale-95"
   >
     <Plus className="size-5" aria-hidden />
   </button>
@@ -151,7 +153,7 @@ export function MealChoices({ meals, canChoose, order }: MealsProps) {
         return (
           <li
             key={meal.restaurant_id}
-            className={`animate-rise rounded-2xl bg-white p-2.5 text-ink ${isTaken ? "ring-3 ring-turmeric-400" : ""}`}
+            className={`animate-rise rounded-2xl bg-surface p-2.5 text-ink ${isTaken ? "ring-3 ring-turmeric-400" : ""}`}
           >
             <div className="flex items-center gap-3">
               <OnALeaf dishes={meal.dishes} />
@@ -159,6 +161,7 @@ export function MealChoices({ meals, canChoose, order }: MealsProps) {
                 <p className="font-semibold">
                   <span className="text-muted">{i + 1}.</span>{" "}
                   <Link
+                    viewTransition
                     to={`/restaurants/${meal.restaurant_id}`}
                     className="underline-offset-2 hover:underline"
                   >
@@ -174,7 +177,7 @@ export function MealChoices({ meals, canChoose, order }: MealsProps) {
                   </span>
                 </p>
                 {(meal.best_at[0] ?? meal.why[0]) && (
-                  <p className="text-sm font-semibold text-leaf-700">
+                  <p className="text-sm font-semibold text-brand">
                     {meal.best_at[0] ?? meal.why[0]}
                   </p>
                 )}
@@ -198,7 +201,7 @@ export function MealChoices({ meals, canChoose, order }: MealsProps) {
                       </DishLink>
                     </span>
                     {diets.size > 1 && dish.picked_for !== "nonveg" && (
-                      <span className="rounded-md bg-leaf-100 px-1.5 text-leaf-700">
+                      <span className="rounded-md bg-tint px-1.5 text-brand">
                         {DIETS[dish.picked_for].name}
                       </span>
                     )}
@@ -226,7 +229,7 @@ const OnALeaf = ({ dishes }: { dishes: PlannedDish[] }) => (
 export function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswer: boolean }) {
   const together = useTogether();
   return (
-    <div data-preview className="animate-rise rounded-2xl bg-white p-4 text-ink">
+    <div data-preview className="animate-rise rounded-2xl bg-surface p-4 text-ink">
       <Receipt preview={preview} people={canAnswer ? together?.people : undefined} />
       <p className="mt-3 font-semibold">
         {preview.is_second_check
@@ -268,7 +271,7 @@ function QuickChanges() {
           key={change}
           type="button"
           onClick={() => ask(change)}
-          className="min-h-9 rounded-full border border-line px-3.5 text-sm font-semibold text-leaf-700 transition hover:border-leaf-500 hover:bg-leaf-50 active:scale-95"
+          className="min-h-9 rounded-full border border-line px-3.5 text-sm font-semibold text-brand transition hover:border-leaf-500 hover:bg-wash active:scale-95"
         >
           {change}
         </button>
@@ -281,6 +284,7 @@ export const OrderCard = ({ order }: { order: Order }) => {
   const { data: now = order } = useLiveOrder(order.order_id);
   return (
     <Link
+      viewTransition
       to={`/orders/${now.order_id}`}
       className="block animate-rise rounded-2xl bg-leaf-800 p-4 transition hover:bg-leaf-700"
     >
@@ -304,7 +308,7 @@ export function FriendsCard() {
   if (!together) return null;
   const { people, is_open } = together;
   return (
-    <div className="flex animate-rise flex-col rounded-2xl bg-white pt-1 pb-3 text-ink">
+    <div className="flex animate-rise flex-col rounded-2xl bg-surface pt-1 pb-3 text-ink">
       <Strip together={together} />
       {people.length > 1 && (
         <ul aria-label="Who takes what" className="space-y-1 px-5 pt-3 text-sm leading-snug">

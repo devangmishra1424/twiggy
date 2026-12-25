@@ -80,7 +80,23 @@ interface Fixtures {
   staysWhole: void;
 }
 
-export const test = base.extend<Fixtures>({
+interface Options {
+  /** The hour that the sky is held at, so that a test looks the same at any time of day. Empty to
+   * follow the clock and the weather, as the app does by itself. */
+  sky: string;
+}
+
+export const test = base.extend<Fixtures & Options>({
+  sky: ["day", { option: true }],
+  page: async ({ page, sky }, use) => {
+    if (sky) {
+      await page.addInitScript((held) => {
+        if (localStorage.getItem("twiggy-sky") === null) localStorage.setItem("twiggy-sky", held);
+      }, sky);
+    }
+    await use(page);
+  },
+
   logIn: async ({ page, request }, use, { project }) => {
     await use(async (profile) => {
       const everything = { diet: "nonveg", allergens: [], city: "Bengaluru", budget: 5000 };

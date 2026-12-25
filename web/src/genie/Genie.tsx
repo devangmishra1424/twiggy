@@ -7,7 +7,7 @@ import lamp from "../assets/3d/lamp.webp";
 import { DIETS, listed } from "../ui/format";
 import { Problem } from "../ui/States";
 import { ask, startNewChat, useChat } from "./chat";
-import { Lamp } from "./Lamp";
+import { Lamp, Smoke } from "./Lamp";
 import { Message } from "./Message";
 import { Say } from "./Say";
 import { aloud, canSpeak, hush, read, whileOnScreen } from "./speak";
@@ -76,7 +76,10 @@ export function Genie({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
       className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-leaf-950 text-white max-lg:rounded-t-4xl max-lg:rounded-b-none"
     >
       <header className="flex items-center gap-3 border-b border-leaf-800 px-4 py-2.5">
-        <Lamp className="size-9" />
+        <span className="relative shrink-0">
+          <Lamp className="size-9" />
+          {isAnswering && <Smoke />}
+        </span>
         <div className="min-w-0 flex-1 leading-tight">
           <Heading className="text-lg font-bold">Genie</Heading>
           <p className="truncate text-sm text-leaf-300">Orders only on your yes</p>

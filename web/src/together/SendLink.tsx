@@ -39,7 +39,7 @@ export function SendLink({ together, place, hint = "", children }: Props) {
   const canShare = "share" in navigator;
   return (
     <div className="w-full min-w-0 flex-1">
-      <p ref={text} className="rounded-xl bg-leaf-50 px-3 py-2 text-sm wrap-anywhere select-all">
+      <p ref={text} className="rounded-xl bg-wash px-3 py-2 text-sm wrap-anywhere select-all">
         {link}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">

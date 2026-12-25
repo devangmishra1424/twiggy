@@ -114,6 +114,17 @@ export interface Meals {
 }
 
 /** What suits the weather, the hour and this person. */
+/** The sky over a city, from the server's clock and MET Norway. */
+export interface SkyReport {
+  city: string;
+  sunrise: string;
+  sunset: string;
+  /** Null if nobody knows. */
+  looks: "clear" | "cloudy" | "overcast" | "fog" | "rain" | "storm" | null;
+  feels: "rain" | "heat" | "cold" | null;
+  degrees: number | null;
+}
+
 export interface Ideas {
   /** The kind is null on a mild day. */
   weather: { kind: "rain" | "heat" | "cold" | null; says: string } | null;

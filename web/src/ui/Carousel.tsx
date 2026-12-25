@@ -30,7 +30,7 @@ export function Carousel({ children, className = "gap-3", isDark = false }: Prop
 
   const move = (way: 1 | -1) =>
     row.current!.scrollBy({ left: way * row.current!.clientWidth * 0.8, behavior: "smooth" });
-  const arrow = `absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full shadow-lift pointer-fine:flex ${isDark ? "bg-white text-ink" : "bg-white text-ink ring-1 ring-line"}`;
+  const arrow = `absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full shadow-lift pointer-fine:flex ${isDark ? "bg-surface text-ink" : "bg-surface text-ink ring-1 ring-line"}`;
 
   return (
     <div className="relative">

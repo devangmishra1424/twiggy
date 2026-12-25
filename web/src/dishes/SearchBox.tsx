@@ -78,7 +78,7 @@ export function SearchBox({ words }: { words: string }) {
             if (idea) pick(idea);
             else search(text);
           }}
-          className="flex items-center gap-1.5 rounded-full bg-white p-1.5 pl-5 text-ink shadow-lift focus-within:ring-3 focus-within:ring-turmeric-400 sm:gap-2"
+          className="flex items-center gap-1.5 rounded-full bg-surface p-1.5 pl-5 text-ink shadow-lift focus-within:ring-3 focus-within:ring-turmeric-400 sm:gap-2"
         >
           <Search className="size-5 shrink-0 text-leaf-600 max-sm:hidden" aria-hidden />
           <input
@@ -111,7 +111,7 @@ export function SearchBox({ words }: { words: string }) {
                 search("");
                 box.current?.focus();
               }}
-              className="rounded-full p-2 text-muted hover:bg-leaf-100"
+              className="rounded-full p-2 text-muted hover:bg-tint"
             >
               <X className="size-5" aria-hidden />
             </button>
@@ -135,7 +135,7 @@ export function SearchBox({ words }: { words: string }) {
             id="ideas"
             role="listbox"
             aria-label="Suggestions"
-            className="absolute inset-x-0 top-full mt-2 animate-rise overflow-hidden rounded-3xl bg-white py-2 text-ink shadow-lift"
+            className="absolute inset-x-0 top-full mt-2 animate-rise overflow-hidden rounded-3xl bg-surface py-2 text-ink shadow-lift"
           >
             {ideas.map((idea, i) => (
               <button
@@ -147,7 +147,7 @@ export function SearchBox({ words }: { words: string }) {
                 tabIndex={-1} // the arrow keys lead here
                 onMouseDown={(event) => event.preventDefault()} // the box keeps the focus
                 onClick={() => pick(idea)}
-                className={`flex w-full items-center gap-3 px-5 py-1.5 text-left ${i === chosen ? "bg-leaf-100" : "hover:bg-leaf-50"}`}
+                className={`flex w-full items-center gap-3 px-5 py-1.5 text-left ${i === chosen ? "bg-tint" : "hover:bg-wash"}`}
               >
                 {idea.picture}
                 <span className="min-w-0 leading-tight">

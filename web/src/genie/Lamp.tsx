@@ -10,3 +10,11 @@ export const Lamp = ({ className }: { className?: string }) => (
     <path d="M13 32h10l-2-3h-6Z" fill="#d99a12" />
   </svg>
 );
+
+/** Rising from the lamp while Genie is at work. */
+export const Smoke = () => (
+  <svg viewBox="0 0 24 24" className="absolute -top-3.5 left-4 size-6" aria-hidden>
+    <path className="wisp" d="M8 22c-3-4 4-5 3-9s-3-4-1-8" />
+    <path className="wisp [animation-delay:-0.8s]" d="M14 22c3-3-2-6 1-9s5-3 3-9" />
+  </svg>
+);

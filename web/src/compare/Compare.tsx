@@ -39,7 +39,7 @@ export function CompareTray() {
     <>
       <section
         aria-label="Compare"
-        className="pointer-events-auto flex animate-rise items-center gap-2 rounded-full bg-ink py-2 pr-2 pl-3 text-white shadow-lift"
+        className="pointer-events-auto flex animate-rise items-center gap-2 rounded-full bg-onyx py-2 pr-2 pl-3 text-white shadow-lift"
       >
         <ul className="flex shrink-0">
           {sides.map(({ dish }) => (
@@ -51,7 +51,7 @@ export function CompareTray() {
                 className="group relative block size-10 overflow-hidden rounded-full ring-2 ring-ink"
               >
                 <Photo name={dish.name} className="size-10" />
-                <span className="absolute inset-0 hidden items-center justify-center bg-ink/60 group-hover:flex group-focus-visible:flex">
+                <span className="absolute inset-0 hidden items-center justify-center bg-onyx/60 group-hover:flex group-focus-visible:flex">
                   <X className="size-4" aria-hidden />
                 </span>
               </button>
@@ -130,7 +130,7 @@ function Comparison({ sides, onClose }: { sides: Side[]; onClose: () => void }) 
               {place.is_open && !dish.blocked ? (
                 <AddToCart dish={dish} />
               ) : (
-                <span className="font-semibold text-chilli-600">Not available</span>
+                <span className="font-semibold text-danger">Not available</span>
               )}
             </div>
           </li>
@@ -149,8 +149,8 @@ const Fact = ({
   note?: string;
   children: React.ReactNode;
 }) => (
-  <div className={`rounded-xl px-2.5 py-1.5 ${isBest ? "bg-leaf-100" : "bg-leaf-50"}`}>
+  <div className={`rounded-xl px-2.5 py-1.5 ${isBest ? "bg-tint" : "bg-wash"}`}>
     {children}
-    {isBest && <span className="block text-xs font-bold text-leaf-700">{note}</span>}
+    {isBest && <span className="block text-xs font-bold text-brand">{note}</span>}
   </div>
 );

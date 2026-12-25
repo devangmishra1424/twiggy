@@ -126,6 +126,16 @@ machine, so these points rest on the search engine's summaries.
 | The owner's cart | Who gets what, live | The owner can change every dish, take a friend off the list and close the link | done |
 | The owner orders | Everyone sees that it is on its way, and follows it to the door | Whatever a friend changes after the last look needs a new look | done |
 
+## The sky outside
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| The sky of their city behind the greeting and on the first page: sun or moon on its way, clouds, rain, stars, roofs | The whole app takes its colours from it, and turns dark after sunset | Sunrise and sunset are worked out for the city, the weather comes from MET Norway. Without it, a clear sky | done |
+| The weather sign in the header | The sky in words, and a look at sunrise, midday, golden hour, night, rain or a storm | The browser remembers it. "As it is outside" goes back | done |
+| A page, a dish, the cart | Pages glide, a dish's photo grows into its window, an added dish flies to the cart, which hops | Not for those who ask their system for less motion | done |
+| A new order | Marigold petals fall once | Also for an order that Genie places | done |
+| Genie at work | Smoke rises from the lamp | | done |
+
 ## Left out on purpose
 
 | Feature | Why |

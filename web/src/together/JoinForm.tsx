@@ -54,7 +54,7 @@ export function JoinForm({ code, host, onJoined }: Props) {
       className="space-y-8"
     >
       {isOwner && (
-        <p className="rounded-2xl bg-turmeric-100 px-5 py-3">
+        <p className="rounded-2xl bg-warm px-5 py-3">
           Is this your own link? Then{" "}
           <Link to="/cart" className="font-semibold underline">
             choose in your own cart
@@ -74,7 +74,7 @@ export function JoinForm({ code, host, onJoined }: Props) {
       </Field>
       <FoodFields form={form} onChange={change} hint={ALLERGY_HINT} />
       {joining.error && (
-        <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+        <p role="alert" className="rounded-xl bg-alert px-4 py-3 text-danger">
           {joining.error.message}
         </p>
       )}

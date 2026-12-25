@@ -62,7 +62,7 @@ function EditProfile({ me }: { me: Profile }) {
         event.preventDefault();
         save.mutate();
       }}
-      className="space-y-6 rounded-3xl bg-white p-5 shadow-card sm:p-8"
+      className="space-y-6 rounded-3xl bg-surface p-5 shadow-card sm:p-8"
     >
       <FoodFields form={form} onChange={change} />
       <PlaceFields form={form} onChange={change} />
@@ -77,7 +77,7 @@ function EditProfile({ me }: { me: Profile }) {
         />
       </Field>
       {save.error && (
-        <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+        <p role="alert" className="rounded-xl bg-alert px-4 py-3 text-danger">
           {save.error.message}
         </p>
       )}
@@ -102,7 +102,7 @@ function OtherAssistants() {
     2,
   );
   return (
-    <section className="mt-6 rounded-3xl bg-white p-5 shadow-card sm:p-8">
+    <section className="mt-6 rounded-3xl bg-surface p-5 shadow-card sm:p-8">
       <h2 className="text-2xl font-bold">Order from another assistant</h2>
       <p className="mt-1 mb-4 text-muted">
         Claude, Cursor and others can order here for you, with the same rules, through MCP. They
@@ -123,7 +123,7 @@ function OtherAssistants() {
         </Button>
       )}
       {make.error && (
-        <p role="alert" className="mt-3 text-chilli-600">
+        <p role="alert" className="mt-3 text-danger">
           {make.error.message}
         </p>
       )}
@@ -143,7 +143,7 @@ function Copyable({ label, text }: { label: string; text: string }) {
   return (
     <figure className="mt-4">
       <figcaption className="mb-1 font-semibold">{label}</figcaption>
-      <div className="flex items-start gap-2 rounded-2xl bg-ink p-3 pl-4 text-leaf-100">
+      <div className="flex items-start gap-2 rounded-2xl bg-onyx p-3 pl-4 text-leaf-100">
         <pre ref={box} className="min-w-0 flex-1 overflow-x-auto py-1.5 font-mono text-sm">
           {text}
         </pre>

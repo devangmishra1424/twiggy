@@ -91,7 +91,7 @@ export function Say({ isAnswering }: { isAnswering: boolean }) {
         type="submit"
         aria-label="Send"
         disabled={isListening ? !words && recorder !== "hearing" : isAnswering || !text.trim()}
-        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-ink transition hover:bg-turmeric-300 active:scale-95 disabled:bg-leaf-700 disabled:text-leaf-300"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-on-accent transition hover:bg-turmeric-300 active:scale-95 disabled:bg-leaf-700 disabled:text-leaf-300"
       >
         <SendHorizontal className="size-5" aria-hidden />
       </button>

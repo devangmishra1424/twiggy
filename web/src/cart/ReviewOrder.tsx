@@ -13,6 +13,7 @@ import { Dialog } from "../ui/Dialog";
 import { listed, rupees } from "../ui/format";
 import { VegMark } from "../ui/marks";
 import { Problem } from "../ui/States";
+import { shower } from "../ui/motion";
 import { IN_TURN } from "./change";
 
 /** The same id can be sent again. */
@@ -44,7 +45,10 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
     onSuccess: ({ order }) => {
       if (!order)
         preview.mutate(); // above ₹2,000 it takes a second look and a second yes
-      else open(order.order_id, () => showOrder(order));
+      else {
+        shower(order.order_id);
+        open(order.order_id, () => showOrder(order));
+      }
     },
     onError: (error) => {
       if (canRepeat(error)) return;
@@ -58,7 +62,7 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
     before();
     void queries.invalidateQueries({ queryKey: ["cart"] });
     onClose();
-    void goTo(`/orders/${orderId}`);
+    void goTo(`/orders/${orderId}`, { viewTransition: true });
   }
 
   const { mutate: look } = preview;
@@ -113,7 +117,7 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
       ) : (
         <>
           {place.error && (
-            <p role="alert" className="mb-4 rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+            <p role="alert" className="mb-4 rounded-xl bg-alert px-4 py-3 text-danger">
               {place.error.message}{" "}
               {canRepeat(place.error)
                 ? "You can press again. It never orders twice."
@@ -121,17 +125,17 @@ export function ReviewOrder({ leftOut, onClose }: Props) {
             </p>
           )}
           {isChanged && !place.error && (
-            <p role="status" className="mb-4 rounded-xl bg-leaf-100 px-4 py-3">
+            <p role="status" className="mb-4 rounded-xl bg-tint px-4 py-3">
               Your cart has just changed. This is the order as it is now.
             </p>
           )}
           {leftOut.length > 0 && (
-            <p className="mb-4 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
+            <p className="mb-4 rounded-xl bg-warm px-4 py-3 text-on-warm">
               Not like last time: {leftOut.join(" ")}
             </p>
           )}
           {shown.is_second_check && (
-            <p className="mb-4 flex gap-3 rounded-xl bg-turmeric-100 px-4 py-3 text-turmeric-800">
+            <p className="mb-4 flex gap-3 rounded-xl bg-warm px-4 py-3 text-on-warm">
               <TriangleAlert className="size-5 shrink-0" aria-hidden />
               This is a big order, so we ask twice. Nothing is ordered yet.
             </p>
@@ -179,7 +183,7 @@ export const Receipt = ({ preview, people, onLeave }: ReceiptProps) => (
           <Link
             to="/profile"
             onClick={onLeave}
-            className="font-semibold text-leaf-700 underline underline-offset-2"
+            className="font-semibold text-brand underline underline-offset-2"
           >
             Change
             <span className="sr-only"> the address</span>
@@ -204,7 +208,7 @@ export const Receipt = ({ preview, people, onLeave }: ReceiptProps) => (
         )}
       </p>
       {preview.over_budget_by > 0 && (
-        <p className="font-semibold text-turmeric-800">
+        <p className="font-semibold text-on-warm">
           {rupees(preview.over_budget_by)} over your usual budget
         </p>
       )}

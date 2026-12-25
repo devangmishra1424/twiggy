@@ -70,7 +70,7 @@ export function FoodFields({
           {(Object.keys(DIETS) as Diet[]).map((diet) => (
             <label
               key={diet}
-              className="relative flex flex-col items-center rounded-2xl border-2 border-line bg-white p-3 text-center transition hover:border-leaf-300 has-checked:border-leaf-600 has-checked:bg-leaf-100 has-focus-visible:outline-3 has-focus-visible:outline-turmeric-500"
+              className="relative flex flex-col items-center rounded-2xl border-2 border-line bg-surface p-3 text-center transition hover:border-leaf-300 has-checked:border-leaf-600 has-checked:bg-tint has-focus-visible:outline-3 has-focus-visible:outline-turmeric-500"
             >
               <input
                 type="radio"

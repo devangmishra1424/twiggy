@@ -36,8 +36,9 @@ export const DishCard = memo(({ dish, place, showPlace = true }: Props) => {
       place={
         showPlace && (
           <Link
+            viewTransition
             to={`/restaurants/${place.restaurant_id}`}
-            className="z-10 w-fit max-w-full truncate text-sm text-muted underline-offset-2 hover:text-leaf-700 hover:underline"
+            className="z-10 w-fit max-w-full truncate text-sm text-muted underline-offset-2 hover:text-brand hover:underline"
           >
             {place.name}
           </Link>
@@ -65,7 +66,7 @@ function More({ dish, place }: { dish: CatalogueDish; place: Restaurant }) {
           aria-expanded={isOpen}
           aria-controls={why}
           onClick={() => setOpen(!isOpen)}
-          className={`${button} text-leaf-700 hover:bg-leaf-100`}
+          className={`${button} text-brand hover:bg-tint`}
         >
           Why this?
           <ChevronDown className={`size-4 transition ${isOpen ? "rotate-180" : ""}`} aria-hidden />
@@ -74,7 +75,7 @@ function More({ dish, place }: { dish: CatalogueDish; place: Restaurant }) {
           type="button"
           aria-pressed={isCompared}
           onClick={() => toggleCompared(dish.dish_id)}
-          className={`${button} ${isCompared ? "bg-ink text-white" : "text-muted hover:bg-leaf-100"}`}
+          className={`${button} ${isCompared ? "bg-onyx text-white" : "text-muted hover:bg-tint"}`}
         >
           <Scale className="size-4" aria-hidden />
           Compare

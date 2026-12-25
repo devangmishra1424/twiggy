@@ -9,6 +9,7 @@ import { token } from "../api/session";
 import type { ChatEvent, ChatLine, Conversation } from "../api/types";
 import { sayProblem } from "../ui/notice";
 import { hush, read } from "./speak";
+import { shower } from "../ui/motion";
 
 const KEY = ["chat"];
 const LONGEST_ANSWER = 120_000;
@@ -85,6 +86,9 @@ function take(answer: ChatLine, event: ChatEvent) {
       showCart(event);
       break;
     case "order":
+      // One that was placed just now, not one that Genie is asked about later.
+      if (event.status === "PLACED" && event.eta_minutes - event.minutes_left <= 1)
+        shower(event.order_id);
       showOrder(event);
       break;
     case "together":

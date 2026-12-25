@@ -36,7 +36,7 @@ export function CartPage() {
           <OrderAgain />
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center rounded-full bg-turmeric-400 px-5 font-semibold shadow-card hover:bg-turmeric-300"
+            className="inline-flex min-h-11 items-center rounded-full bg-turmeric-400 px-5 font-semibold text-on-accent shadow-card hover:bg-turmeric-300"
           >
             Find food
           </Link>
@@ -71,7 +71,7 @@ export function NotFound() {
       text="The address may have a typing mistake."
       art={<DishArt name="Idli Sambar" className="w-40" />}
     >
-      <Link to="/" className="font-semibold text-leaf-700 underline">
+      <Link to="/" className="font-semibold text-brand underline">
         To the food
       </Link>
     </Empty>
@@ -83,7 +83,7 @@ export function Broken() {
   const error = useRouteError();
   console.error(error);
   return (
-    <main className="min-h-dvh bg-leaf-50">
+    <main className="min-h-dvh bg-wash">
       <Empty
         heading="h1"
         title="Something broke on this page"

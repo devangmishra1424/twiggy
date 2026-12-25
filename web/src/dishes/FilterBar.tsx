@@ -126,7 +126,7 @@ export function FilterBar({ dishes, left, budget, cuisines = [], children }: Pro
       </div>
 
       {isOpen && (
-        <div className="mt-3 animate-rise rounded-3xl bg-white p-5 shadow-card">
+        <div className="mt-3 animate-rise rounded-3xl bg-surface p-5 shadow-card">
           <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
             <Group name="Price of a dish">
               <PriceSlider
@@ -204,7 +204,7 @@ function SortBy({ value, onChange }: { value: Sort; onChange: (sort: Sort) => vo
       <select
         value={value}
         onChange={(event) => onChange(event.target.value as Sort)}
-        className="min-h-10 cursor-pointer appearance-none rounded-full border border-line bg-white pr-9 pl-4 text-sm font-semibold hover:border-leaf-500 pointer-coarse:text-base" // iPhones zoom in on smaller letters
+        className="min-h-10 cursor-pointer appearance-none rounded-full border border-line bg-surface pr-9 pl-4 text-sm font-semibold hover:border-leaf-500 pointer-coarse:text-base" // iPhones zoom in on smaller letters
       >
         {Object.entries(SORTS).map(([sort, name]) => (
           <option key={sort} value={sort}>

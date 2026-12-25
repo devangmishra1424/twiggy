@@ -2,7 +2,7 @@
 
 Order food by chatting, with Genie or with any other AI assistant.
 
-![The web app: a search box, past orders and photos of dishes on the left, the cart and a chat with Genie, showing dishes as photo cards, on the right](docs/images/explore.webp)
+![The web app: a greeting under the sky as it is outside, past orders and photos of dishes on the left, the cart and a chat with Genie, showing dishes as photo cards, on the right](docs/images/explore.webp)
 
 One app serves three parts:
 
@@ -277,7 +277,7 @@ in 20 of 20. It broke no rule in either.
 | M6 Evals | Done, with Gemini, with the models on Groq, and without a model |
 | Web app | Done: streaming chat, visible tool calls, live cart, filters, orders, profile |
 | Good to have: tool trace, memory of past orders, live tracking in the chat | Done |
-| Bonus: Hinglish and Hindi, voice, ideas by weather and time of day | Done |
+| Bonus: Hinglish and Hindi, voice, ideas by weather and time of day, and a look that follows the sky outside | Done |
 | Bonus: group orders, as a meal planned for everyone or a cart that friends add to | Done |
 | Live site | Done: [twiggy-ddhz.onrender.com](https://twiggy-ddhz.onrender.com), with Neon Postgres, the real models and the weather |
 

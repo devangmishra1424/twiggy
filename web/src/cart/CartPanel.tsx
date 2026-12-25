@@ -47,7 +47,8 @@ export function CartPanel({ isAside = false }: Props) {
       ref={panel}
       tabIndex={-1}
       aria-label="Your cart"
-      className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card"
+      data-cart
+      className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-surface shadow-card"
     >
       {!cart ? (
         error ? (
@@ -64,7 +65,7 @@ export function CartPanel({ isAside = false }: Props) {
               <button
                 type="button"
                 onClick={undo}
-                className="-my-2 ml-auto rounded-full px-3 py-2 font-semibold text-leaf-700 underline underline-offset-2 hover:bg-leaf-100"
+                className="-my-2 ml-auto rounded-full px-3 py-2 font-semibold text-brand underline underline-offset-2 hover:bg-tint"
               >
                 Undo
               </button>
@@ -92,8 +93,9 @@ export function CartPanel({ isAside = false }: Props) {
                   {cart.restaurant_name}
                 </span>
                 <Link
+                  viewTransition
                   to={`/restaurants/${cart.restaurant_id}`}
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-leaf-700 hover:underline"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
                 >
                   <Plus className="size-3.5" aria-hidden />
                   Add more
@@ -103,7 +105,7 @@ export function CartPanel({ isAside = false }: Props) {
                     type="button"
                     aria-disabled={share.isPending}
                     onClick={() => share.isPending || share.mutate(undefined)}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-leaf-700 hover:underline aria-disabled:opacity-60"
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline aria-disabled:opacity-60"
                   >
                     <UsersRound className="size-3.5" aria-hidden />
                     Order together
@@ -116,7 +118,7 @@ export function CartPanel({ isAside = false }: Props) {
               aria-label="Empty the cart"
               title="Empty the cart"
               onClick={() => empty(cart.items)}
-              className="rounded-full p-2 text-muted hover:bg-chilli-50 hover:text-chilli-600"
+              className="rounded-full p-2 text-muted hover:bg-alert hover:text-danger"
             >
               <Trash2 className="size-4" aria-hidden />
             </button>
@@ -157,7 +159,7 @@ function BudgetLine({ total, budget }: { total: number; budget: number }) {
     <div className="mb-2">
       <div
         aria-hidden
-        className={`flex h-1.5 gap-0.5 overflow-hidden rounded-full ${isOver ? "" : "bg-leaf-200"}`}
+        className={`flex h-1.5 gap-0.5 overflow-hidden rounded-full ${isOver ? "" : "bg-tint-strong"}`}
       >
         <span
           className="bg-leaf-600 transition-[width] duration-300"
@@ -177,9 +179,9 @@ function BudgetLine({ total, budget }: { total: number; budget: number }) {
 function Total({ cart }: { cart: Cart }) {
   const portions = cart.items.reduce((sum, line) => sum + line.quantity, 0);
   return (
-    <footer className="border-t border-dashed border-leaf-300 bg-leaf-50 px-5 py-3">
+    <footer className="border-t border-dashed border-leaf-300 bg-wash px-5 py-3">
       {cart.note && (
-        <p className="mb-2 rounded-xl bg-turmeric-100 px-3 py-1.5 text-sm leading-snug text-turmeric-800">
+        <p className="mb-2 rounded-xl bg-warm px-3 py-1.5 text-sm leading-snug text-on-warm">
           {cart.note}
         </p>
       )}

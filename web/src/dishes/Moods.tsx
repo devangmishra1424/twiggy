@@ -34,7 +34,7 @@ export function Moods({
             >
               <Photo
                 name={kind}
-                className="size-20 rounded-full shadow-card ring-4 ring-white transition group-hover:scale-105 sm:size-26"
+                className="size-20 rounded-full shadow-card ring-4 ring-surface transition group-hover:scale-105 sm:size-26"
               />
               {kind}
             </button>

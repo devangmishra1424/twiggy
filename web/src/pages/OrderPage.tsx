@@ -27,7 +27,7 @@ export function OrderPage() {
     <div className="mx-auto max-w-3xl">
       <Link
         to="/orders"
-        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-leaf-700 hover:underline"
+        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-brand hover:underline"
       >
         <ArrowLeft className="size-4" aria-hidden /> All orders
       </Link>
@@ -51,7 +51,7 @@ function Details({ order }: { order: Order }) {
   return (
     <>
       <header
-        className={`rounded-3xl p-6 text-white shadow-card sm:p-8 ${order.status === "CANCELLED" ? "bg-ink" : "bg-leaf-800"}`}
+        className={`rounded-3xl p-6 text-white shadow-card sm:p-8 ${order.status === "CANCELLED" ? "bg-onyx" : "bg-leaf-800"}`}
       >
         <p className="text-sm text-white/80">
           Order {order.order_id}. {when(order.placed_at)}.
@@ -64,7 +64,7 @@ function Details({ order }: { order: Order }) {
       </header>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <section aria-label="Progress" className="rounded-3xl bg-white p-6 shadow-card">
+        <section aria-label="Progress" className="rounded-3xl bg-surface p-6 shadow-card">
           <Timeline order={order} />
           {order.can_cancel && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -73,8 +73,9 @@ function Details({ order }: { order: Order }) {
             </div>
           )}
         </section>
-        <section aria-label="What you ordered" className="rounded-3xl bg-white p-6 shadow-card">
+        <section aria-label="What you ordered" className="rounded-3xl bg-surface p-6 shadow-card">
           <Link
+            viewTransition
             to={`/restaurants/${order.restaurant_id}`}
             className="font-display text-xl font-bold hover:underline"
           >
@@ -147,7 +148,7 @@ const Timeline = ({ order }: { order: Order }) => (
             />
           )}
           <span
-            className={`z-10 flex size-6 shrink-0 items-center justify-center rounded-full ${step.reached ? "bg-leaf-600 text-white" : "border-2 border-line bg-white"} ${isNow && !isOver(order) ? "ring-4 ring-leaf-200" : ""}`}
+            className={`z-10 flex size-6 shrink-0 items-center justify-center rounded-full ${step.reached ? "bg-leaf-600 text-white" : "border-2 border-line bg-surface"} ${isNow && !isOver(order) ? "ring-4 ring-tint-strong" : ""}`}
           >
             {step.reached && <Check className="size-4" aria-hidden />}
           </span>

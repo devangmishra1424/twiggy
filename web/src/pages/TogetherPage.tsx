@@ -24,6 +24,7 @@ import { Places, SameForMe } from "../together/Places";
 import { AskFirst } from "../ui/AskFirst";
 import { Button } from "../ui/Button";
 import { headline, rupees, stageOf, timeOf } from "../ui/format";
+import { SkyScene } from "../sky/SkyScene";
 import { Logo } from "../ui/Logo";
 import { VegMark } from "../ui/marks";
 import { Empty, Loading, Problem } from "../ui/States";
@@ -64,17 +65,18 @@ interface FrameProps {
 }
 
 const Frame = ({ top, corner, children }: FrameProps) => (
-  <div className="flex min-h-dvh flex-col bg-leaf-900">
-    <header className="mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-4 text-white sm:px-7">
+  <div className="bg-sky relative flex min-h-dvh flex-col overflow-hidden">
+    <SkyScene orb="door" />
+    <header className="relative mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-4 text-white sm:px-7">
       <Link to="/" className="flex items-center gap-2 font-display text-2xl font-bold">
         <Logo /> Twiggy
       </Link>
       {corner}
     </header>
-    <main className="flex flex-1 flex-col">
+    <main className="relative flex flex-1 flex-col">
       <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-5 text-white sm:px-7">{top}</div>
       {children && (
-        <div className="flex-1 rounded-t-4xl bg-leaf-50 pt-6 pb-36">
+        <div className="flex-1 rounded-t-4xl bg-wash pt-6 pb-36">
           <div className="mx-auto max-w-6xl px-4 sm:px-7">{children}</div>
         </div>
       )}
@@ -132,7 +134,7 @@ function Invited({ code, wasTakenOff, onJoined }: InvitedProps) {
       {state === "open" ? (
         <div className="max-w-3xl">
           {wasTakenOff && (
-            <p role="status" className="mb-6 rounded-2xl bg-turmeric-100 px-5 py-3">
+            <p role="status" className="mb-6 rounded-2xl bg-warm px-5 py-3">
               You are not on the list any more. If that was a mistake, just join again.
             </p>
           )}
@@ -263,7 +265,7 @@ function Heading({ view }: { view: FriendView }) {
         {people.length > 0 && <span>{rupees(view.total)} in all</span>}
       </p>
       {view.state === "closed" && (
-        <p role="status" className="mt-4 w-fit rounded-2xl bg-turmeric-100 px-5 py-3 text-ink">
+        <p role="status" className="mt-4 w-fit rounded-2xl bg-warm px-5 py-3 text-ink">
           The link is closed. {host} can open it again if something is missing.
         </p>
       )}
@@ -276,7 +278,7 @@ function MyPart({ view }: { view: FriendView }) {
   const me = view.people.find((one) => one.is_you);
   return (
     <div className="max-w-xl">
-      <section className="rounded-3xl bg-white p-6 shadow-card">
+      <section className="rounded-3xl bg-surface p-6 shadow-card">
         <h2 className="text-xl font-bold">Your part</h2>
         {me?.dishes.length ? (
           <>
@@ -304,7 +306,7 @@ function MyPart({ view }: { view: FriendView }) {
         <p className="mt-4 text-center text-sm text-muted">
           {!isOver(view.order) &&
             "This page follows the order by itself. Twiggy is a demo, so its clock runs faster. "}
-          <Link to="/" className="font-semibold text-leaf-700 underline">
+          <Link to="/" className="font-semibold text-brand underline">
             Order something yourself
           </Link>
         </p>

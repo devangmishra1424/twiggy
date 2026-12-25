@@ -45,7 +45,7 @@ export function RestaurantPage() {
         title="We can't find this restaurant"
         text={`None in ${catalogue.city} has this address.`}
       >
-        <Link to="/" className="font-semibold text-leaf-700 underline">
+        <Link to="/" className="font-semibold text-brand underline">
           See what there is
         </Link>
       </Empty>
@@ -64,22 +64,20 @@ export function RestaurantPage() {
     <div className="mx-auto max-w-6xl">
       <Link
         to="/"
-        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-leaf-700 hover:underline"
+        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-brand hover:underline"
       >
         <ArrowLeft className="size-4" aria-hidden /> All food
       </Link>
       <header className="mb-6">
         <Gallery dishes={menu} isClosed={!place.is_open} />
-        <div className="relative mx-3 -mt-10 rounded-3xl bg-white p-5 shadow-lift sm:mx-6 sm:p-6">
+        <div className="relative mx-3 -mt-10 rounded-3xl bg-surface p-5 shadow-lift sm:mx-6 sm:p-6">
           <h1 className="mb-1 text-3xl font-extrabold sm:text-4xl">{place.name}</h1>
           <Facts place={place} />
           <p className="mt-3 font-semibold">
             {place.is_open ? (
               <>Open {hoursOf(place.open_hours)}</>
             ) : (
-              <span className="text-chilli-600">
-                Closed now. You can read the menu, but not order.
-              </span>
+              <span className="text-danger">Closed now. You can read the menu, but not order.</span>
             )}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
@@ -118,7 +116,7 @@ function Gallery({ dishes, isClosed }: { dishes: CatalogueDish[]; isClosed: bool
   const kinds = [...new Map(mine.map((d) => [kindOf(d.name), d.name])).values()].slice(0, 4);
   return (
     <div
-      className={`flex h-40 gap-1 overflow-hidden rounded-3xl bg-leaf-100 sm:h-60 ${isClosed ? "opacity-50 grayscale" : ""}`}
+      className={`flex h-40 gap-1 overflow-hidden rounded-3xl bg-tint sm:h-60 ${isClosed ? "opacity-50 grayscale" : ""}`}
     >
       {kinds.map((name, i) => (
         <Photo

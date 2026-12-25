@@ -23,7 +23,7 @@ export function Why({ dish, place }: { dish: CatalogueDish; place: Restaurant })
   const [opened] = useState(Date.now); // the panel counts from when it was opened
   const arrives = timeOf(new Date(opened + dish.eta_minutes * 60_000).toISOString());
   return (
-    <ul className="space-y-2 rounded-2xl bg-leaf-50 p-3 text-sm leading-snug">
+    <ul className="space-y-2 rounded-2xl bg-wash p-3 text-sm leading-snug">
       <Line icon={Clock}>
         <strong>
           About {dish.eta_minutes} min, around {arrives}.

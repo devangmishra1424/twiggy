@@ -168,6 +168,20 @@ folder next to it.
   noise. So the page sends nothing if nobody spoke, the server drops what is probably a noise, and
   words that Whisper is not sure of wait in the text field until the person sends them.
 
+**The sky outside.** The app takes its colours from the hour and the weather where the person lives.
+`GET /api/sky`, which needs no login, gives today's sunrise and sunset for the city, worked out in
+`core/sky.py` with NOAA's solar equations, and the weather from the forecast described below, as one of
+six looks. The page finds the moment itself (night, dawn, day, golden hour, dusk) and looks again each
+minute. Until the report has arrived it shows the last one, or usual Indian times. After sunset the
+whole app turns dark. The sky behind the greeting and the first page is drawn with a few images
+rendered in 3D, a skyline drawn by code, and rain, stars and mist in CSS. Anyone can hold it at
+another hour, to look.
+
+**Motion answers what people do.** A page gives way to the next, the photo of a dish grows into its
+window, an added dish flies to the cart, and marigold petals fall on a new order. It uses the View
+Transitions API and the Web Animations API, with no library, and a browser without them just changes
+at once. Whoever asks their system for less motion gets a still sky and none of this.
+
 **What makes it hold up**
 
 | What can happen | What the app does |
@@ -182,7 +196,7 @@ folder next to it.
 | A friend or another page fills the cart while Genie is thinking | Genie compares each reply of its tools with its own change. The rest counts as theirs, so it is never thrown away without a question |
 
 **For everyone:** it works with the keyboard alone, passes the axe rules for screen readers and
-contrast on every page, and fits a phone 320 pixels wide.
+contrast on every page, by day and by night, and fits a phone 320 pixels wide.
 
 **On a slow phone** (a mid-range one on a slow 4G connection, simulated), a first visit loads about
 270 KB. The first page stands after 1.3 seconds, and nothing moves after that.
@@ -292,6 +306,7 @@ their own phone, without an account. Only the owner can order.
 | Planted instructions | `core/untrusted.py`, `seed.py` | `test_catalog.py`, `test_mcp.py` |
 | Reading plain words | `core/wishes.py` | `test_wishes.py` |
 | What a dish is like, and the weather | `core/moods.py`, `core/weather.py` | `test_weather.py` |
+| Sunrise, sunset and the look of the sky | `core/sky.py`, `web/src/sky` | `test_sky.py`, `sky.spec.ts` |
 | Ideas for the search box and Genie | `core/ideas.py` | `test_ideas.py` |
 | What counts as a yes | `genie/listen.py` `says_yes` | `test_genie_listen.py`, `test_genie_chat.py` |
 | What a model may do | `genie/turn.py`, `genie/tools.py` | `test_genie_model.py` |

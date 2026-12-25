@@ -71,7 +71,7 @@ export function Places({ people, isOpen, renderAction, renderDishAction }: Props
 }
 
 const Done = () => (
-  <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-ink">
+  <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-on-accent">
     <Check className="size-3" strokeWidth={4} aria-hidden />
     <span className="sr-only">, done</span>
   </span>
@@ -83,7 +83,7 @@ export const SameForMe = ({ dish, onTake }: { dish: CartLine; onTake: () => void
     aria-label={`${dish.name} for me, too`}
     title="For me, too"
     onClick={onTake}
-    className="flex size-7 shrink-0 items-center justify-center rounded-full border border-leaf-300/60 text-turmeric-400 transition hover:bg-turmeric-400 hover:text-ink active:scale-90"
+    className="flex size-7 shrink-0 items-center justify-center rounded-full border border-leaf-300/60 text-turmeric-400 transition hover:bg-turmeric-400 hover:text-on-accent active:scale-90"
   >
     <Plus className="size-4" aria-hidden />
   </button>
@@ -112,7 +112,7 @@ function Food({ person: { dishes, is_done }, isOpen }: { person: Person; isOpen:
         <span key={dish.dish_id} className={`relative animate-rise ${size}`}>
           <DishArt name={dish.name} className="size-full" />
           {dish.quantity > 1 && (
-            <span className="absolute right-0 bottom-0 flex min-w-5 items-center justify-center rounded-full bg-turmeric-400 px-1 text-sm leading-5 font-bold text-ink">
+            <span className="absolute right-0 bottom-0 flex min-w-5 items-center justify-center rounded-full bg-turmeric-400 px-1 text-sm leading-5 font-bold text-on-accent">
               {dish.quantity}
             </span>
           )}

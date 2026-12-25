@@ -45,13 +45,13 @@ export function Dialog({ title, onClose, children, actions, cover, head, wide }:
         event.preventDefault(); // it closes when React takes it away
         onClose();
       }}
-      className={`w-full animate-rise overflow-hidden rounded-3xl bg-white shadow-lift max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none ${cover || wide ? "max-w-2xl" : "max-w-lg"}`}
+      className={`w-full animate-rise overflow-hidden rounded-3xl bg-surface shadow-lift max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none ${cover || wide ? "max-w-2xl" : "max-w-lg"}`}
     >
       <div className="flex max-h-[88dvh] flex-col">
         {cover && (
           <div className="relative shrink-0">
             {cover}
-            {close("absolute top-3 right-3 bg-white/90 shadow-card hover:bg-white")}
+            {close("absolute top-3 right-3 bg-surface/90 shadow-card hover:bg-surface")}
           </div>
         )}
         <div className="relative flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
@@ -59,11 +59,11 @@ export function Dialog({ title, onClose, children, actions, cover, head, wide }:
             <h2 className="text-2xl font-bold">{title}</h2>
             {head}
           </div>
-          {!cover && close("z-10 -m-2 shrink-0 text-muted hover:bg-leaf-100")}
+          {!cover && close("z-10 -m-2 shrink-0 text-muted hover:bg-tint")}
         </div>
         <div className="overflow-y-auto px-5 pb-5 sm:px-7">{children}</div>
         {actions && (
-          <div className="z-10 flex flex-col gap-3 px-5 pb-5 shadow-[0_-0.5rem_0.5rem_white] sm:flex-row sm:px-7 sm:pb-7">
+          <div className="z-10 flex flex-col gap-3 px-5 pb-5 shadow-[0_-0.5rem_0.5rem_var(--color-surface)] sm:flex-row sm:px-7 sm:pb-7">
             {actions}
           </div>
         )}

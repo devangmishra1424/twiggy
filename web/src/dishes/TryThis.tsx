@@ -12,7 +12,7 @@ export function TryThis({ search }: { search: (words: string) => void }) {
   const outside = ideas.weather;
   const Icon = outside?.kind ? ICONS[outside.kind] : Thermometer;
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-leaf-200">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/80">
       {outside ? (
         <p className="py-1 text-white max-sm:w-full sm:mr-1">
           <Icon
@@ -25,7 +25,7 @@ export function TryThis({ search }: { search: (words: string) => void }) {
             target="_blank"
             rel="noreferrer"
             aria-label="Weather data from MET Norway"
-            className="ml-2 text-xs text-leaf-300 underline underline-offset-2 hover:text-white"
+            className="ml-2 text-xs text-white/70 underline underline-offset-2 hover:text-white"
           >
             MET Norway
           </a>

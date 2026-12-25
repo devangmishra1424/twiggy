@@ -33,7 +33,7 @@ export function PlanPage() {
     <div className="mx-auto max-w-4xl">
       <Link
         to="/"
-        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-leaf-700 hover:underline"
+        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-brand hover:underline"
       >
         <ArrowLeft className="size-4" aria-hidden /> All food
       </Link>
@@ -92,7 +92,7 @@ function Form({ me, wishes, people, change }: FormProps) {
   return (
     <section
       aria-label="Who eats, and what you wish for"
-      className="mb-8 rounded-3xl bg-white p-5 shadow-card sm:p-7"
+      className="mb-8 rounded-3xl bg-surface p-5 shadow-card sm:p-7"
     >
       <fieldset>
         <legend className="mb-3 font-display text-xl font-bold">Who eats?</legend>

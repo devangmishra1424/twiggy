@@ -32,7 +32,8 @@ interface Props {
 export const DishFrame = ({ dish, problem, isGrey, why, name, place, children, more }: Props) => (
   <article
     aria-label={`${dish.name}, ${rupees(dish.price)}`} // a menu can have the same name twice
-    className="relative flex flex-row-reverse rounded-3xl bg-white shadow-card sm:flex-col"
+    data-dish
+    className="relative flex flex-row-reverse rounded-3xl bg-surface shadow-card sm:flex-col"
   >
     <div className="relative w-32 shrink-0 self-start p-2 pl-0 sm:w-full sm:self-stretch sm:p-0">
       <Photo
@@ -41,7 +42,7 @@ export const DishFrame = ({ dish, problem, isGrey, why, name, place, children, m
       />
       {!isGrey && why && (
         <p
-          className={`absolute top-3 right-3 left-1 w-fit max-w-[calc(100%-1rem)] rounded-full px-2.5 py-0.5 text-xs leading-snug font-semibold shadow-card sm:right-auto sm:left-3 ${isWarning(why) ? "bg-turmeric-300" : "bg-white/92 text-leaf-800"}`}
+          className={`absolute top-3 right-3 left-1 w-fit max-w-[calc(100%-1rem)] rounded-full px-2.5 py-0.5 text-xs leading-snug font-semibold shadow-card sm:right-auto sm:left-3 ${isWarning(why) ? "bg-turmeric-300 text-on-accent" : "bg-surface/92 text-brand-deep"}`}
         >
           {why}
         </p>
@@ -69,7 +70,7 @@ export const DishFrame = ({ dish, problem, isGrey, why, name, place, children, m
       </div>
       <p className="text-sm text-muted">
         {problem ? (
-          <span className="font-semibold text-chilli-600">{problem}</span>
+          <span className="font-semibold text-danger">{problem}</span>
         ) : dish.allergens.length ? (
           `Contains ${listed(dish.allergens)}`
         ) : (

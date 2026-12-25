@@ -7,6 +7,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 
 import { useCart, useMe } from "./api/queries";
@@ -17,8 +18,10 @@ import { CompareTray } from "./compare/Compare";
 import { DishWindow } from "./dishes/DishWindow";
 import { Genie } from "./genie/Genie";
 import { Lamp } from "./genie/Lamp";
+import { SkyButton } from "./sky/SkyButton";
 import { count, rupees } from "./ui/format";
 import { Logo } from "./ui/Logo";
+import { bump } from "./ui/motion";
 import { useWide } from "./ui/useWide";
 
 /** The frame of every page. The cart and Genie stand beside it, or, on a phone, one tap away. */
@@ -26,11 +29,12 @@ export function Shell() {
   const isWide = useWide();
   const { pathname } = useLocation();
   useLiveCart();
+  useCartHop();
   return (
     <>
       <a
         href="#content"
-        className="sr-only rounded-full bg-turmeric-400 px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        className="sr-only rounded-full bg-turmeric-400 px-4 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         Skip to the content
       </a>
@@ -69,14 +73,32 @@ export function Shell() {
   );
 }
 
+/** The cart hops when something lands in it, whether from a tap, from Genie or from a friend. */
+function useCartHop() {
+  const { data: cart } = useCart();
+  const portions = cart?.items.reduce((sum, line) => sum + line.quantity, 0);
+  const before = useRef(portions);
+  useEffect(() => {
+    const isMore = portions !== undefined && portions > (before.current ?? Infinity);
+    before.current = portions;
+    if (!isMore) return;
+    const hop = setTimeout(() => document.querySelectorAll("[data-cart]").forEach(bump), 550);
+    return () => clearTimeout(hop);
+  }, [portions]);
+}
+
 function Header({ isWide }: { isWide: boolean }) {
   const { data: me } = useMe();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white/92 backdrop-blur-md">
+    <header
+      data-masthead
+      className="sticky top-0 z-30 border-b border-line bg-surface/92 backdrop-blur-md"
+    >
       <div className="mx-auto flex h-16 max-w-[110rem] items-center gap-2 px-4 sm:px-7">
         <Link
           to="/"
-          className="mr-4 flex items-center gap-2 font-display text-2xl font-extrabold text-leaf-800"
+          viewTransition
+          className="mr-4 flex items-center gap-2 font-display text-2xl font-extrabold text-brand-deep"
         >
           <Logo /> Twiggy
         </Link>
@@ -92,8 +114,9 @@ function Header({ isWide }: { isWide: boolean }) {
                 key={to}
                 to={to}
                 end={to === "/"}
+                viewTransition
                 className={({ isActive }) =>
-                  `rounded-full px-4 py-2 font-semibold transition ${isActive ? "bg-leaf-100 text-leaf-800" : "text-muted hover:bg-leaf-50 hover:text-ink"}`
+                  `rounded-full px-4 py-2 font-semibold transition ${isActive ? "bg-tint text-brand-deep" : "text-muted hover:bg-wash hover:text-ink"}`
                 }
               >
                 {name}
@@ -101,10 +124,14 @@ function Header({ isWide }: { isWide: boolean }) {
             ))}
           </nav>
         )}
+        <div className="ml-auto">
+          <SkyButton />
+        </div>
         {me && (
           <Link
             to="/profile"
-            className="ml-auto flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1 pl-3 hover:bg-leaf-50"
+            viewTransition
+            className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1 pl-3 hover:bg-wash"
           >
             <MapPin className="size-4 shrink-0 text-leaf-600" aria-hidden />
             <span className="min-w-0 truncate text-sm font-semibold">
@@ -112,7 +139,7 @@ function Header({ isWide }: { isWide: boolean }) {
               {me.address}
             </span>
             <span
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-turmeric-400 font-display text-lg font-bold text-ink"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-turmeric-400 font-display text-lg font-bold text-on-accent"
               aria-hidden
             >
               {me.name[0]?.toUpperCase()}
@@ -133,7 +160,7 @@ function BottomBar() {
   // Above the bar, and clear of Genie's lamp, which stands out of it: the way to the cart, and
   // over it the dishes to compare.
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30">
+    <div data-tab-bar className="fixed inset-x-0 bottom-0 z-30">
       <div
         className={`pointer-events-none absolute inset-x-3 ${hasStrip ? "bottom-[calc(100%+4.75rem)]" : "bottom-[calc(100%+1.25rem)]"}`}
       >
@@ -141,12 +168,13 @@ function BottomBar() {
       </div>
       <nav
         aria-label="Pages"
-        className="grid grid-cols-5 bg-white pb-[env(safe-area-inset-bottom)] shadow-bar"
+        className="grid grid-cols-5 bg-surface pb-[env(safe-area-inset-bottom)] shadow-bar"
       >
         {hasStrip && (
           <Link
             to="/cart"
-            className="absolute inset-x-3 bottom-[calc(100%+1.25rem)] flex animate-rise items-center justify-between rounded-full bg-turmeric-400 px-5 py-3 font-semibold text-ink shadow-lift"
+            viewTransition
+            className="absolute inset-x-3 bottom-[calc(100%+1.25rem)] flex animate-rise items-center justify-between rounded-full bg-turmeric-400 px-5 py-3 font-semibold text-on-accent shadow-lift"
           >
             <span>
               {count(portions, "portion")}, {rupees(cart!.total)}
@@ -160,14 +188,15 @@ function BottomBar() {
         <Tab to="/plan" icon={UsersRound} name="Plan" />
         <NavLink
           to="/genie"
+          viewTransition
           className={({ isActive }) =>
-            `flex h-17 flex-col items-center justify-end gap-0.5 pb-1.5 text-sm ${isActive ? "font-semibold text-leaf-700" : "text-muted"}`
+            `flex h-17 flex-col items-center justify-end gap-0.5 pb-1.5 text-sm ${isActive ? "font-semibold text-brand" : "text-muted"}`
           }
         >
           {({ isActive }) => (
             <>
               <span
-                className={`-mt-7 rounded-full bg-white p-1 transition ${isActive ? "shadow-lift ring-2 ring-turmeric-400" : "shadow-card"}`}
+                className={`-mt-7 rounded-full bg-surface p-1 transition ${isActive ? "shadow-lift ring-2 ring-turmeric-400" : "shadow-card"}`}
               >
                 <Lamp className="size-12" />
               </span>
@@ -175,7 +204,7 @@ function BottomBar() {
             </>
           )}
         </NavLink>
-        <Tab to="/cart" icon={ShoppingBag} name="Cart" badge={portions} />
+        <Tab to="/cart" icon={ShoppingBag} name="Cart" badge={portions} isCart />
         <Tab to="/orders" icon={ReceiptText} name="Orders" />
       </nav>
     </div>
@@ -187,20 +216,24 @@ interface TabProps {
   icon: LucideIcon;
   name: string;
   badge?: number;
+  /** Where things fly to. */
+  isCart?: boolean;
 }
 
-const Tab = ({ to, icon: Icon, name, badge = 0 }: TabProps) => (
+const Tab = ({ to, icon: Icon, name, badge = 0, isCart }: TabProps) => (
   <NavLink
     to={to}
     end={to === "/"}
+    viewTransition
+    data-cart={isCart || undefined}
     className={({ isActive }) =>
-      `flex h-17 flex-col items-center justify-end gap-0.5 pb-1.5 text-sm ${isActive ? "font-semibold text-leaf-700" : "text-muted"}`
+      `flex h-17 flex-col items-center justify-end gap-0.5 pb-1.5 text-sm ${isActive ? "font-semibold text-brand" : "text-muted"}`
     }
   >
     <span className="relative">
       <Icon className="size-6" aria-hidden />
       {badge > 0 && (
-        <span className="absolute -top-1.5 -right-3 min-w-5 rounded-full bg-turmeric-400 px-1 text-center text-xs leading-5 font-bold text-ink">
+        <span className="absolute -top-1.5 -right-3 min-w-5 rounded-full bg-turmeric-400 px-1 text-center text-xs leading-5 font-bold text-on-accent">
           {badge}
         </span>
       )}

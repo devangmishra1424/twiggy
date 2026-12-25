@@ -22,15 +22,16 @@ export function RestaurantCard({ place, dishes }: Props) {
   return (
     <div className="relative">
       <Link
+        viewTransition
         to={`/restaurants/${place.restaurant_id}`}
-        className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-card transition hover:shadow-lift"
+        className="group flex h-full flex-col overflow-hidden rounded-3xl bg-surface shadow-card transition hover:shadow-lift"
       >
         <Cover place={place} dishes={dishes} />
         <div className="flex flex-1 flex-col p-4">
           <h3 className="text-xl font-bold">{place.name}</h3>
           <Facts place={place} />
           <p
-            className={`mt-3 flex items-center gap-1 border-t border-line pt-3 text-sm font-semibold ${place.is_open ? "text-leaf-700" : "text-chilli-600"}`}
+            className={`mt-3 flex items-center gap-1 border-t border-line pt-3 text-sm font-semibold ${place.is_open ? "text-brand" : "text-danger"}`}
           >
             {place.is_open ? (
               <>
@@ -67,7 +68,7 @@ export function Cover({ place, dishes }: Props) {
   const kinds = [...new Map(dishes.map((d) => [kindOf(d.name), d.name])).values()].slice(0, 3);
   return (
     <div
-      className={`flex h-36 gap-0.5 overflow-hidden bg-leaf-100 ${place.is_open ? "" : "opacity-50 grayscale"}`}
+      className={`flex h-36 gap-0.5 overflow-hidden bg-tint ${place.is_open ? "" : "opacity-50 grayscale"}`}
     >
       {kinds.map((name) => (
         <Photo

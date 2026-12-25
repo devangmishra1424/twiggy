@@ -23,7 +23,7 @@ interface Props {
 export const Message = memo(({ line, isNewest, isWriting, canChoose }: Props) => {
   if (line.role === "user") {
     return (
-      <p className="ml-auto w-fit max-w-[85%] animate-rise rounded-3xl rounded-br-md bg-turmeric-400 px-4 py-2 break-words whitespace-pre-wrap text-ink">
+      <p className="ml-auto w-fit max-w-[85%] animate-rise rounded-3xl rounded-br-md bg-turmeric-400 px-4 py-2 break-words whitespace-pre-wrap text-on-accent">
         {line.text}
       </p>
     );
@@ -78,7 +78,7 @@ export const Message = memo(({ line, isNewest, isWriting, canChoose }: Props) =>
               key={option}
               type="button"
               onClick={() => ask(option)}
-              className="min-h-10 animate-rise rounded-full border border-turmeric-400 px-4 py-1.5 font-semibold text-turmeric-400 transition hover:bg-turmeric-400 hover:text-ink active:scale-95"
+              className="min-h-10 animate-rise rounded-full border border-turmeric-400 px-4 py-1.5 font-semibold text-turmeric-400 transition hover:bg-turmeric-400 hover:text-on-accent active:scale-95"
             >
               {option}
             </button>

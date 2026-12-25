@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./sky/sky.css";
+@import "./ui/motion.css";
 
 /* What stands there until a font has arrived: one of the system's, stretched to the same size, so
  * that nothing moves when it is replaced. */
@@ -52,6 +54,20 @@
   --color-veg: #1b7f37;
   --color-egg: #b87900;
   --color-nonveg: #9a2c17;
+
+  /* What something is for, and not what it looks like: after sunset these turn dark (sky.css). */
+  --color-surface: #ffffff; /* cards, bars and dialogs */
+  --color-wash: #f1f5ec; /* a soft panel, or under the pointer */
+  --color-tint: #e2eedd; /* chosen */
+  --color-tint-strong: #c9dfc6;
+  --color-brand: #17603c; /* green words */
+  --color-brand-deep: #114a35;
+  --color-warm: #fff1c9; /* a note */
+  --color-on-warm: #7a4b00;
+  --color-alert: #fdece8; /* a warning */
+  --color-danger: #c9331a;
+  --color-onyx: #13231b; /* a dark bar under white words */
+  --color-on-accent: #13231b; /* words on turmeric, day and night */
 
   --chevron: url("/chevron.svg");
 
@@ -158,8 +174,13 @@
 /* The place of something that is still loading. */
 @utility loading {
   border-radius: 1rem;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.7) 50%, transparent 70%)
-    var(--color-leaf-100);
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--color-surface) 70%, transparent) 50%,
+      transparent 70%
+    )
+    var(--color-tint);
   background-size: 200% 100%;
   animation: var(--animate-shine);
 }

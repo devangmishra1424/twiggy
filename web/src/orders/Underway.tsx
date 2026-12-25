@@ -25,6 +25,7 @@ function Strip({ order }: { order: Order }) {
   const isCancelled = now.status === "CANCELLED";
   return (
     <Link
+      viewTransition
       to={`/orders/${now.order_id}`}
       className="mb-5 flex items-center gap-4 rounded-3xl bg-leaf-800 px-5 py-3 text-white shadow-card transition hover:bg-leaf-700"
     >

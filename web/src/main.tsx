@@ -24,6 +24,7 @@ import { SignUp } from "./pages/SignUp";
 import { Broken, CartPage, GeniePage, NotFound } from "./pages/small";
 import { Start } from "./pages/Start";
 import { Shell } from "./Shell";
+import { SkyTheme } from "./sky/SkyTheme";
 import { Notices } from "./ui/notice";
 
 /** Everything but logging in needs a login. The address stays, so the page opens right after it. */
@@ -83,6 +84,7 @@ const router = createBrowserRouter([
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
+      <SkyTheme />
       <Paints />
       <RouterProvider router={router} />
       <Notices />

@@ -54,7 +54,7 @@ export function ShareDialog({ together, place }: { together: Together; place: st
       {is_open ? (
         <Invite together={together} place={place} />
       ) : (
-        <div className="mt-4 rounded-2xl bg-turmeric-100 px-5 py-4">
+        <div className="mt-4 rounded-2xl bg-warm px-5 py-4">
           <p>The link is closed. What your friends have chosen is still in the cart.</p>
           <Button
             look="main"
@@ -67,7 +67,7 @@ export function ShareDialog({ together, place }: { together: Together; place: st
         </div>
       )}
       {problem && (
-        <p role="alert" className="mt-3 text-chilli-600">
+        <p role="alert" className="mt-3 text-danger">
           {problem.message}
         </p>
       )}
@@ -124,7 +124,7 @@ function Table({ people, isOpen }: { people: Person[]; isOpen: boolean }) {
         />
       </div>
       {leaving && (
-        <div role="alert" className="mt-3 rounded-2xl bg-chilli-50 px-5 py-4">
+        <div role="alert" className="mt-3 rounded-2xl bg-alert px-5 py-4">
           <p>
             Take {leaving.name} off the list? {count(portions(leaving), "portion")} will leave the
             cart, too.
@@ -138,7 +138,7 @@ function Table({ people, isOpen }: { people: Person[]; isOpen: boolean }) {
         </div>
       )}
       {takeOff.error && (
-        <p role="alert" className="mt-3 text-chilli-600">
+        <p role="alert" className="mt-3 text-danger">
           {takeOff.error.message}
         </p>
       )}
