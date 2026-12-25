@@ -522,7 +522,10 @@ async def places(session: AsyncSession, token: str) -> list[Place]:
         dishes = menus.current().dishes[place.id]
         fitting = [dish for dish in dishes if not _why_not(table, friend, dish, place)]
         if fitting:
-            best = sorted(fitting, key=lambda dish: (-dish.rating, dish.id))[:3]
+            # Its three best dishes, for their pictures: the sizes of one dish look the same.
+            best: dict[str, str] = {}
+            for dish in sorted(fitting, key=lambda dish: (-dish.rating, dish.id)):
+                best.setdefault(recommend.base_name(dish.name), dish.name)
             found.append(
                 Place(
                     restaurant_id=place.id,
@@ -531,7 +534,7 @@ async def places(session: AsyncSession, token: str) -> list[Place]:
                     rating=place.rating,
                     price_band=place.price_band,
                     dishes=len(fitting),
-                    best=[dish.name for dish in best],
+                    best=list(best.values())[:3],
                 )
             )
     return found

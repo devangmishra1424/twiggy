@@ -631,6 +631,15 @@ async def test_a_link_before_anyone_knows_where_to_order_from(http, owner, frien
     assert seen["state"] == "ordered" and where(seen) == ("R901", "Masala Street 1")
 
 
+async def test_a_place_is_pictured_with_three_different_dishes(owner, friend):
+    # Chennai's one place sells a few dishes in several sizes, and a lemon rice with peanuts.
+    asha = await owner(city="Chennai")
+    shared = await asha("POST", "/together", {})
+    priya = await friend(shared["code"])
+    (place,) = await priya("GET", "/friend/places")
+    assert place["best"] == ["Medu Vada", "Rava Upma (Regular)"]  # one picture for each dish
+
+
 async def test_two_friends_who_pick_at_once_get_one_restaurant(owner, friend):
     asha = await owner()
     code = (await asha("POST", "/together", {}))["code"]
