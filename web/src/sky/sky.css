@@ -193,6 +193,17 @@
   animation-duration: 41s;
   animation-delay: -25s;
 }
+/* On a phone the greeting fills the width, so the clouds stay at its edge. */
+@media (width < 40rem) {
+  .sky-cloud-1 {
+    width: 6rem;
+    top: 3%;
+    right: -7%;
+  }
+  .sky-cloud-3 {
+    display: none;
+  }
+}
 @media (width >= 40rem) {
   .sky-cloud-1 {
     width: 10rem;
