@@ -1,7 +1,7 @@
 # Twiggy Genie
 
-**Order food by chatting, with Genie or with your own AI assistant. Food that breaks your allergy or
-diet never reaches the cart.**
+**A complete food ordering app. Browse, order and follow your food yourself, alone or with friends,
+or ask Genie or your own AI assistant. Food that breaks your allergy or diet never reaches the cart.**
 
 **[Open the live app](https://twiggy-ddhz.onrender.com)**. There is no form to fill in: choose a
 person on the first page.
@@ -10,8 +10,9 @@ person on the first page.
 
 One server, three ways in:
 
-- **The web app**: find food, order it and follow it, by hand or by asking **Genie**, the built-in
-  assistant.
+- **The web app**, complete on its own: browse restaurants in a list or a 3D city, search, plan a
+  meal, order with friends, follow the order and order again, all by hand. Or ask **Genie**, the
+  built-in assistant.
 - **The MCP server** (`/mcp`): MCP (Model Context Protocol) is a standard way for AI assistants such
   as Claude or Cursor to use an app. Twiggy gives them eight **tools**, which are actions they may
   ask for.
