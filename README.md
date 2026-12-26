@@ -91,7 +91,8 @@ written here.
 
 `POST /api/eval/token` makes a new user with the profile you send, and answers with its token. A
 **token** is a long secret string that says who is asking. This one works for `/api` and `/mcp`, for
-seven days.
+seven days. Every address of the API, with its inputs, is listed at
+[`/docs`](https://twiggy-ddhz.onrender.com/docs).
 
 ```bash
 curl -X POST https://twiggy-ddhz.onrender.com/api/eval/token \
