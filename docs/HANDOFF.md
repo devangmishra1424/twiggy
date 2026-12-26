@@ -4,15 +4,15 @@ Shared notes for the people and agents working on this repo. Update this file wh
 
 ## How we work
 
-- Claude pushes to `claude/great-gauss-jwr4dn`.
-- Antigravity checks that branch on the real setup, merges it into `main` **without squashing**, and
-  deploys `main`.
+- Claude pushes to `claude/great-gauss-jwr4dn`, the branch that Render deploys.
+- That branch reaches `main` by a merge commit, **never squashed**.
+- One AI changes the code at a time, so two never edit the same file.
 - Nothing goes to `main` before Devang agrees.
 - Keys and connection strings never go in git, in chat or in this file.
 - Whoever did the work is named in the commit. Commits made with Claude carry a `Co-Authored-By`
   line.
 
-## State on 25 December
+## State on 26 December
 
 **Done:** M1 to M6 on the server, the web app, and all six extras of [FEATURES.md](FEATURES.md): order
 again and change an order, the window of a dish, the budget line, voice, meals for several people,
@@ -26,11 +26,13 @@ phone. In the evals,
 Gemini and the plain rules each solve all 86 conversations, and a model that works against the user
 breaks no rule.
 `python -m evals.brief` goes through 29 points of the challenge's brief on the running app, and all
-of them hold.
+of them hold. On 26 December a Hinglish request in the bar started to reach Genie, and the header
+stopped cutting the address on a laptop.
 
 **Online:** https://twiggy-ddhz.onrender.com, the Render service `twiggy`, since 24 December with the
-Neon database and both keys. It runs this branch, so every push here restarts it, and a fix can be tried
-at once. A commit with `[skip deploy]` in its message changes nothing there.
+Neon database and both keys. It deploys `claude/great-gauss-jwr4dn`, so every push to that branch
+restarts it, and a fix can be tried at once. A commit with `[skip deploy]` in its message changes nothing
+there.
 
 **Not done:** everything that needs a real phone or Safari, the 3D city on a phone's graphics chip
 among it. The plan is in [PLAN.md](PLAN.md).
@@ -50,26 +52,11 @@ among it. The plan is in [PLAN.md](PLAN.md).
 
 One call of Genie takes about 3,000 tokens, so a Groq model can answer two a minute and about 65 a day.
 
-## Next for Antigravity
+## Still open
 
-Secrets stay out of chats, commits, logs and screenshots. Leave the code to Claude, so that two agents
-never change the same file. The commands are for PowerShell, in the folder of the repo.
-
-1. **Merge.** On 25 December Claude merged this branch into `main`, with Devang's yes. Later commits
-   need another merge, with a merge commit and never squashed, again only with that yes.
-
-2. **Done: the Groq result file** is in `evals/results/`, from the run of 24 December.
-
-3. **Done: a real assistant** ordered over MCP on 24 December (the table above).
-
-At the very end, after the last merge, the branch of the Render service has to change to `main`, under
-Settings.
-
-## Next for Claude
-
-1. Fix what Devang notices in the new look.
-2. Fix what the runs with real models show.
-3. Practise the walkthrough with Devang.
+- Claude Desktop and Cursor by hand, and voice and Safari on real phones.
+- Render deploys `claude/great-gauss-jwr4dn`. To deploy `main` instead, change the branch of the
+  service under Settings.
 
 ## Good to know
 

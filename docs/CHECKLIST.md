@@ -15,7 +15,7 @@ CI runs all of them on every push.
 
 | Point | What is missing |
 | --- | --- |
-| Live site that works in a private window until 31 January | Online with a lasting database, both keys and an uptime monitor. All 27 points of the brief that need no fast clock passed on it on 25 December |
+| Live site that works in a private window until 31 January | Online with a lasting database, both keys and an uptime monitor. All 27 points of the brief that need no fast clock passed on it on 26 December |
 | Claude Desktop and Cursor | Not tried by hand. MCP Inspector, one of the three clients the brief names, did a whole order on the live address, and so did Antigravity through its own MCP settings on 24 December |
 | Voice, sharing and Safari on real phones | Tested in Chromium only, with a stand-in for the microphone |
 | Public repo, and the three-line summary: what it does, how it is built, what comes next | Both on the day of submission |
@@ -122,7 +122,7 @@ understand usual variants such as `id` or `qty`.
 | --- | --- |
 | A new repo, begun after 21 December | The first commit is from 22 December |
 | The history is read, and commits are spread over the days | Small commits on each day, each with its reason. Nothing is squashed |
-| No secrets in the repo or its history | None in any version of any file or commit, searched on 25 December |
+| No secrets in the repo or its history | None in any version of any file or commit, searched again on 26 December |
 | Any AI tool is allowed, and its use is told | [AI usage log](../README.md#ai-usage-log), and every commit names Claude where it took part |
 | No copied or shared code | Everything was written in this repo, which stays private until submission |
 | What was submitted can't be changed | Both links are opened in a private window first |
