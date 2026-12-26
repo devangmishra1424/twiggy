@@ -32,9 +32,8 @@ of them hold.
 Neon database and both keys. It runs this branch, so every push here restarts it, and a fix can be tried
 at once. A commit with `[skip deploy]` in its message changes nothing there.
 
-**Not done:** the file of the Groq run is not in `evals/results/` yet (its numbers are in the README),
-an order from a real assistant, and everything that needs a real phone or Safari, the 3D city on a
-phone's graphics chip among it. The plan is in [PLAN.md](PLAN.md).
+**Not done:** everything that needs a real phone or Safari, the 3D city on a phone's graphics chip
+among it. The plan is in [PLAN.md](PLAN.md).
 
 ## The setup, on 24 December
 
@@ -59,33 +58,9 @@ never change the same file. The commands are for PowerShell, in the folder of th
 1. **Merge.** On 25 December Claude merged this branch into `main`, with Devang's yes. Later commits
    need another merge, with a merge commit and never squashed, again only with that yes.
 
-2. **The Groq result file.** The run was made on the laptop. Commit its file in `evals/results/`, so
-   that the numbers in the README can be checked. If it is gone, this makes it again in about an hour.
-   Not on 26 December, because it uses up the same free quota as the live site:
+2. **Done: the Groq result file** is in `evals/results/`, from the run of 24 December.
 
-   ```powershell
-   .venv\Scripts\python -m evals.run "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b" --sample --per-minute 2
-   ```
-
-3. **A real assistant.** Antigravity can be one itself. Get a test token from the live address, as in
-   the [README](../README.md#a-test-user-for-automated-tests), and add this to Antigravity's own MCP settings, outside
-   the repo:
-
-   ```json
-   {
-     "mcpServers": {
-       "twiggy": {
-         "serverUrl": "https://twiggy-ddhz.onrender.com/mcp",
-         "headers": { "Authorization": "Bearer THE_TOKEN" }
-       }
-     }
-   }
-   ```
-
-   Then order "something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian". It
-   should show the order, and wait for Devang's yes before it calls `place_order`.
-
-4. **Results.** Fill in the last two rows of the table above, and push them to `main`.
+3. **Done: a real assistant** ordered over MCP on 24 December (the table above).
 
 At the very end, after the last merge, the branch of the Render service has to change to `main`, under
 Settings.

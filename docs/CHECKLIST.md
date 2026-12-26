@@ -16,8 +16,7 @@ CI runs all of them on every push.
 | Point | What is missing |
 | --- | --- |
 | Live site that works in a private window until 31 January | Online with a lasting database, both keys and an uptime monitor. All 27 points of the brief that need no fast clock passed on it on 25 December |
-| The file of the evals with Groq | The run is done: 40 of 40 sample requests, and no rule broken. Its file with every conversation is still to be added |
-| Claude Desktop and Cursor | Not tried by hand. MCP Inspector, one of the three clients the brief names, did a whole order on the live address |
+| Claude Desktop and Cursor | Not tried by hand. MCP Inspector, one of the three clients the brief names, did a whole order on the live address, and so did Antigravity through its own MCP settings on 24 December |
 | Voice, sharing and Safari on real phones | Tested in Chromium only, with a stand-in for the microphone |
 | Public repo, and the three-line summary: what it does, how it is built, what comes next | Both on the day of submission |
 

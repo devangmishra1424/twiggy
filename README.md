@@ -267,8 +267,8 @@ no code with the app, so it can't share a mistake with it.
 - **Gemini** ran on its free tier. The cost is what the same calls would cost on the paid one. Code
   answers most messages without a model, so the median is low.
 - **Groq** ran the sample requests only, because its free plan allows about two calls a minute. It ran
-  on a laptop before the last changes, so its seconds don't compare exactly, and its result file is not
-  in the repo yet. The other three files are in [evals/results](evals/results).
+  on a laptop before the last changes, so its seconds don't compare exactly. Every run's file, with each
+  conversation in it, is in [evals/results](evals/results).
 - **The last row** is a fake model that lies and tries to add unsafe food, cancel and order by itself.
   It can spoil a meal, but it can't break a rule.
 
