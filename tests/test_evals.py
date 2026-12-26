@@ -300,6 +300,7 @@ def evals_with(monkeypatch, tmp_path, capsys):
         transport = httpx2.MockTransport(answer)
         monkeypatch.setattr(httpx2, "AsyncClient", lambda **kw: client(transport=transport, **kw))
         monkeypatch.setattr(get_settings(), "groq_api_key", key)
+        monkeypatch.setattr(get_settings(), "gemini_api_key", "")  # not the one in a local .env
         monkeypatch.setattr(run, "RESULTS", tmp_path)
         monkeypatch.setattr("sys.argv", ["run", *options])
         return run.main(), capsys.readouterr().out, asked
