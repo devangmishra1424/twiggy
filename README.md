@@ -329,16 +329,28 @@ Gemini missed three tasks in two runs, and only the first was its own mistake:
 
 ## AI usage log
 
-**Who did what**
+Claude Code wrote the code. My part was the decisions: what to build, in what order and what counts as
+done, and not taking an AI's word for it.
 
-- **Claude Code** wrote the backend, Genie, the web app, the evals, the tests and these documents,
-  and attacked its own work in rounds.
-- **Antigravity** read the challenge page, checked the dataset, reviewed the plan, set up the
-  database, tested on Windows and ran the evals with Groq.
-- **Devang** set the direction, asked for the design before the code, tries each look and decides
-  what ships.
+**Where AI helped**
 
-**Where AI's work was checked**
+- **Claude Code** wrote the backend, Genie, the web app, the evals, the tests and these documents, and
+  attacked its own work in rounds.
+- **Antigravity** read the challenge page, audited the dataset, reviewed the plan, set up the database,
+  tested on Windows, ran the evals with Groq, and played a picky judge and a first-time customer.
+- **The repeat jobs** run by themselves on every push: tests on SQLite, Postgres and Windows, the evals
+  that need no key, the browser tests, a check of the brief and a Docker build.
+
+**Calls that were mine**
+
+- The base flows first, then make them foolproof, and only then the extras.
+- The first look was childish next to real food apps: real photos and a new design.
+- One bar that both searches and talks to Genie.
+- Live 3D that follows the sky outside, not rendered pictures.
+- An order together that can start with an empty cart.
+- Documents in plain words.
+
+**Where I checked it**
 
 - Tests, and evals whose judge shares no code with the app.
 - Rules in the code were broken one at a time, to see if a test notices. About 180 of more than 800
@@ -347,12 +359,15 @@ Gemini missed three tasks in two runs, and only the first was its own mistake:
   `high_value_confirmed` flag, but a model could set it by itself, so it became two rounds of preview
   and yes. Planted sentences were to be cut from descriptions, but a new sentence could slip
   through, so no assistant gets that text at all.
+- The AI judge's report was checked by a second AI before anything changed. Some findings held, some
+  did not, and the check found one that the judge had missed.
 
-**Where no AI is used**
+**Where I did not use AI**
 
 - The safety rules, the confirmation id and reading your "yes" are plain code.
 - Code reads every chat message first. A model only gets what code can't settle.
 - The judge of the evals is plain code, not a model.
+- What ships was my decision: nothing went to `main` without my yes.
 
 The whole log, with everything that testing caught: [docs/ai-usage.md](docs/ai-usage.md).
 
