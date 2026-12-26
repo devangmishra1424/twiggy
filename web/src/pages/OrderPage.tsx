@@ -5,9 +5,10 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, call } from "../api/client";
 import { queries, showCart, showOrder, useCart, usePeople } from "../api/queries";
 import type { Order, Refilled } from "../api/types";
+import { Photo } from "../art/Photo";
 import { IN_TURN, useOrderAgain } from "../cart/change";
+import { OrderCity } from "../city/OrderCity";
 import { isOver, useLiveOrder } from "../orders/live";
-import { Road } from "../orders/Road";
 import { Places } from "../together/Places";
 import { AskFirst } from "../ui/AskFirst";
 import { Button } from "../ui/Button";
@@ -26,7 +27,7 @@ export function OrderPage() {
     <div className="mx-auto max-w-3xl">
       <Link
         to="/orders"
-        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-leaf-700 hover:underline"
+        className="mb-3 inline-flex items-center gap-1 py-1 font-semibold text-brand hover:underline"
       >
         <ArrowLeft className="size-4" aria-hidden /> All orders
       </Link>
@@ -50,7 +51,7 @@ function Details({ order }: { order: Order }) {
   return (
     <>
       <header
-        className={`rounded-3xl p-6 text-white shadow-card sm:p-8 ${order.status === "CANCELLED" ? "bg-ink" : "bg-leaf-800"}`}
+        className={`rounded-3xl p-6 text-white shadow-card sm:p-8 ${order.status === "CANCELLED" ? "bg-onyx" : "bg-leaf-800"}`}
       >
         <p className="text-sm text-white/80">
           Order {order.order_id}. {when(order.placed_at)}.
@@ -59,11 +60,11 @@ function Details({ order }: { order: Order }) {
         <p role="status" className="mt-1 mb-6 text-lg text-white/90">
           {stageOf(order)}
         </p>
-        {order.status !== "CANCELLED" && <Road order={order} />}
+        {order.status !== "CANCELLED" && <OrderCity key={order.order_id} order={order} />}
       </header>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <section aria-label="Progress" className="rounded-3xl bg-white p-6 shadow-card">
+        <section aria-label="Progress" className="rounded-3xl bg-surface p-6 shadow-card">
           <Timeline order={order} />
           {order.can_cancel && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -72,8 +73,9 @@ function Details({ order }: { order: Order }) {
             </div>
           )}
         </section>
-        <section aria-label="What you ordered" className="rounded-3xl bg-white p-6 shadow-card">
+        <section aria-label="What you ordered" className="rounded-3xl bg-surface p-6 shadow-card">
           <Link
+            viewTransition
             to={`/restaurants/${order.restaurant_id}`}
             className="font-display text-xl font-bold hover:underline"
           >
@@ -82,8 +84,9 @@ function Details({ order }: { order: Order }) {
           <ul className="mt-3 space-y-1.5">
             {order.items.map((line) => (
               <li key={line.dish_id} className="flex items-start gap-2">
-                <VegMark type={line.veg_type} className="mt-1 size-3.5" />
+                <Photo name={line.name} className="size-10 shrink-0 rounded-lg" />
                 <span className="flex-1 leading-snug">
+                  <VegMark type={line.veg_type} className="mr-1.5 inline size-3.5 align-[-2px]" />
                   {line.quantity} x {line.name}
                 </span>
                 <span className="tabular-nums">{rupees(line.line_total)}</span>
@@ -145,7 +148,7 @@ const Timeline = ({ order }: { order: Order }) => (
             />
           )}
           <span
-            className={`z-10 flex size-6 shrink-0 items-center justify-center rounded-full ${step.reached ? "bg-leaf-600 text-white" : "border-2 border-line bg-white"} ${isNow && !isOver(order) ? "ring-4 ring-leaf-200" : ""}`}
+            className={`z-10 flex size-6 shrink-0 items-center justify-center rounded-full ${step.reached ? "bg-leaf-600 text-white" : "border-2 border-line bg-surface"} ${isNow && !isOver(order) ? "ring-4 ring-tint-strong" : ""}`}
           >
             {step.reached && <Check className="size-4" aria-hidden />}
           </span>

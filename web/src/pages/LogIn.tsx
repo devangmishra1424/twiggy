@@ -40,7 +40,7 @@ export function LogIn() {
           />
         </Field>
         {logIn.error && (
-          <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+          <p role="alert" className="rounded-xl bg-alert px-4 py-3 text-danger">
             {logIn.error.message}
           </p>
         )}
@@ -49,11 +49,11 @@ export function LogIn() {
         </Button>
         <p className="text-center text-muted">
           New here?{" "}
-          <Link to="/signup" className="font-semibold text-leaf-700 underline">
+          <Link to="/signup" className="font-semibold text-brand underline">
             Sign up
           </Link>{" "}
           or{" "}
-          <Link to="/" className="font-semibold text-leaf-700 underline">
+          <Link to="/" className="font-semibold text-brand underline">
             try it without an account
           </Link>
         </p>

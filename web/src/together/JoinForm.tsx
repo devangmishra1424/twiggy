@@ -24,10 +24,12 @@ function fromLastTime(): Joining | null {
 interface Props {
   code: string;
   host: string;
+  /** Nobody has picked a restaurant yet, so there is no menu to see. */
+  isFree: boolean;
   onJoined: (seat: string) => void;
 }
 
-export function JoinForm({ code, host, onJoined }: Props) {
+export function JoinForm({ code, host, isFree, onJoined }: Props) {
   const { data: me } = useMe();
   const [typed, setTyped] = useState<Partial<Joining>>(() => fromLastTime() ?? {});
   const isOwner = me?.name.split(" ")[0] === host;
@@ -54,7 +56,7 @@ export function JoinForm({ code, host, onJoined }: Props) {
       className="space-y-8"
     >
       {isOwner && (
-        <p className="rounded-2xl bg-turmeric-100 px-5 py-3">
+        <p className="rounded-2xl bg-warm px-5 py-3">
           Is this your own link? Then{" "}
           <Link to="/cart" className="font-semibold underline">
             choose in your own cart
@@ -74,13 +76,13 @@ export function JoinForm({ code, host, onJoined }: Props) {
       </Field>
       <FoodFields form={form} onChange={change} hint={ALLERGY_HINT} />
       {joining.error && (
-        <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+        <p role="alert" className="rounded-xl bg-alert px-4 py-3 text-danger">
           {joining.error.message}
         </p>
       )}
       <div>
         <Button type="submit" look="main" busy={joining.isPending} className="w-full sm:w-auto">
-          Join and see the menu
+          {isFree ? "Join and see restaurants" : "Join and see the menu"}
         </Button>
         <p className="mt-3 text-sm text-muted">
           Nobody is told what you can&apos;t eat, not even {host}.

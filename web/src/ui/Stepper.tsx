@@ -9,7 +9,7 @@ interface Props {
 }
 
 const BUTTON =
-  "flex size-11 items-center justify-center rounded-full border border-leaf-600 bg-white text-leaf-700 transition hover:bg-leaf-600 hover:text-white active:scale-95 aria-disabled:border-line aria-disabled:bg-white aria-disabled:text-line";
+  "flex size-11 items-center justify-center rounded-full border border-leaf-600 bg-surface text-brand transition hover:bg-leaf-600 hover:text-white active:scale-95 aria-disabled:border-line aria-disabled:bg-surface aria-disabled:text-line";
 
 /** A number between two buttons. At its end a button stays where it is, or the focus would be lost. */
 export function Stepper({ label, value, max, onChange }: Props) {

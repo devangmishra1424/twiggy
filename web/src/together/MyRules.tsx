@@ -28,7 +28,7 @@ export function MyRules({ seat, view }: Props) {
         <span className="truncate">{view.name}</span>
         <span className="sr-only">Change your name and what you eat</span>
         <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 font-display text-xl font-bold text-ink"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-400 font-display text-xl font-bold text-on-accent"
           aria-hidden
         >
           {[...view.name][0]!.toUpperCase()}
@@ -73,7 +73,7 @@ function Rules({ seat, view, onClose }: Props & { onClose: () => void }) {
           />
         </Field>
         {change.error && (
-          <p role="alert" className="rounded-xl bg-chilli-50 px-4 py-3 text-chilli-600">
+          <p role="alert" className="rounded-xl bg-alert px-4 py-3 text-danger">
             {change.error.message}
           </p>
         )}

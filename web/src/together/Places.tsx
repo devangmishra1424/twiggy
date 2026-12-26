@@ -17,12 +17,15 @@ interface Props {
   renderAction?: (person: Person) => ReactNode;
   /** Beside a dish of someone else, such as a button to have the same. */
   renderDishAction?: (dish: CartLine) => ReactNode;
+  /** Adds an empty place at the end, which asks a friend to sit there. */
+  onInvite?: () => void;
 }
 
 /** Everyone sits at one long leaf, as at a feast, with their food in front of them. Whoever looks at
  * it comes first, so their own place is always in sight. It belongs on something dark. */
-export function Places({ people, isOpen, renderAction, renderDishAction }: Props) {
+export function Places({ people, isOpen, renderAction, renderDishAction, onInvite }: Props) {
   const places = [...people.filter((one) => one.is_you), ...people.filter((one) => !one.is_you)];
+  const of = places.length + (onInvite ? 1 : 0);
   return (
     <ul
       aria-label="Who takes what"
@@ -31,7 +34,7 @@ export function Places({ people, isOpen, renderAction, renderDishAction }: Props
       {places.map((person, i) => (
         <li key={person.name} className="relative min-w-36 flex-[1_0_9rem] snap-start sm:max-w-64">
           <div className="relative flex h-34 items-center justify-center">
-            <LeafPart at={i} of={places.length} />
+            <LeafPart at={i} of={of} />
             <Food person={person} isOpen={isOpen} />
           </div>
           <div className="px-3 pt-1.5 pb-2 leading-snug">
@@ -66,12 +69,30 @@ export function Places({ people, isOpen, renderAction, renderDishAction }: Props
           </div>
         </li>
       ))}
+      {onInvite && (
+        <li className="relative min-w-28 flex-[1_0_7rem] snap-start sm:max-w-44">
+          <div className="relative flex h-34 items-center justify-center">
+            <LeafPart at={places.length} of={of} />
+            <button
+              type="button"
+              aria-label="Invite a friend"
+              onClick={onInvite}
+              className="relative flex size-18 items-center justify-center rounded-full border-2 border-dashed border-white/70 text-turmeric-300 transition hover:border-solid hover:bg-white/10 active:scale-95 motion-safe:animate-[pulse_1.6s_ease-in-out_3]"
+            >
+              <Plus className="size-7" aria-hidden />
+            </button>
+          </div>
+          <p className="px-3 pt-1.5 pb-2 text-lg font-semibold" aria-hidden>
+            Friend
+          </p>
+        </li>
+      )}
     </ul>
   );
 }
 
 const Done = () => (
-  <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-ink">
+  <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-turmeric-400 text-on-accent">
     <Check className="size-3" strokeWidth={4} aria-hidden />
     <span className="sr-only">, done</span>
   </span>
@@ -83,7 +104,7 @@ export const SameForMe = ({ dish, onTake }: { dish: CartLine; onTake: () => void
     aria-label={`${dish.name} for me, too`}
     title="For me, too"
     onClick={onTake}
-    className="flex size-7 shrink-0 items-center justify-center rounded-full border border-leaf-300/60 text-turmeric-400 transition hover:bg-turmeric-400 hover:text-ink active:scale-90"
+    className="flex size-7 shrink-0 items-center justify-center rounded-full border border-leaf-300/60 text-turmeric-400 transition hover:bg-turmeric-400 hover:text-on-accent active:scale-90"
   >
     <Plus className="size-4" aria-hidden />
   </button>
@@ -112,7 +133,7 @@ function Food({ person: { dishes, is_done }, isOpen }: { person: Person; isOpen:
         <span key={dish.dish_id} className={`relative animate-rise ${size}`}>
           <DishArt name={dish.name} className="size-full" />
           {dish.quantity > 1 && (
-            <span className="absolute right-0 bottom-0 flex min-w-5 items-center justify-center rounded-full bg-turmeric-400 px-1 text-sm leading-5 font-bold text-ink">
+            <span className="absolute right-0 bottom-0 flex min-w-5 items-center justify-center rounded-full bg-turmeric-400 px-1 text-sm leading-5 font-bold text-on-accent">
               {dish.quantity}
             </span>
           )}

@@ -7,14 +7,12 @@ import { useChoose, usePortions } from "./friend";
 
 interface Props {
   dish: CatalogueDish;
-  cuisine: string;
   seat: string;
 }
 
-export const FriendCard = memo(({ dish, cuisine, seat }: Props) => (
+export const FriendCard = memo(({ dish, seat }: Props) => (
   <DishFrame
     dish={dish}
-    cuisine={cuisine}
     problem={dish.blocked && `Not for you: ${dish.blocked}`}
     isGrey={dish.blocked !== null}
     why={ownReason(dish)}

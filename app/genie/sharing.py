@@ -13,22 +13,23 @@ from app.genie.turn import Turn
 
 
 async def share(turn: Turn) -> bool:
-    """False if there is no menu that friends could choose from."""
+    """False if the cart's restaurant can't take an order any more."""
     try:
         async with db.transaction() as session:
             table = await together.share(session, turn.user)
     except RuleError as refusal:
-        add_a_dish = (
-            "An order comes from one restaurant, so add a first dish. Then your friends can choose "
-            "from the same menu."
-        )
-        no_order_from_there = wording.for_person(refusal.message) or refusal.message
-        turn.say(add_a_dish if refusal.code == "EMPTY_CART" else no_order_from_there)
+        turn.say(wording.for_person(refusal.message) or refusal.message)
         return False
     turn.memory.suggested = {}  # friends come to this restaurant, so it's no longer just an idea
     turn.show_together(table)
     if len(table.people) > 1:
         turn.say(f"Your link works for another hour. {_who_is_done(table)}")
+    elif table.restaurant_id is None:
+        turn.say(
+            "Here is the link. For the next hour, everyone who opens it can add food. No "
+            "restaurant is picked yet: the first dish picks it, yours or a friend's. Only you can "
+            "order."
+        )
     else:
         turn.say(
             "Here is the link to your cart. For the next hour, everyone who opens it can add food "

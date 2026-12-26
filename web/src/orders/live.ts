@@ -10,10 +10,21 @@ import type { Order, OrderProgress } from "../api/types";
 
 export const isOver = (order: OrderProgress) => ["DELIVERED", "CANCELLED"].includes(order.status);
 
+/** How far the scooter has come, from 0 at the kitchen to 1 at the door. It leaves when the food
+ * does. */
+export function wayOf(order: OrderProgress): number {
+  if (order.status === "DELIVERED") return 1;
+  const left = order.timeline.find((step) => step.status === "OUT_FOR_DELIVERY")?.at_minute ?? 0;
+  const now = order.eta_minutes - order.minutes_left;
+  return Math.min(Math.max((now - left) / (order.eta_minutes - left), 0), 1);
+}
+
+/** With no id there is nothing to follow. */
 export function useLiveOrder(id: string) {
   const result = useQuery({
     queryKey: ["order", id],
     queryFn: () => call<Order>("GET", `/api/orders/${id}`),
+    enabled: id !== "",
   });
   const isMoving = result.data ? !isOver(result.data) : false;
   useEffect(() => (isMoving ? watch(id) : undefined), [id, isMoving]);

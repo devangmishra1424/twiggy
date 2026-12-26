@@ -39,6 +39,8 @@ export function VegMark({ type, className = "size-4" }: { type: VegType; classNa
 export const HEAT = ["Not spicy", "Mild", "A little spicy", "Spicy", "Hot", "Very hot"];
 
 export function Spice({ level }: { level: number }) {
+  // Five empty flames on a sweet say nothing: the words alone are kept, for those who hear the page.
+  if (level === 0) return <span className="sr-only">{HEAT[0]}</span>;
   return (
     <span className="inline-flex items-center" title={HEAT[level]}>
       <span className="sr-only">{HEAT[level]}</span>
@@ -55,7 +57,7 @@ export function Spice({ level }: { level: number }) {
 
 export function Rating({ value }: { value: number }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-leaf-100 px-1.5 text-sm font-semibold text-leaf-700">
+    <span className="inline-flex items-center gap-1 rounded-md bg-tint px-1.5 text-sm font-semibold text-brand">
       <Star className="size-3 fill-current" aria-hidden />
       <span className="sr-only">Rating</span>
       {value.toFixed(1)}

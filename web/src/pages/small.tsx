@@ -17,8 +17,8 @@ import { useTitle } from "../ui/useTitle";
 export function GeniePage() {
   useTitle("Genie");
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-6 max-lg:-mb-44 max-lg:sm:-mx-7 lg:h-[calc(100dvh-7.5rem)]">
-      <Genie heading="h1" />
+    <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] max-w-4xl flex-col max-lg:-mx-4 max-lg:-mt-4 max-lg:-mb-44 max-lg:sm:-mx-7 max-lg:sm:-mt-6 lg:h-[calc(100dvh-7.5rem)]">
+      <Genie heading="h1" withInput />
     </div>
   );
 }
@@ -36,7 +36,7 @@ export function CartPage() {
           <OrderAgain />
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center rounded-full bg-turmeric-400 px-5 font-semibold shadow-card hover:bg-turmeric-300"
+            className="inline-flex min-h-11 items-center rounded-full bg-turmeric-400 px-5 font-semibold text-on-accent shadow-card hover:bg-turmeric-300"
           >
             Find food
           </Link>
@@ -71,7 +71,7 @@ export function NotFound() {
       text="The address may have a typing mistake."
       art={<DishArt name="Idli Sambar" className="w-40" />}
     >
-      <Link to="/" className="font-semibold text-leaf-700 underline">
+      <Link to="/" className="font-semibold text-brand underline">
         To the food
       </Link>
     </Empty>
@@ -83,7 +83,7 @@ export function Broken() {
   const error = useRouteError();
   console.error(error);
   return (
-    <main className="min-h-dvh bg-leaf-50">
+    <main className="min-h-dvh bg-wash">
       <Empty
         heading="h1"
         title="Something broke on this page"

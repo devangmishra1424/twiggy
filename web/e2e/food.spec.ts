@@ -107,7 +107,7 @@ test("addresses that lead nowhere", async ({ logIn, page }) => {
 });
 
 test.describe("from abroad", () => {
-  test.use({ timezoneId: "America/New_York" });
+  test.use({ timezoneId: "America/New_York", sky: "" });
 
   test("the time is that of the city", async ({ logIn, page }) => {
     await page.clock.setFixedTime("2026-12-24T03:30:00Z"); // still the evening before in New York

@@ -28,6 +28,8 @@ export interface Meta {
   diets: Diet[];
   allergens: string[];
   people: Persona[];
+  /** The server can turn recordings into words. */
+  can_hear: boolean;
 }
 
 export interface Session {
@@ -112,8 +114,20 @@ export interface Meals {
 }
 
 /** What suits the weather, the hour and this person. */
+/** The sky over a city, from the server's clock and MET Norway. */
+export interface SkyReport {
+  city: string;
+  sunrise: string;
+  sunset: string;
+  /** Null if nobody knows. */
+  looks: "clear" | "cloudy" | "overcast" | "fog" | "rain" | "storm" | null;
+  feels: "rain" | "heat" | "cold" | null;
+  degrees: number | null;
+}
+
 export interface Ideas {
-  weather: { kind: "rain" | "heat" | "cold"; says: string } | null;
+  /** The kind is null on a mild day. */
+  weather: { kind: "rain" | "heat" | "cold" | null; says: string } | null;
   searches: string[];
   /** For Genie. */
   messages: string[];
@@ -172,6 +186,9 @@ export interface Together {
   open_until: string;
   /** The owner first, then the friends as they came. */
   people: Person[];
+  /** Null until somebody has picked one. */
+  restaurant_id: string | null;
+  restaurant_name: string | null;
 }
 
 /** What comes at every change to the cart. */
@@ -185,8 +202,9 @@ export type LinkState = "open" | "closed" | "ordered";
 /** What a link shows before someone has joined. */
 export interface Invitation {
   host: string;
-  restaurant_name: string;
-  cuisine: string;
+  /** Null until somebody has picked one. */
+  restaurant_name: string | null;
+  cuisine: string | null;
   state: LinkState;
   open_until: string;
 }
@@ -194,7 +212,7 @@ export interface Invitation {
 /** What a friend sees. */
 export interface FriendView extends Invitation {
   version: number;
-  restaurant_id: string;
+  restaurant_id: string | null;
   name: string;
   diet: Diet;
   allergens: string[];
@@ -204,6 +222,19 @@ export interface FriendView extends Invitation {
   order: OrderProgress | null;
   /** What no longer fits after a change to the diet or the allergies. */
   taken_out: string[];
+}
+
+/** A restaurant that the order could come from, while nobody has picked one. */
+export interface PossiblePlace {
+  restaurant_id: string;
+  name: string;
+  cuisine: string;
+  rating: number;
+  price_band: number;
+  /** How many of its dishes this friend can have. */
+  dishes: number;
+  /** Names of a few of them, for their pictures. */
+  best: string[];
 }
 
 export interface FriendMenu {

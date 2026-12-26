@@ -35,11 +35,12 @@ machine, so these points rest on the search engine's summaries.
 | --- | --- | --- | --- |
 | Search in own words | The dishes that fit, and how the words were read | "spicy veg under 300" works here and in Genie alike. Nothing found: why, and the closest | done |
 | Suggestions while typing | A dish, a cuisine or a restaurant, one tap away, and "Ask Genie" with the same words | Works with the arrow keys. Only what this person can have | done |
-| Pictures of cuisines | Only this kitchen. Several can be on | Each shows something that this person can have | done |
+| "What's on your mind?": round photos of the dishes | A search for that dish, one tap | Only dishes that this person can have, one cuisine after the other | done |
+| Cuisines among the quick filters | Only this kitchen. Several can be on | Only those that have something for this person | done |
 | Filters: price, spice, time, rating, veg or egg or non-veg, Jain | The list reacts at once | Kept in the address: back button, reload and a shared link work. One button clears them | done |
 | Sort: for you, cheapest, fastest, best rated | The same dishes in another order | "For you" weighs past orders, rating, time, budget and the hour | done |
 | Why a dish is suggested: "Ordered before", "Good for dinner" | Says it on the card, also on Genie's cards | One reason, the strongest that the card doesn't show anyway | done |
-| By restaurant | Restaurants, with how many dishes fit | Closed ones come last and can be read | done |
+| By restaurant | Restaurants with photos of their dishes, and how many fit. "Ask Genie" about one | Closed ones come last and can be read | done |
 | "38 dishes hidden" | What was left out, and for which reason | With a way to the profile | done |
 | Order again | Past orders on the home page and beside an empty cart. One tap opens the last look | Each meal once, the newest first, and only what this person can have now | done |
 | An order on its way | A line on top of the home page that follows it to the door | Stays until the page is left, so nothing jumps under a finger | done |
@@ -51,7 +52,9 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| The card: price, rating, minutes, spice, allergens, veg mark | "Add", which turns into fewer and more | The number follows the finger | done |
+| The card: photo, price, rating, minutes, spice, allergens, veg mark | "Add", which turns into fewer and more | The number follows the finger | done |
+| "Why this?" on a card | In place: when it arrives, cooking and road, when the kitchen closes, how hot, what it contains, the price against the usual budget | Made from the menu, nothing guessed | done |
+| "Compare" on up to three cards | Side by side: price, time, rating, spice, allergens, with the cheapest, the fastest and the best rated marked | A bar keeps them while browsing | done |
 | The name or the picture, also in the cart and on Genie's cards | A window with everything about the dish, in words | It has its own address, so the back button closes it and a link can be shared | done |
 | "Masala Dosa elsewhere" | The best one of every other kitchen, and what is different: "₹57 less, 24 min sooner, but rated lower" | Only open ones, and only what this person can have. Other sizes at the same place, too, if one is better in some way | done |
 | "More from here" | Other dishes of the same restaurant, with "+" | Other kinds, not other sizes. They fit into one order | done |
@@ -83,7 +86,7 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| The road from the kitchen to the door | Moves by itself | The connection breaks: it goes on by itself | done |
+| The road from the kitchen to the door | A scooter that leaves when the food does, and moves by itself | The connection breaks: it goes on by itself | done |
 | Cancel | One question, then it is cancelled | Until the food leaves the kitchen | done |
 | Change it | One question, then the order is cancelled and its dishes are back in the cart | Both or neither. Until the food leaves the kitchen | done |
 | Order again | The same dishes in the cart, and the last look | Today's prices. What can't be had any more is left out and named. Another cart: asks first | done |
@@ -94,12 +97,12 @@ machine, so these points rest on the search engine's summaries.
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
 | "I feel like…" | An answer word by word, with every tool call in sight | Goes on while someone looks at a menu, and after a reload | done |
-| Dishes as cards | "+" chooses one | Only the newest cards | done |
+| Dishes as photo cards, different dishes first. With a wish, Genie puts the best one in the cart and asks | The others stay below the question, the chosen one marked "In your order", and "+" swaps to another | Only the newest cards. Ones that only come close say so. The yes never scrolls out of sight | done |
 | A question with answers | Tap or type | At most one question at a time | done |
 | The order as a card | "Yes" orders it. "Not now" keeps the cart | Only code reads the yes, never a model | done |
 | Quick changes under the order: "Make it two", "Make it less spicy", "Something cheaper", "Something else" | The changed order. "Something else" shows other dishes, and the chosen one takes the place of the old one | Only those that make sense for it. A cheaper dish stays as mild as the last one | done |
 | Ideas to start with | "My usual", and what suits the hour and the budget | Different for everyone. Each one finds something that this person can order now | done |
-| Microphone | Speak instead of typing, in English or Hindi. The words appear while they are spoken, and a pause sends them | Only there if the browser can do it (Chrome, Edge and Safari can, Firefox can't). The browser's own service turns speech into words. A "yes" by voice counts like a typed one | done |
+| Microphone | Speak instead of typing, in English or Hindi. The words appear while they are spoken, and a pause sends them | Chrome, Edge and Safari turn speech into words themselves. For others, such as Firefox, the page records it and Whisper on Groq writes it down; the page says so. A "yes" by voice counts like a typed one, and unsure words wait for a look | done |
 | "Read answers aloud" | The answer, the dishes with their prices and the question at the end | On by itself for someone who speaks, off for someone who types | done |
 | "For me and two friends", "with my wife and son" | Three portions each time | Also "hum do log" and "both of us" | done |
 | "The same again", "reorder", "wahi dobara" | The last order in the cart, with the question | Right after an answer about an order, it means that one | done |
@@ -115,19 +118,34 @@ machine, so these points rest on the search engine's summaries.
 
 | What people see | What it leads to | Fine points | State |
 | --- | --- | --- | --- |
-| "Order together", in the cart and on a restaurant's page | A link to send, to copy or to scan | Works for an hour, or until the order is placed. Asking again keeps the same link for another hour | done |
+| "Order together", in the cart, empty or not, and on a restaurant's page | A table with a free seat, and a link to send, to copy or to scan | Works for an hour, or until the order is placed. Asking again keeps the same link for another hour | done |
 | The link, on a friend's phone | The menu of this restaurant, after a name and what they can't eat. No account | Shows no address, budget or email. The owner isn't told what a friend can't eat, and the other way round | done |
+| A link from an empty cart, before anyone has picked | The restaurants of the owner's city with pictures, each with its menu. The first dish anyone adds picks one for everyone | Only places with something for this friend. With the last dish taken out, anyone can pick again | done |
 | "+" on a dish | It lands in the one cart, with their name | It has to fit the friend and the owner. Two people who tap at the same moment both count | done |
 | "For me, too", on what others take | The same dish once more | Only if it fits this friend | done |
 | "I'm done" or "Nothing for me" | The owner sees who is still choosing | Can be taken back | done |
 | The owner's cart | Who gets what, live | The owner can change every dish, take a friend off the list and close the link | done |
 | The owner orders | Everyone sees that it is on its way, and follows it to the door | Whatever a friend changes after the last look needs a new look | done |
 
+## The sky outside
+
+| What people see | What it leads to | Fine points | State |
+| --- | --- | --- | --- |
+| The sky of their city behind the greeting and on the first page: sun or moon on its way, clouds, rain, stars, roofs | The whole app takes its colours from it, and turns dark after sunset | Sunrise and sunset are worked out for the city, the weather comes from MET Norway. Without it, a clear sky | done |
+| A 3D city behind the greeting and at "Explore in 3D": their home, and the restaurants around it with their names, lit and rained on as it is outside | A tap on a building shows the place and leads to its menu | Without WebGL, the sky stays as before. Reduced motion draws it still | done |
+| An order on its way, on its page, the home page and in the city | A rider on the road from the kitchen to their door | At the pace of the order's timeline | done |
+| The same weather over the whole page: clouds and fog behind, rain, lightning, birds, evening dust and falling stars in front | | Nothing of it takes a tap. Whoever asks for less motion gets a still page | done |
+| The switch in the header | Light or dark, whatever the sun does, with colours for every weather in both | The browser remembers it. "Auto" leaves it to the sun again | done |
+| The weather sign in the header | The sky in words, and a look at sunrise, midday, golden hour, dusk, night, fog, rain or a storm | The browser remembers it. "As it is outside" goes back | done |
+| A page, a dish, the cart | Pages glide, a dish's photo grows into its window, an added dish flies to the cart, which hops | Not for those who ask their system for less motion | done |
+| A new order | Marigold petals fall once | Also for an order that Genie places | done |
+| Genie at work | Smoke rises from the lamp | | done |
+
 ## Left out on purpose
 
 | Feature | Why |
 | --- | --- |
-| Photos, reviews, portion sizes, calories, health scores | The dataset has none, and we don't invent facts about food |
+| Reviews, portion sizes, calories, health scores | The dataset has none, and we don't invent facts about food. Photos are the exception, and say what they are: see [PHOTOS.md](PHOTOS.md) |
 | Coupons, tips, delivery fees, payment | Not in the brief. The price on the card is the price of the order |
 | Notes to the kitchen, such as "no peanuts please" | Nobody would read them. Promising it could harm someone |
 | One order from several restaurants, delivery for later | The contract of `/mcp` has one restaurant and one time |

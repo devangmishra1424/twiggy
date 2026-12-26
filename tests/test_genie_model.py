@@ -331,6 +331,31 @@ async def test_a_substitute_is_only_offered(chat, model):
     assert answer.cart == {"Veg Hakka Noodles": 1} and answer.last("preview")
 
 
+async def test_a_later_search_with_near_matches_leaves_the_cards(chat, model):
+    """Live, a model searched again for their usual dish, found nothing, and a ₹272 dosa stood
+    on the screen after "under 250"."""
+    me = await chat()
+    model.will(call("search_restaurants", query="party thali"), "Rava Upma is quick.")
+    answer = await me.say("upma under 150")
+    cards = answer.last("dishes")
+    assert cards["exact"]
+    assert {(d["name"], d["price"] <= 150) for d in cards["dishes"]} == {("Rava Upma", True)}
+
+    # Nor do the finds of a search in which the model names a higher price than they did.
+    me = await chat()
+    model.will(call("search_restaurants", query="upma", max_price=500), "Rava Upma is quick.")
+    answer = await me.say("upma under 120")
+    cards = answer.last("dishes")
+    assert cards["exact"] and [d["price"] for d in cards["dishes"]] == [100]
+
+    # Nothing keeps to this one, so the closest is shown, and said to be only that.
+    me = await chat()
+    model.will("The Party Thali is the only one.")
+    answer = await me.say("a party thali under 150")
+    cards = answer.last("dishes")
+    assert cards["dishes"] and not cards["exact"]
+
+
 async def test_why_nothing_fits_is_said_once(chat, model):
     """Code says it before a model is asked. If the model fails, the plain rules carry on."""
     me = await chat(allergens=["shellfish"])

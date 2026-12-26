@@ -8,7 +8,6 @@ import { Button } from "../ui/Button";
 import { count, groupBy, kindOf } from "../ui/format";
 import { Empty } from "../ui/States";
 import { Toggle } from "../ui/Toggle";
-import { Cuisines } from "./Cuisines";
 import { DishCard, DishGrid } from "./DishCard";
 import { FilterBar } from "./FilterBar";
 import {
@@ -20,6 +19,7 @@ import {
   withoutFilters,
   withWord,
 } from "./filters";
+import { Moods } from "./Moods";
 import { RestaurantCard } from "./RestaurantCard";
 
 const PAGE = 24;
@@ -52,7 +52,13 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
   return (
     <>
       <h2 className="sr-only">Food for you</h2>
-      {!matches && <Cuisines dishes={mine} cuisineOf={(dish) => place(dish).cuisine} />}
+      {!matches && (
+        <Moods
+          dishes={mine}
+          cuisineOf={(dish) => place(dish).cuisine}
+          choose={(kind) => changeAddress((now) => withWord(now, "q", kind))}
+        />
+      )}
       {matches && <Understood matches={matches} />}
       {nothingFound ? (
         matches.closest.length > 0 && (
@@ -63,7 +69,12 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
           </DishGrid>
         )
       ) : (
-        <FilterBar dishes={found} left={shown.length} budget={me?.budget}>
+        <FilterBar
+          dishes={found}
+          left={shown.length}
+          budget={me?.budget}
+          cuisines={[...new Set(found.map((dish) => place(dish).cuisine))]}
+        >
           <Toggle
             on={showsPlaces}
             onChange={(isOn) =>
@@ -106,7 +117,7 @@ export function Results({ dishes, restaurants, matches }: ResultsProps) {
 function Understood({ matches }: { matches: DishMatches }) {
   const { understood_as, note, blocked_matches, dish_ids, closest } = matches;
   return (
-    <div className="mb-4 rounded-2xl bg-leaf-100 px-5 py-3">
+    <div className="mb-4 rounded-2xl bg-tint px-5 py-3">
       {understood_as && (
         <p>
           <span className="text-muted">I understood: </span>
@@ -117,7 +128,7 @@ function Understood({ matches }: { matches: DishMatches }) {
       {!dish_ids.length && closest.length > 0 && <p>This is the closest that you can have:</p>}
       {blocked_matches.length > 0 && (
         <details className="mt-1 text-sm">
-          <summary className="font-semibold text-leaf-700">
+          <summary className="font-semibold text-brand">
             {count(blocked_matches.length, "dish", "dishes")} left out for you
           </summary>
           <ul className="mt-1 list-disc pl-5 text-muted">
@@ -194,7 +205,7 @@ function Hidden({ dishes }: { dishes: CatalogueDish[] }) {
           </li>
         ))}
       </ul>
-      <Link to="/profile" className="mt-3 inline-block font-semibold text-leaf-700 underline">
+      <Link to="/profile" className="mt-3 inline-block font-semibold text-brand underline">
         Change what I eat
       </Link>
     </details>

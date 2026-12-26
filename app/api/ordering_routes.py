@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app import db
 from app.api import streams
 from app.api.deps import CurrentUser
-from app.core import again, cart, catalog, checkout, diet, guests, ideas, orders, plan, wording
+from app.core import again, cart, catalog, checkout, diet, guests, ideas, orders, plan, sky, wording
 from app.core.diet import ALLERGENS, DIETS
 from app.core.errors import RuleError
 from app.core.places import AREAS
@@ -29,6 +29,7 @@ from app.core.views import (
     Words,
 )
 from app.core.wishes import SortBy, Wishes
+from app.genie import ears
 
 router = APIRouter(prefix="/api", tags=["ordering"])
 LOOK_EVERY_SECONDS = 10  # at an order, as its minutes count down
@@ -73,6 +74,7 @@ class Meta(BaseModel):
     diets: list[str]
     allergens: list[str]
     people: list[guests.Persona]
+    can_hear: bool  # can turn recordings into words, for browsers that can't
 
 
 @router.get("/meta")
@@ -83,7 +85,14 @@ async def choices() -> Meta:
         diets=list(DIETS),
         allergens=list(ALLERGENS),
         people=guests.personas(),
+        can_hear=ears.can_hear(),
     )
+
+
+@router.get("/sky")
+async def the_sky(city: Annotated[str, Query(max_length=40)] = "Bengaluru") -> sky.Sky:
+    """The sky over a city now. Needs no login, as the start page shows it too."""
+    return sky.over(city)
 
 
 @router.get("/ideas")

@@ -61,7 +61,7 @@ test("ordering with the keyboard alone", async ({ logIn, page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
 
-  await user.card(dish!).getByRole("button").focus();
+  await user.card(dish!).getByRole("button", { name: "Add" }).focus(); // beside "Why this?"
   await enter();
   await expect(user.card(dish!).getByRole("status")).toHaveText("1");
   await user.card(dish!).getByRole("button", { name: "Remove" }).focus();
@@ -104,9 +104,17 @@ test("a small laptop shows what is in the cart, beside the page", async ({
   await page.goto("/");
   const panel = user.cartPanel;
   await expect(panel).toContainText("over your ₹200 budget");
-  await expect(panel.getByText(dish!.name)).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByText(dish!.name)).toBeInViewport();
   await expect(panel.getByRole("button", { name: "Review order" })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByLabel("Message to Genie")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Search for food, or ask Genie")).toBeInViewport({ ratio: 1 });
+  // Genie keeps most of the column, and the whole cart opens over it.
+  const genie = (await page.getByRole("region", { name: "Genie" }).boundingBox())!;
+  expect(genie.height).toBeGreaterThan(350);
+  await user.open("Cart");
+  await expect(panel.getByRole("button", { name: "Empty the cart" })).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByRole("button", { name: "Review order" })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(panel.getByRole("button", { name: /Show your cart/ })).toBeVisible();
 });
 
 test("the longest name, address and order fit on the smallest phone", async ({

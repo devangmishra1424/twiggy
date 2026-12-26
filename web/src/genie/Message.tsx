@@ -16,12 +16,14 @@ interface Props {
   line: ChatLine;
   isNewest: boolean;
   isWriting: boolean;
+  /** Its cards are the newest, so they can still be chosen from. */
+  canChoose: boolean;
 }
 
-export const Message = memo(({ line, isNewest, isWriting }: Props) => {
+export const Message = memo(({ line, isNewest, isWriting, canChoose }: Props) => {
   if (line.role === "user") {
     return (
-      <p className="ml-auto w-fit max-w-[85%] animate-rise rounded-3xl rounded-br-md bg-turmeric-400 px-4 py-2 break-words whitespace-pre-wrap text-ink">
+      <p className="ml-auto w-fit max-w-[85%] animate-rise rounded-3xl rounded-br-md bg-turmeric-400 px-4 py-2 break-words whitespace-pre-wrap text-on-accent">
         {line.text}
       </p>
     );
@@ -40,6 +42,20 @@ export const Message = memo(({ line, isNewest, isWriting }: Props) => {
   const canAnswer = isNewest && !isWriting;
   // The card shows all that the summary says.
   const words = preview ? line.text.replace(preview.summary, "").trim() : line.text;
+  // What else there is stands above, to choose from, or below the order, to swap it for.
+  const choices = !order && (dishes || meals) && (
+    <>
+      {dishes && (
+        <DishChoices
+          dishes={dishes.dishes}
+          isNear={!dishes.exact}
+          canChoose={canChoose}
+          order={preview}
+        />
+      )}
+      {meals && <MealChoices meals={meals.meals} canChoose={canChoose} order={preview} />}
+    </>
+  );
   return (
     <div className="space-y-3">
       <ToolTrace calls={calls} isNewest={isNewest} />
@@ -50,9 +66,9 @@ export const Message = memo(({ line, isNewest, isWriting }: Props) => {
           In this chat: no {listed([...noted.allergens, ...noted.dislikes], "or")}
         </p>
       )}
-      {dishes && !preview && !order && <DishChoices dishes={dishes.dishes} canChoose={canAnswer} />}
-      {meals && !preview && !order && <MealChoices meals={meals.meals} canChoose={canAnswer} />}
+      {!preview && choices}
       {preview && !order && <PreviewCard preview={preview} canAnswer={canAnswer} />}
+      {preview && choices}
       {order && <OrderCard order={order} />}
       {together && isNewest && <FriendsCard />}
       {question && canAnswer && question.options.length > 0 && (
@@ -62,7 +78,7 @@ export const Message = memo(({ line, isNewest, isWriting }: Props) => {
               key={option}
               type="button"
               onClick={() => ask(option)}
-              className="min-h-10 animate-rise rounded-full border border-turmeric-400 px-4 py-1.5 font-semibold text-turmeric-400 transition hover:bg-turmeric-400 hover:text-ink active:scale-95"
+              className="min-h-10 animate-rise rounded-full border border-turmeric-400 px-4 py-1.5 font-semibold text-turmeric-400 transition hover:bg-turmeric-400 hover:text-on-accent active:scale-95"
             >
               {option}
             </button>

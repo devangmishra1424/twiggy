@@ -40,6 +40,7 @@ test("ideas while typing", async ({ logIn, page }) => {
   await ideas.filter({ hasText: "Chaat Hub 1" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chaat Hub 1");
   await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Good");
 
   // Words that begin nothing on a menu are still something that Genie understands.
   await box.fill("surprise me");
@@ -58,6 +59,26 @@ test("no ideas for what this person can't have", async ({ logIn, page }) => {
   await expect(ideas).toContainText("Ask Genie");
 });
 
+test("a mild day has its weather and a search too", async ({ logIn, page }) => {
+  await logIn();
+  await page.route("**/api/ideas", (route) =>
+    route.fulfill({
+      json: {
+        weather: { kind: null, says: "It's 26° in Bengaluru" },
+        searches: ["Street food for this weather"],
+        messages: ["Surprise me"],
+      },
+    }),
+  );
+  await page.goto("/");
+  const food = page.getByRole("main");
+  await expect(food.getByText("It's 26° in Bengaluru")).toBeVisible();
+  await expect(food.getByRole("link", { name: "Weather data from MET Norway" })).toBeVisible();
+  await food.getByRole("button", { name: "Street food for this weather" }).click();
+  await expect(page.getByText("I understood: street food")).toBeVisible();
+  await expect(page.getByRole("article").first()).toContainText(/Bhel|Dabeli|Pav|Puri|Roll|Vada/);
+});
+
 test("searches for the weather", async ({ logIn, page }) => {
   await logIn({ diet: "veg" });
   const forTheRain = "Hot and crispy for the rain";
@@ -73,9 +94,9 @@ test("searches for the weather", async ({ logIn, page }) => {
   await page.goto("/");
   const food = page.getByRole("main");
   await expect(food.getByText("It's raining in Bengaluru, 21°")).toBeVisible();
-  await expect(food.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toHaveAttribute(
+  await expect(food.getByRole("link", { name: "Weather data from MET Norway" })).toHaveAttribute(
     "href",
-    "https://open-meteo.com/",
+    "https://api.met.no/",
   );
   await page.waitForTimeout(400);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

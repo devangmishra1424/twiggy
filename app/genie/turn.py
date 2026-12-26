@@ -16,6 +16,7 @@ from app import db
 from app.core import catalog, diet, hindi, menus, wording
 from app.core.cart import MAX_QUANTITY
 from app.core.match import answers_to, named_places
+from app.core.recommend import base_name
 from app.core.views import rupees
 from app.core.wishes import MEAT, Wishes, describe, food_words, tokens
 from app.genie import group, listen, named, phrases, prompt, speak
@@ -73,6 +74,7 @@ class Turn:
         self.finished = False  # after a preview, a question or an order, nothing may follow
         self.found: dict[str, dict] = {}  # dish cards by id, from the searches for this message
         self.exact = True  # these are what they asked for, and not only the closest
+        self._cards_fit = False  # the cards shown for this message are such ones
         self.nothing_fits = False  # by code's own search, whatever a model finds after that
         self._why_not = ""  # the reason, from the last search that found only substitutes
         self.explained = False  # why it is this dish
@@ -383,7 +385,16 @@ class Turn:
         self._shown |= {d["dish_id"] for d in dishes}
         if dishes:
             self.found |= {d["dish_id"]: d for d in dishes}
-            self._show(dishes[:CARDS], exact)
+            asked = catalog.understand(str(wanted.get("query") or ""))
+            in_their_order = wanted.get("sort_by") or asked.sort_by
+            ordered = dishes if in_their_order else varied(dishes)
+            # A model's own search may name a higher price than they did, or no time.
+            fitting = self._within_their_limits(ordered) if exact else []
+            if fitting:
+                self._show(fitting[:CARDS], True)
+            elif not self._cards_fit:  # near matches don't push away what does fit
+                self._show(ordered[:CARDS], False)
+            self.exact = exact
             self._why_not = "" if exact else wording.for_person(result["note"] or "")
         return result
 
@@ -410,13 +421,25 @@ class Turn:
         self._shown |= {dish["dish_id"] for dish in dishes}
         self.found |= {dish["dish_id"]: dish for dish in dishes}
         self._show(dishes[:CARDS], exact=True)
+        self.exact = True
 
     def _show(self, cards: list[dict], exact: bool) -> None:
         self.leave_the_plan()
+        self._cards_fit = exact
         self.memory.on_screen = cards
         self.memory.seen += [d["dish_id"] for d in cards if d["dish_id"] not in self.memory.seen]
-        self.exact = exact
         self._emit("dishes", {"dishes": cards, "exact": exact})
+
+    def _within_their_limits(self, dishes: list[dict]) -> list[dict]:
+        """Those that keep to the price, time and rating that they have just named."""
+        time, rating = self.wishes.max_eta_minutes, self.wishes.min_rating
+        return [
+            dish
+            for dish in dishes
+            if not self.above_their_limit(dish)
+            and not (time and dish["eta_minutes"] > time)
+            and not (rating and dish["rating"] < rating)
+        ]
 
     def _cards(self) -> dict[str, dict]:
         """What they can see now, and what has been found since. All of it fits their rules."""
@@ -429,12 +452,15 @@ class Turn:
 
     def put_first(self, dishes: list[dict]) -> None:
         """So that "the first one" means the same on the screen and in the text."""
+        if self._cards_fit:  # one that a model only mentions, as too dear, joins no such cards
+            dishes = self._within_their_limits(dishes)
         ids = {dish["dish_id"] for dish in dishes}
         others = [dish for dish in self.memory.on_screen if dish["dish_id"] not in ids]
         cards = [*dishes, *others][:CARDS]
         if self.found and cards != self.memory.on_screen:
-            self._show(cards, self.exact)
-        self.memory.on_screen = cards
+            self._show(cards, self._cards_fit)
+        else:
+            self.memory.on_screen = cards
 
     def _with_their_rules(self, query: str, said: Wishes) -> str:
         """ "Biryani" becomes "biryani, only vegetarian, no peanut" if that is what they said."""
@@ -848,6 +874,18 @@ def portions_in(meal: dict) -> dict[str, int]:
 
 def portions_in_cart(cart: dict) -> dict[str, int]:
     return {line["dish_id"]: line["quantity"] for line in cart["items"]}
+
+
+def varied(dishes: list[dict]) -> list[dict]:
+    """Different dishes first: a second kitchen's rasmalai waits until everything else has had a
+    card. Within that, the order stays as it was."""
+    seen: Counter[str] = Counter()
+    turns = []
+    for dish in dishes:
+        kind = base_name(dish["name"])
+        turns.append(seen[kind])
+        seen[kind] += 1
+    return [dish for _, dish in sorted(zip(turns, dishes, strict=True), key=lambda pair: pair[0])]
 
 
 def dishes_in_reply(result: dict) -> tuple[list[dict], bool]:

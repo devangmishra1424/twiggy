@@ -20,7 +20,7 @@ import time
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
@@ -28,13 +28,14 @@ from app import db
 from app.api.deps import Bearer, CurrentUser, RateLimit
 from app.config import get_settings
 from app.core.errors import RuleError
-from app.genie import agent, memory
+from app.genie import agent, ears, memory
 from app.genie.memory import ChatLine
 
 router = APIRouter(prefix="/api/chat", tags=["genie"])
 logger = logging.getLogger(__name__)
 LONGEST_ANSWER_SECONDS = 90
 few_messages = RateLimit(get_settings().chat_messages_per_minute)
+few_recordings = RateLimit(10)
 
 _answering: set[str] = set()  # users whose message is being answered now
 _tasks: set[asyncio.Task] = set()  # asyncio itself doesn't keep running tasks alive
@@ -42,6 +43,11 @@ _tasks: set[asyncio.Task] = set()  # asyncio itself doesn't keep running tasks a
 
 class NewMessage(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class Words(BaseModel):
+    text: str  # empty if nobody spoke
+    is_sure: bool  # false if a person should look at it first
 
 
 class Conversation(BaseModel):
@@ -84,6 +90,19 @@ async def send_message(new: NewMessage, user: CurrentUser, bearer: Bearer) -> St
     return StreamingResponse(
         _stream(events), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
     )
+
+
+@router.post("/speech", dependencies=[Depends(few_recordings)])
+async def write_down(request: Request, _: CurrentUser, language: ears.Language = "en") -> Words:
+    """Turns a recording into words, for a browser that can't. Sends nothing to Genie yet.
+
+    The body is the recording itself, as WebM, Ogg, MP4 or WAV.
+    """
+    kind = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+    if kind not in ears.FORMATS:
+        raise RuleError("BAD_INPUT", f"Send a recording: {', '.join(ears.FORMATS)}.", 415)
+    heard = await ears.words_in(await request.body(), kind, language)
+    return Words(text=heard.text, is_sure=heard.is_sure)
 
 
 def _check_not_answering(user_id: str) -> None:

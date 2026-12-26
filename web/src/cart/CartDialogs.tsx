@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { useCart, useTogether } from "../api/queries";
+import { useTogether } from "../api/queries";
 import { sharing } from "../together/share";
 import { ShareDialog } from "../together/ShareDialog";
 import { Button } from "../ui/Button";
@@ -14,7 +14,6 @@ export function CartDialogs() {
   const review = reviewing.use();
   const isSharing = sharing.use();
   const together = useTogether();
-  const { data: cart } = useCart();
   const hasNothingToShare = isSharing && !together;
   useEffect(() => {
     if (hasNothingToShare) sharing.set(false); // it was ordered, perhaps on another device
@@ -31,8 +30,7 @@ export function CartDialogs() {
 
   if (question) return <StartNewCart {...question} />;
   if (review) return <ReviewOrder leftOut={review.leftOut} onClose={() => reviewing.set(null)} />;
-  if (isSharing && together)
-    return <ShareDialog together={together} place={cart?.restaurant_name ?? "Twiggy"} />;
+  if (isSharing && together) return <ShareDialog together={together} />;
   return null;
 }
 

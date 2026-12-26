@@ -31,7 +31,7 @@ NO_MODELS = models.Models([])
 async def database(tmp_path_factory):
     settings = get_settings()
     settings.data_dir = TEST_DATA
-    settings.weather_url = ""
+    settings.app_url = ""  # no weather
     settings.database_url = os.environ.get("TEST_DATABASE_URL") or (
         f"sqlite+aiosqlite:///{(tmp_path_factory.mktemp('db') / 'test.db').as_posix()}"
     )
@@ -132,9 +132,9 @@ def connect(base_url, eval_token):
 @pytest.fixture(autouse=True)
 def fresh_limits():
     """All tests share one address, so together they would be too many calls per minute."""
-    a = account_routes
-    few_joins, few_messages = together_routes.few_joins, chat_routes.few_messages
-    for limit in (a.few_logins, a.few_signups, a.few_eval_tokens, few_joins, few_messages):
+    a, c = account_routes, chat_routes
+    of_accounts = (a.few_logins, a.few_signups, a.few_eval_tokens)
+    for limit in (*of_accounts, c.few_messages, c.few_recordings, together_routes.few_joins):
         limit.forget()
 
 
