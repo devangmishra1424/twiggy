@@ -21,7 +21,7 @@ Genie at its centre. It now follows [the sky outside](FEATURES.md#the-sky-outsid
 cloud or rain, and a dark look after sunset, with a switch for light or dark. A 3D city behind the
 greeting and at `/city` shows the same sky, and an order riding to the door. One bar searches and
 talks to Genie. An order together can start with an empty cart. About 2,650 server tests pass on
-SQLite and Postgres, and Windows runs them in CI. 162 browser tests run on a wide screen and on a
+SQLite and Postgres, and Windows runs them in CI. 163 browser tests run on a wide screen and on a
 phone. In the evals,
 Gemini and the plain rules each solve all 86 conversations, and a model that works against the user
 breaks no rule.

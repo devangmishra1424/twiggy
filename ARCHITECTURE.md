@@ -386,7 +386,7 @@ Every refusal has a code and a sentence that says what to do next, such as `REST
 ## How it was tested
 
 - **About 2,650 tests of the server,** on SQLite, on Postgres and on Windows.
-- **162 tests in a real browser,** on a wide screen and a phone, with the real server and dataset.
+- **163 tests in a real browser,** on a wide screen and a phone, with the real server and dataset.
   They force what can go wrong: a lost reply, no connection, quick taps, a second tab.
 - **Rules broken on purpose.** More than 800 were broken one at a time to see whether a test notices.
   About 180 got through at first. Each now has a test, or its code was unnecessary and is gone.
