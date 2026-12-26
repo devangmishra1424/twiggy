@@ -47,7 +47,7 @@ The challenge scores eight areas. This is what is done in each, and where to che
 | **Agent quality** | 20 | "Make it two" and "swap the paneer for something less spicy" work. A vague wish gets one short question. Genie always shows the order and waits for your yes. | [Try it](#try-it-in-three-minutes) |
 | **Guardrails** | 15 | No dish with your allergen or outside your diet, whoever asks. Above ₹2,000, two yeses. Instructions that restaurants hide in their descriptions never reach an assistant. | [The rules](ARCHITECTURE.md#the-rules-and-where-each-lives) |
 | **Evals** | 10 | One command holds 86 whole conversations with Genie and judges them from the dataset. No rule was broken, even by a model built to misbehave. | [Numbers](#evals-the-numbers) |
-| **Engineering** | 10 | Live on Render with a Postgres database. About 2,650 server tests and 162 browser tests run on every change. | [Tests](#tests) |
+| **Engineering** | 10 | Live on Render with a Postgres database. About 2,650 server tests and 163 browser tests run on every change. | [Tests](#tests) |
 | **Bonus** | +30 | Voice in and out, Hinglish and Hindi, ordering together from one link, ideas by weather and time of day. Also a live 3D city. | [Feature status](#feature-status) |
 
 The three "good to have" points are done too. Genie's answers arrive sentence by sentence, with a list

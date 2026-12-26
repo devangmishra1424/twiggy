@@ -168,8 +168,9 @@ function Header({ isWide }: { isWide: boolean }) {
                 className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1 pl-3 hover:bg-wash"
               >
                 <MapPin className="size-4 shrink-0 text-leaf-600" aria-hidden />
+                {/* Beside the bar, the address only has room on a very wide screen. */}
                 <span
-                  className={`min-w-0 truncate text-sm font-semibold ${hasBar ? "max-xl:sr-only" : ""}`}
+                  className={`min-w-0 truncate text-sm font-semibold ${hasBar ? "max-2xl:sr-only" : ""}`}
                 >
                   <span className="sr-only">Your profile. Delivering to </span>
                   {me.address}

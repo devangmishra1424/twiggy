@@ -83,6 +83,17 @@ test("not now keeps the cart and orders nothing", async ({ logIn, page }) => {
   expect((await user.cart()).items).toHaveLength(1);
 });
 
+test("a Hinglish request in the bar goes to Genie with Enter", async ({ logIn, page }) => {
+  const user = await logIn();
+  await page.goto("/");
+  const bar = page.getByLabel("Search for food, or ask Genie");
+  await bar.fill("koi masala dosa bhejo");
+  await bar.press("Enter");
+  await user.said("koi masala dosa bhejo");
+  await expect(await user.answer()).toContainText("Masala Dosa");
+  expect(page.url()).not.toContain("q=");
+});
+
 test("an allergen never gets through, and Genie says why", async ({ logIn, page }) => {
   const user = await logIn({ allergens: ["dairy"] });
   await page.goto("/");
